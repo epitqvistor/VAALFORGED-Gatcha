@@ -1,0 +1,37 @@
+# Build / IDE
+bin/
+obj/
+.vs/
+.idea/
+*.user
+*.suo
+
+# OS
+Thumbs.db
+.DS_Store
+
+# Logs
+*.log
+
+# Build output
+artifacts/
+out/
+.superpowers/
+
+# The mod's pictures, animations and sounds are made from Path of Exile's own art and recordings: never commit them.
+client-assets/
+*.bin
+*.png
+*.jpg
+*.jpeg
+*.webp
+*.dds
+*.ogg
+*.wav
+*.mp3
+*.mp4
+*.webm
+*.glb
+*.ttf
+*.otf
+*.db

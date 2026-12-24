@@ -1,0 +1,7 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!-- Runs the real client mod against a stand-in for LECE and saves what it draws as pictures: dotnet run -c Release (mod folder, output folder, width, height). -->
+  <PropertyGroup><OutputType>Exe</OutputType><TargetFramework>net10.0</TargetFramework><Nullable>enable</Nullable><ImplicitUsings>enable</ImplicitUsings><AllowUnsafeBlocks>true</AllowUnsafeBlocks>
+  <_Ws>$([MSBuild]::GetDirectoryNameOfFileAbove('$(MSBuildThisFileDirectory)', 'VAALYTICS_WORKSPACE'))</_Ws>
+  <NativeModsRoot Condition="'$(NativeModsRoot)' == ''">$(_Ws)\LocalExile-ClientExtender</NativeModsRoot></PropertyGroup>
+  <ItemGroup><Compile Include="..\..\mods\vaalforged-pet-shop-test\Client\*.cs;..\..\mods\vaalforged-pet-shop-test\PetContract.cs" /><ProjectReference Include="$(NativeModsRoot)\src\LocalExile.Client.Sdk\LocalExile.Client.Sdk.csproj" /></ItemGroup>
+</Project>

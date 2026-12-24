@@ -1,0 +1,32 @@
+{
+  "id": "vaalforged-pet-shop-test",
+  "name": "Pet Shop Test",
+  "description": "Throwaway in-game test of the Pet Shop window: a menu row, the shop screen and card openings on a candle-lit table.",
+  "author": "Vaalytics",
+  "version": "0.7.0",
+  "compatibleClientVersions": ["0.9.1-beta"],
+  "kind": "feature",
+  "depends": ["Game"],
+  "leagues": "all",
+  "enabled": true,
+  "nativeClient": {
+    "required": false,
+    "sdkVersionRange": ">=1.8.0 <2.0.0",
+    "supportedBuilds": ["3.29.3d", "3.29.3c"],
+    "assembly": "vaalforged-pet-shop-test.Client.dll",
+    "payloadDir": "client-assets",
+    "overlays": [],
+    "replaces": [],
+    "rawAccess": false,
+    "customOpcodes": [],
+    "gealBuiltins": [],
+    "customControls": [],
+    "contentRegistries": [],
+    "serverHalf": {
+      "id": "vaalforged-pet-shop-test",
+      "minVersion": "0.7.0",
+      "supportsGracefulFallback": true,
+      "channelName": "vaalforged-pet-shop-test"
+    }
+  }
+}
