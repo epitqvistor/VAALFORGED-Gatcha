@@ -5,7 +5,6 @@ partial class FakeDraw
 {
     public void SetPassthroughHotkeys(ReadOnlySpan<ushort> virtualKeys) { }
     public void SetHotkeyCapture(bool capturing) { }
-    public void SetNextWindowPos(float x, float y, OverlayCond cond = OverlayCond.FirstUseEver, float pivotX = 0f, float pivotY = 0f) { }
     public void SetNextWindowSize(float width, float height, OverlayCond cond = OverlayCond.FirstUseEver) { }
     public void SetNextWindowSizeConstraints(float minW, float minH, float maxW, float maxH) { }
     public void SetNextWindowBgAlpha(float alpha) { }
@@ -69,14 +68,12 @@ partial class FakeDraw
     public bool CopyButton(string label, string textToCopy) { return default!; }
     public bool Checkbox(string label, ref bool value) { return default!; }
     public bool Selectable(string label, bool selected = false, OverlaySelectableFlags flags = OverlaySelectableFlags.None, float width = 0f, float height = 0f) { return default!; }
-    public OverlayInputTextResult InputText( string label, ref string value, string? hint = null, int maxLength = 512, OverlayInputTextFlags flags = OverlayInputTextFlags.None, bool forceSetBuffer = false) { return default!; }
     public bool SliderFloat(string label, ref float value, float min, float max, string format = "%.2f") { return default!; }
     public bool SliderInt(string label, ref int value, int min, int max, string format = "%d") { return default!; }
     public bool InputInt(string label, ref int value, int step = 1) { return default!; }
     public bool Combo(string label, ref int selectedIndex, IReadOnlyList<string> items) { return default!; }
     public void Image(OverlayTextureHandle texture, float width, float height, float uv0X = 0f, float uv0Y = 0f, float uv1X = 1f, float uv1Y = 1f) { }
     public void CanvasLine(float x0, float y0, float x1, float y1, uint abgr, float thickness = 1f) { }
-    public void CanvasRect(float x0, float y0, float x1, float y1, uint abgr, bool filled = false, float thickness = 1f) { }
     public void CanvasCircle(float cx, float cy, float radius, uint abgr, bool filled = true, float thickness = 1f) { }
     public void CanvasTriangle(float x0, float y0, float x1, float y1, float x2, float y2, uint abgr, bool filled = true) { }
     public void CanvasText(float x, float y, uint abgr, string text) { }

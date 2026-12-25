@@ -1,3 +1,4 @@
+using System.Runtime.CompilerServices;
 namespace Vaalytics.Mods.PetShopTest.Client;
 
 /// <summary>Baseline JPEG decoder (8-bit, 1 or 3 components, sampling 1 or 2, no progressive). LECE plays no video and .NET has no
@@ -89,6 +90,7 @@ sealed class Jpeg
         throw new InvalidDataException("JPEG without a picture");
     }
 
+    [MethodImpl(MethodImplOptions.AggressiveOptimization)] // fast from the first frame on
     void Scan(int width, int height, int restart)
     {
         int hMax = _parts.Max(c => c.H), vMax = _parts.Max(c => c.V);
@@ -148,6 +150,7 @@ sealed class Jpeg
         return v < 1 << (size - 1) ? v - (1 << size) + 1 : v;
     }
 
+    [MethodImpl(MethodImplOptions.AggressiveOptimization)] // fast from the first frame on
     void Block(Component c, int at)
     {
         int[] q = _quant[c.Quant], b = _block;
@@ -177,6 +180,7 @@ sealed class Jpeg
     static byte Clamp(int v) => (byte)Math.Clamp(v, 0, 255);
 
     /// <summary>Integer inverse DCT (the 12-bit fixed-point form of the JPEG reference "islow" transform).</summary>
+    [MethodImpl(MethodImplOptions.AggressiveOptimization)] // fast from the first frame on
     void Inverse(int[] b, byte[] plane, int at, int stride)
     {
         int[] w = _work;
@@ -213,6 +217,7 @@ sealed class Jpeg
         o3 = s1 * 6149 + p1 + p4; o2 = s3 * 12586 + p2 + p3; o1 = s5 * 8410 + p2 + p4; o0 = s7 * 1223 + p1 + p3;
     }
 
+    [MethodImpl(MethodImplOptions.AggressiveOptimization)] // fast from the first frame on
     void ToRgba(int width, int height, byte[] rgba)
     {
         Component y = _parts[0];

@@ -31,6 +31,8 @@ sealed class FramePack
 /// <summary>Picture buffers kept between clips: a 2560 x 1440 frame is 15 MB, too much to allocate anew for every card.</summary>
 sealed class Buffers
 {
+    /// <summary>How many are kept at most.</summary>
+    public int Most { get; set; } = 12;
     readonly Lock _gate = new();
     readonly List<byte[]> _free = [];
 
@@ -46,15 +48,15 @@ sealed class Buffers
         }
     }
 
-    public void Give(byte[] buffer) { lock (_gate) if (_free.Count < 12) _free.Add(buffer); }
+    public void Give(byte[] buffer) { lock (_gate) if (_free.Count < Most) _free.Add(buffer); }
     public void Clear() { lock (_gate) _free.Clear(); }
 }
 
 /// <summary>Plays frame packs one after another at 30 or 60 frames a second. Frames are decoded ahead on the thread pool; a frame that is
 /// not ready in time is skipped, so the picture stays in step with the sound.</summary>
-sealed class Movie(FramePack[] packs, bool loop, Buffers buffers, int loopFrom = 0, int fps = 30) : IDisposable
+sealed class Movie(FramePack[] packs, bool loop, Buffers buffers, int loopFrom = 0, int fps = 30, int start = 0, Action<byte[]>? finish = null) : IDisposable
 {
-    const int Ahead = 8, Workers = 4;
+    const int Ahead = 8, Workers = 4, Enough = 5;
 
     readonly Lock _gate = new();
     readonly Dictionary<int, byte[]> _ready = [];
@@ -62,8 +64,8 @@ sealed class Movie(FramePack[] packs, bool loop, Buffers buffers, int loopFrom =
     readonly ConcurrentBag<Jpeg> _decoders = [];
     readonly ManualResetEventSlim _idle = new(true);
     readonly int _count = packs.Sum(p => p.Count);
-    double _time;
-    int _shown = -1, _decoded;
+    double _time = (start + 0.01) / fps;
+    int _shown = start - 1, _decoded;
     long _decodeTicks;
     bool _closed;
 
@@ -73,6 +75,7 @@ sealed class Movie(FramePack[] packs, bool loop, Buffers buffers, int loopFrom =
     public string? Error { get; private set; }
     public bool Started { get; private set; }
     public int Frame => Math.Max(_shown, 0);
+    public int Shown { get; private set; }
     public bool Ended => !loop && _shown >= _count - 1;
     public double DecodeMs { get { lock (_gate) return _decoded == 0 ? 0 : _decodeTicks * 1000.0 / Stopwatch.Frequency / _decoded; } }
 
@@ -84,27 +87,39 @@ sealed class Movie(FramePack[] packs, bool loop, Buffers buffers, int loopFrom =
         lock (_gate)
         {
             if (Started) _time += Math.Clamp(seconds, 0f, 0.25f);
-            else Started = _ready.Count >= Math.Min(5, _count);
+            else Started = Ready;
             int due = Due, best = -1;
             if (Started)
                 foreach (int n in _ready.Keys)
                     if (n <= due && n > best) best = n;
             if (best > _shown)
             {
-                if (_shown >= 0) Skipped += best - _shown - 1;
+                if (_shown >= start) Skipped += best - _shown - 1;
                 show(_ready[best]);
+                Shown++;
                 _shown = best;
             }
             foreach (int n in _ready.Keys.Where(n => n <= _shown || n < due).ToArray())
             { buffers.Give(_ready[n]); _ready.Remove(n); }
-            for (int n = Math.Max(_shown + 1, due); n < due + Ahead && (loop || n < _count) && _working.Count < Workers; n++)
-                if (!_ready.ContainsKey(n) && _working.Add(n))
-                {
-                    int frame = n;
-                    byte[] into = buffers.Take(Width * Height * 4);
-                    Task.Run(() => Decode(frame, into));
-                }
+            Order(due, Ahead);
         }
+    }
+
+    /// <summary>Whether the first frames are there, so that the clip starts at once.</summary>
+    public bool Ready { get { lock (_gate) return Started || _ready.Count >= Math.Min(Enough, _count - start); } }
+
+    /// <summary>Decodes the first frames without starting the clock.</summary>
+    public void Prepare() { lock (_gate) if (!Started) Order(start, Enough); }
+
+    void Order(int from, int ahead)
+    {
+        for (int n = Math.Max(_shown + 1, from); n < from + ahead && (loop || n < _count) && _working.Count < Workers; n++)
+            if (!_ready.ContainsKey(n) && _working.Add(n))
+            {
+                int frame = n;
+                byte[] into = buffers.Take(Width * Height * 4);
+                Task.Run(() => Decode(frame, into));
+            }
     }
 
     /// <summary>Jumps forward to a frame; it shows as soon as it is decoded.</summary>
@@ -120,6 +135,7 @@ sealed class Movie(FramePack[] packs, bool loop, Buffers buffers, int loopFrom =
             int left = n < _count ? n : loopFrom + (n - loopFrom) % (_count - loopFrom), pack = 0; // a loop repeats the part from loopFrom on
             while (left >= packs[pack].Count) left -= packs[pack++].Count;
             packs[pack].Decode(jpeg, left, into);
+            finish?.Invoke(into);
             _decoders.Add(jpeg);
         }
         catch (Exception e) when (e is InvalidDataException or IndexOutOfRangeException or ArgumentException) { error = $"frame {n}: {e.Message}"; }

@@ -10,5 +10,6 @@
     <ProjectReference Include="$(LE)src\GameServer.Modding\GameServer.Modding.csproj" />
     <ProjectReference Include="$(LE)Modules\Core\Game\Game.csproj" />
     <ProjectReference Include="$(LE)Modules\Core\Item\Cosmetics\Cosmetics.csproj" />
+    <ProjectReference Include="$(LE)Modules\Core\Item\UniqueBelts\UniqueBelts.csproj" />
   </ItemGroup>
 </Project>

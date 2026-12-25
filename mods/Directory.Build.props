@@ -61,6 +61,9 @@
     <Content Include="$(ModRootDir)sql\**" Link="sql\%(RecursiveDir)%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest" />
   </ItemGroup>
 
+  <!-- tools/server-test reads the mod's own types. -->
+  <ItemGroup Condition="'$(_IsServerSubdir)' == 'true'"><InternalsVisibleTo Include="ServerTest" /></ItemGroup>
+
   <Target Name="VaalyticsCheckLocalExile" BeforeTargets="ResolveProjectReferences">
     <Error Condition="!Exists('$(LocalExileDir)src\GameServer.Modding\GameServer.Modding.csproj')"
            Text="LocalExile sources not found at '$(LocalExileDir)'. Pass -p:LocalExileRoot=&lt;LocalExile v0.9.1-beta checkout&gt;." />
