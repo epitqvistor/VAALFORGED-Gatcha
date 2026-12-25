@@ -1,0 +1,19 @@
+{
+  "version": 1,
+  "settings": {
+    "scene": {
+      "type": "bool",
+      "default": true,
+      "label": "Hollow Reliquary login screen",
+      "description": "Off: the game's own login screen, without the scene and the music."
+    },
+    "music": {
+      "type": "number",
+      "default": 0.8,
+      "min": 0,
+      "max": 1,
+      "label": "Music volume",
+      "description": "Volume of the music on the login screen, within the game's own volume settings. 0: silent."
+    }
+  }
+}

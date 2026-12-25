@@ -11,7 +11,7 @@ namespace Vaalytics.Mods.PetShopTest;
 /// LocalExile-Mods bridges (siphon-orb NativeBridgeProtocol, Apache-2.0): it is answered unless a GatewayBridgeBus is present,
 /// and never consumed, so every mod sees it.
 /// </summary>
-internal sealed class PetBridge(Func<Player, int[], Task> onWorn, Action<string> log)
+internal sealed class PetBridge(Func<Player, PetsWorn, Task> onWorn, Func<Player, Task> onAsk, Action<Player, PetsPlans> onPlans, Func<Player, object, Task> onSeals, Func<Player, object, Task> onCube, Action<string> log)
 {
     const string SystemChannel = "__host";
     const string GatewayBusDomainKey = "LocalExile.NativeMods.GatewayBus.v1";
@@ -32,32 +32,158 @@ internal sealed class PetBridge(Func<Player, int[], Task> onWorn, Action<string>
             return false;
         }
         if (!string.Equals(channel, Companions.Channel, StringComparison.OrdinalIgnoreCase)) return false;
-        if (type == nameof(PetsWorn) && ReadSlots(json) is { } slots) await onWorn(player, slots);
+        if (type == nameof(PetsWorn) && Read(json) is { } worn) await onWorn(player, worn);
+        else if (type == nameof(PetsAsk)) await onAsk(player);
+        else if (type == nameof(PetsPlans) && PlanFile.Read(json) is { } plans) onPlans(player, plans);
+        else if (ReadSeals(type, json) is { } wish) await onSeals(player, wish);
+        else if (ReadCube(type, json) is { } cube) await onCube(player, cube);
         return true;
     }
 
-    /// <summary>The slots of a <see cref="PetsWorn"/>, or null when the message is not one: it comes from a client, so nothing in it is trusted.</summary>
-    internal static int[]? ReadSlots(string json)
+    /// <summary>A <see cref="PetsWorn"/>, or null when the message is not a sound one: it comes from a client, so nothing in it is trusted.</summary>
+    internal static PetsWorn? Read(string json)
     {
         try
         {
             using JsonDocument document = JsonDocument.Parse(json);
-            if (document.RootElement.ValueKind != JsonValueKind.Object) return null;
-            foreach (JsonProperty p in document.RootElement.EnumerateObject())
-            {
-                if (!p.Name.Equals(nameof(PetsWorn.Slots), StringComparison.OrdinalIgnoreCase)) continue;
-                if (p.Value.ValueKind != JsonValueKind.Array || p.Value.GetArrayLength() != Companions.Slots) return null;
-                var slots = new List<int>();
-                foreach (JsonElement e in p.Value.EnumerateArray())
-                {
-                    if (e.ValueKind != JsonValueKind.Number || !e.TryGetInt32(out int pet)) return null;
-                    slots.Add(pet >= 0 && slots.Contains(pet) ? -1 : pet); // a pet is worn once
-                }
-                return [.. slots];
-            }
+            if (Numbers(document.RootElement, nameof(PetsWorn.Slots)) is not { } slots
+                || Numbers(document.RootElement, nameof(PetsWorn.Levels)) is not { } levels || levels.Any(l => l is < 1 or > Companions.MaxLevel)
+                || Numbers(document.RootElement, nameof(PetsWorn.Points)) is not { } points || points.Any(p => p is < 0 or > Companions.PathLength)) return null;
+            for (int i = 0; i < slots.Length; i++)
+                if (Array.IndexOf(slots, slots[i]) < i) slots[i] = -1; // a pet is worn once
+            return new(slots, levels, points);
         }
-        catch (JsonException) { }
+        catch (JsonException) { return null; }
+    }
+
+    /// <summary>A sound <see cref="SealsAsk"/>, <see cref="SealPut"/> or <see cref="SealTake"/>, else null. Whether the place and the item exist is the board's to say.</summary>
+    internal static object? ReadSeals(string type, string json)
+    {
+        if (type == nameof(SealsAsk)) return new SealsAsk();
+        if (type is not (nameof(SealPut) or nameof(SealTake))) return null;
+        try
+        {
+            using JsonDocument document = JsonDocument.Parse(json);
+            if (document.RootElement.ValueKind != JsonValueKind.Object) return null;
+            long? Number(string name) => document.RootElement.EnumerateObject().FirstOrDefault(p => p.Name.Equals(name, StringComparison.OrdinalIgnoreCase)).Value is
+                { ValueKind: JsonValueKind.Number } e && e.TryGetInt64(out long n) ? n : null;
+            if (Number(nameof(SealPut.Place)) is not (>= 0 and < SealsState.Places and long place)) return null;
+            return type == nameof(SealTake) ? new SealTake((int)place) : Number(nameof(SealPut.Id)) is { } id ? new SealPut((int)place, id) : null;
+        }
+        catch (JsonException) { return null; }
+    }
+
+    /// <summary>A sound <see cref="CubeAsk"/> or <see cref="CubeWish"/>, else null. Whether it may be is the desk's to say.</summary>
+    internal static object? ReadCube(string type, string json)
+    {
+        if (type == nameof(CubeAsk)) return new CubeAsk();
+        if (type != nameof(CubeWish)) return null;
+        try
+        {
+            using JsonDocument document = JsonDocument.Parse(json);
+            if (document.RootElement.ValueKind != JsonValueKind.Object) return null;
+            int? Number(string name) => document.RootElement.EnumerateObject().FirstOrDefault(p => p.Name.Equals(name, StringComparison.OrdinalIgnoreCase)).Value is
+                { ValueKind: JsonValueKind.Number } e && e.TryGetInt32(out int n) ? n : null;
+            return Number(nameof(CubeWish.Turn)) is >= 0 and int turn && Number(nameof(CubeWish.Kind)) is >= 1 and <= 4 and int kind ? new CubeWish(turn, kind) : null;
+        }
+        catch (JsonException) { return null; }
+    }
+
+    static int[]? Numbers(JsonElement message, string name)
+    {
+        if (message.ValueKind != JsonValueKind.Object) return null;
+        foreach (JsonProperty p in message.EnumerateObject())
+        {
+            if (!p.Name.Equals(name, StringComparison.OrdinalIgnoreCase)) continue;
+            if (p.Value.ValueKind != JsonValueKind.Array || p.Value.GetArrayLength() != Companions.Slots) return null;
+            var numbers = new int[Companions.Slots];
+            int at = 0;
+            foreach (JsonElement e in p.Value.EnumerateArray())
+                if (e.ValueKind != JsonValueKind.Number || !e.TryGetInt32(out numbers[at++])) return null;
+            return numbers;
+        }
         return null;
+    }
+
+    /// <summary>Tells the client half whether its pets' buff works, which shows or hides the icon.</summary>
+    public Task TellAsync(Player player, PetBuffs buffs) => SendAsync(player, Companions.Channel, nameof(PetBuffs), $$"""{"withering":{{buffs.Withering}}}""", "pet buffs");
+
+    public Task TellAsync(Player player, PetsPlans plans) => SendAsync(player, Companions.Channel, nameof(PetsPlans), PlanFile.Write(plans), "pet plans");
+
+    public Task TellAsync(Player player, Trigger trigger) => SendAsync(player, Companions.Channel, nameof(PetsTrigger), $$"""{"kind":{{(int)trigger}}}""", "pet trigger " + trigger);
+
+    public Task TellAsync(Player player, SealsState seals) => SendAsync(player, Companions.Channel, nameof(SealsState), Write(seals), "pact seals");
+
+    public Task TellAsync(Player player, HollowState hollow) => SendAsync(player, Companions.Channel, nameof(HollowState), Write(hollow), "hollow shards");
+
+    public Task TellAsync(Player player, CubeState cube) => SendAsync(player, Companions.Channel, nameof(CubeState), Write(cube), "hollow reliquary");
+
+    public Task TellAsync(Player player, CubeShut _) => SendAsync(player, Companions.Channel, nameof(CubeShut), "{}", "hollow reliquary");
+
+    internal static string Write(CubeState cube)
+    {
+        var buffer = new ArrayBufferWriter<byte>(4096);
+        using (var w = new Utf8JsonWriter(buffer))
+        {
+            void Tiles(string name, CubeTile[] tiles)
+            {
+                w.WriteStartArray(name);
+                foreach (CubeTile t in tiles)
+                {
+                    w.WriteStartObject();
+                    w.WriteString("name", t.Name); w.WriteString("kind", t.Kind); w.WriteString("look", t.Look); w.WriteString("art", t.Art);
+                    w.WriteNumber("count", t.Count); w.WriteNumber("tier", t.Tier); w.WriteNumber("chance", t.Chance); w.WriteBoolean("rare", t.Rare);
+                    w.WriteEndObject();
+                }
+                w.WriteEndArray();
+            }
+            w.WriteStartObject();
+            w.WriteNumber("turn", cube.Turn); w.WriteNumber("event", cube.Event); w.WriteNumber("shards", cube.Shards); w.WriteNumber("cost", cube.Cost); w.WriteNumber("wagers", cube.Wagers);
+            Tiles("offers", cube.Offers); Tiles("haul", cube.Haul); w.WriteNumber("haulCount", cube.HaulCount);
+            w.WriteNumber("hit", cube.Hit); Tiles("rare", cube.Rare); w.WriteNumber("rareHit", cube.RareHit); w.WriteString("refused", cube.Refused); w.WriteNumber("times", cube.Times); Tiles("gifts", cube.Gifts);
+            w.WriteEndObject();
+        }
+        return Encoding.UTF8.GetString(buffer.WrittenSpan);
+    }
+
+    internal static string Write(HollowState hollow)
+    {
+        static string Say(bool yes) => yes ? "true" : "false";
+        return $$"""{"shards":{{hollow.Shards}},"cost":{{hollow.Cost}},"shown":{{Say(hollow.Shown)}},"waiting":{{Say(hollow.Waiting)}},"gain":{{hollow.Gain}},"from":{{hollow.From}}}""";
+    }
+
+    internal static string Write(SealsState seals)
+    {
+        var buffer = new ArrayBufferWriter<byte>(1024);
+        using (var w = new Utf8JsonWriter(buffer))
+        {
+            void Numbers(string name, int[] numbers) { w.WriteStartArray(name); foreach (int n in numbers) w.WriteNumberValue(n); w.WriteEndArray(); }
+            w.WriteStartObject();
+            w.WriteBoolean("free", seals.Free);
+            w.WriteStartArray("items");
+            foreach (SealItem item in seals.Items)
+            {
+                w.WriteStartObject();
+                w.WriteNumber("id", item.Id); w.WriteNumber("place", item.Place); w.WriteNumber("kind", item.Kind); w.WriteNumber("rarity", item.Rarity);
+                w.WriteBoolean("known", item.Known); w.WriteNumber("level", item.Level); w.WriteString("name", item.Name); w.WriteString("base", item.Base);
+                w.WriteStartArray("lines"); foreach (string line in item.Lines) w.WriteStringValue(line); w.WriteEndArray();
+                w.WriteEndObject();
+            }
+            w.WriteEndArray();
+            Numbers("greater", seals.Greater); Numbers("lesser", seals.Lesser);
+            w.WriteString("refused", seals.Refused);
+            w.WriteEndObject();
+        }
+        return Encoding.UTF8.GetString(buffer.WrittenSpan);
+    }
+
+    async Task SendAsync(Player player, string channel, string type, string json, string what)
+    {
+        IClientChannel client = Client.For(player);
+        if (!client.Connected || player.LeavingArea) return;
+        byte[] frame = NmodEnvelope.Encode(channel, type, json, Interlocked.Increment(ref _sequence));
+        try { await client.SendRuleset(NmodEnvelope.HostRulesetId, frame, "0x02c9 " + what); }
+        catch (Exception ex) { log($"{what}: not sent: {ex.GetType().Name}: {ex.Message}"); }
     }
 
     static bool HasExternalGatewayBus() =>
@@ -67,8 +193,6 @@ internal sealed class PetBridge(Func<Player, int[], Task> onWorn, Action<string>
 
     async Task AnswerHandshakeAsync(Player player)
     {
-        IClientChannel client = Client.For(player);
-        if (!client.Connected || player.LeavingArea) return;
         var buffer = new ArrayBufferWriter<byte>(256);
         using (var w = new Utf8JsonWriter(buffer))
         {
@@ -86,8 +210,6 @@ internal sealed class PetBridge(Func<Player, int[], Task> onWorn, Action<string>
             w.WriteNull("expectedContentRowMapDigest");
             w.WriteEndObject();
         }
-        byte[] frame = NmodEnvelope.Encode(SystemChannel, "ServerHandshake", Encoding.UTF8.GetString(buffer.WrittenSpan), Interlocked.Increment(ref _sequence));
-        try { await client.SendRuleset(NmodEnvelope.HostRulesetId, frame, "0x02c9 LECE handshake"); }
-        catch (Exception ex) { log($"the LECE handshake was not answered: {ex.GetType().Name}: {ex.Message}"); }
+        await SendAsync(player, SystemChannel, "ServerHandshake", Encoding.UTF8.GetString(buffer.WrittenSpan), "LECE handshake");
     }
 }

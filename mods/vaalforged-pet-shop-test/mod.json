@@ -1,32 +1,268 @@
 {
   "id": "vaalforged-pet-shop-test",
   "name": "Pet Shop Test",
-  "description": "Throwaway in-game test of the Pet Shop window: a menu row, the shop screen and card openings on a candle-lit table.",
+  "description": "Throwaway in-game test of the Pet Shop window: a menu row, the shop screen card openings on a candle-lit table, and pets of which the Withering Drake has working bonuses.",
   "author": "Vaalytics",
-  "version": "0.7.0",
-  "compatibleClientVersions": ["0.9.1-beta"],
+  "version": "0.24.0",
+  "compatibleClientVersions": [
+    "0.9.1-beta"
+  ],
   "kind": "feature",
-  "depends": ["Game"],
+  "depends": [
+    "Game"
+  ],
   "leagues": "all",
   "enabled": true,
   "nativeClient": {
     "required": false,
     "sdkVersionRange": ">=1.8.0 <2.0.0",
-    "supportedBuilds": ["3.29.3d", "3.29.3c"],
+    "supportedBuilds": [
+      "3.29.3d",
+      "3.29.3c"
+    ],
     "assembly": "vaalforged-pet-shop-test.Client.dll",
     "payloadDir": "client-assets",
-    "overlays": [],
+    "overlays": [
+      "Metadata/Items/Seals/Mods/vaalforged-pet-shop-test/LesserDrakeSeal.it",
+      "Metadata/Items/Seals/Mods/vaalforged-pet-shop-test/GreaterTortoiseSeal.it",
+      "Metadata/Items/Seals/Mods/vaalforged-pet-shop-test/Codicil.it",
+      "Metadata/Items/Seals/Mods/vaalforged-pet-shop-test/MythicSeal.it",
+      "Art/2DItems/Seals/Mods/vaalforged-pet-shop-test/LesserDrakeSeal.dds",
+      "Art/2DItems/Seals/Mods/vaalforged-pet-shop-test/LesserDrakeSeal.dds.header",
+      "Art/2DItems/Seals/Mods/vaalforged-pet-shop-test/GreaterTortoiseSeal.dds",
+      "Art/2DItems/Seals/Mods/vaalforged-pet-shop-test/GreaterTortoiseSeal.dds.header",
+      "Art/2DItems/Seals/Mods/vaalforged-pet-shop-test/Codicil.dds",
+      "Art/2DItems/Seals/Mods/vaalforged-pet-shop-test/Codicil.dds.header",
+      "Art/2DItems/Seals/Mods/vaalforged-pet-shop-test/MythicSeal.dds",
+      "Art/2DItems/Seals/Mods/vaalforged-pet-shop-test/MythicSeal.dds.header",
+      "Metadata/StatDescriptions/Mods/vaalforged-pet-shop-test/seals.txt",
+      "Metadata/StatDescriptions/Mods/vaalforged-pet-shop-test/seals_advanced.txt",
+      "Art/Models/Mods/vaalforged-pet-shop-test/HollowReliquary.smd",
+      "Art/Models/Mods/vaalforged-pet-shop-test/HollowReliquary.smd.header",
+      "Art/Models/Mods/vaalforged-pet-shop-test/HollowReliquary.sm",
+      "Art/Models/Mods/vaalforged-pet-shop-test/HollowReliquary.amd",
+      "Art/Models/Mods/vaalforged-pet-shop-test/HollowReliquary.ast",
+      "Art/Models/Mods/vaalforged-pet-shop-test/textures/HollowReliquary_stone.mat",
+      "Art/Models/Mods/vaalforged-pet-shop-test/textures/HollowReliquary_glow.mat",
+      "Art/Models/Mods/vaalforged-pet-shop-test/textures/HollowReliquary_ground.mat",
+      "Art/Models/Mods/vaalforged-pet-shop-test/textures/reliquary_albedo.dds",
+      "Art/Models/Mods/vaalforged-pet-shop-test/textures/reliquary_albedo.dds.header",
+      "Art/Models/Mods/vaalforged-pet-shop-test/textures/reliquary_normal.dds",
+      "Art/Models/Mods/vaalforged-pet-shop-test/textures/reliquary_normal.dds.header",
+      "Art/Models/Mods/vaalforged-pet-shop-test/textures/reliquary_metal.dds",
+      "Art/Models/Mods/vaalforged-pet-shop-test/textures/reliquary_metal.dds.header",
+      "Art/Models/Mods/vaalforged-pet-shop-test/textures/reliquary_ember.dds",
+      "Art/Models/Mods/vaalforged-pet-shop-test/textures/reliquary_ember.dds.header",
+      "Art/Models/Mods/vaalforged-pet-shop-test/textures/reliquary_fxmask.dds",
+      "Art/Models/Mods/vaalforged-pet-shop-test/textures/reliquary_fxmask.dds.header",
+      "Metadata/MiscellaneousObjects/Mods/vaalforged-pet-shop-test/HollowReliquary.ao",
+      "Metadata/MiscellaneousObjects/Mods/vaalforged-pet-shop-test/HollowReliquary.ot"
+    ],
     "replaces": [],
     "rawAccess": false,
     "customOpcodes": [],
     "gealBuiltins": [],
     "customControls": [],
-    "contentRegistries": [],
+    "contentRegistries": [
+      {
+        "table": "ItemVisualIdentity",
+        "entryId": "PetShopTestLesserDrakeSeal_2",
+        "mode": "append"
+      },
+      {
+        "table": "ItemVisualIdentity",
+        "entryId": "PetShopTestGreaterTortoiseSeal_2",
+        "mode": "append"
+      },
+      {
+        "table": "ItemVisualIdentity",
+        "entryId": "PetShopTestCodicil",
+        "mode": "append"
+      },
+      {
+        "table": "ItemVisualIdentity",
+        "entryId": "PetShopTestMythicSeal",
+        "mode": "append"
+      },
+      {
+        "table": "BaseItemTypes",
+        "entryId": "Metadata/Items/Seals/Mods/vaalforged-pet-shop-test/LesserDrakeSeal",
+        "mode": "append"
+      },
+      {
+        "table": "BaseItemTypes",
+        "entryId": "Metadata/Items/Seals/Mods/vaalforged-pet-shop-test/GreaterTortoiseSeal",
+        "mode": "append"
+      },
+      {
+        "table": "BaseItemTypes",
+        "entryId": "Metadata/Items/Seals/Mods/vaalforged-pet-shop-test/Codicil",
+        "mode": "append"
+      },
+      {
+        "table": "BaseItemTypes",
+        "entryId": "Metadata/Items/Seals/Mods/vaalforged-pet-shop-test/MythicSeal",
+        "mode": "append"
+      },
+      {
+        "table": "ClientStrings",
+        "entryId": "ItemDescriptionPetShopTestLesserDrakeSeal_2",
+        "mode": "append"
+      },
+      {
+        "table": "ClientStrings",
+        "entryId": "ItemDescriptionPetShopTestGreaterTortoiseSeal_2",
+        "mode": "append"
+      },
+      {
+        "table": "ClientStrings",
+        "entryId": "ItemDescriptionPetShopTestCodicil",
+        "mode": "append"
+      },
+      {
+        "table": "ClientStrings",
+        "entryId": "ItemDescriptionPetShopTestMythicSeal",
+        "mode": "append"
+      },
+      {
+        "table": "ClientStrings",
+        "entryId": "ObjectDisplayTextPetShopTestHollowReliquary",
+        "mode": "append"
+      },
+      {
+        "table": "Words",
+        "entryId": "Twin Oath: The Sunken Gate",
+        "mode": "append"
+      },
+      {
+        "table": "Words",
+        "entryId": "Unwritten Clause",
+        "mode": "append"
+      },
+      {
+        "table": "Words",
+        "entryId": "Triune Oath: The Stolen Crown",
+        "mode": "append"
+      },
+      {
+        "table": "Mods",
+        "entryId": "PetShopTestSealChaosDamage1",
+        "mode": "append"
+      },
+      {
+        "table": "Mods",
+        "entryId": "PetShopTestSealChaosDamage2_2",
+        "mode": "append"
+      },
+      {
+        "table": "Mods",
+        "entryId": "PetShopTestSealChaosDamage3",
+        "mode": "append"
+      },
+      {
+        "table": "Mods",
+        "entryId": "PetShopTestSealChaosDamageOverTime1_4",
+        "mode": "append"
+      },
+      {
+        "table": "Mods",
+        "entryId": "PetShopTestSealChaosDamageOverTime2_3",
+        "mode": "append"
+      },
+      {
+        "table": "Mods",
+        "entryId": "PetShopTestSealChaosDamageOverTime3",
+        "mode": "append"
+      },
+      {
+        "table": "Mods",
+        "entryId": "PetShopTestSealLife1_6",
+        "mode": "append"
+      },
+      {
+        "table": "Mods",
+        "entryId": "PetShopTestSealLife2_3",
+        "mode": "append"
+      },
+      {
+        "table": "Mods",
+        "entryId": "PetShopTestSealLife3_4",
+        "mode": "append"
+      },
+      {
+        "table": "Mods",
+        "entryId": "PetShopTestSealChaosResistance1_2",
+        "mode": "append"
+      },
+      {
+        "table": "Mods",
+        "entryId": "PetShopTestSealChaosResistance2",
+        "mode": "append"
+      },
+      {
+        "table": "Mods",
+        "entryId": "PetShopTestSealChaosResistance3_2",
+        "mode": "append"
+      },
+      {
+        "table": "Mods",
+        "entryId": "PetShopTestSealEffectDuration1",
+        "mode": "append"
+      },
+      {
+        "table": "Mods",
+        "entryId": "PetShopTestSealEffectDuration2_4",
+        "mode": "append"
+      },
+      {
+        "table": "Mods",
+        "entryId": "PetShopTestSealEffectDuration3_7",
+        "mode": "append"
+      },
+      {
+        "table": "Mods",
+        "entryId": "PetShopTestSealPoison1",
+        "mode": "append"
+      },
+      {
+        "table": "Mods",
+        "entryId": "PetShopTestSealPoison2_2",
+        "mode": "append"
+      },
+      {
+        "table": "Mods",
+        "entryId": "PetShopTestSealPoison3_2",
+        "mode": "append"
+      },
+      {
+        "table": "Mods",
+        "entryId": "PetShopTestSealSunkenGate_4",
+        "mode": "append"
+      },
+      {
+        "table": "Mods",
+        "entryId": "PetShopTestSealCodicilSlots_2",
+        "mode": "append"
+      },
+      {
+        "table": "Mods",
+        "entryId": "PetShopTestSealStolenCrown",
+        "mode": "append"
+      },
+      {
+        "table": "MiscObjects",
+        "entryId": "VaalforgedPetShopTestHollowReliquary",
+        "mode": "append"
+      }
+    ],
     "serverHalf": {
       "id": "vaalforged-pet-shop-test",
-      "minVersion": "0.7.0",
+      "minVersion": "0.24.0",
       "supportsGracefulFallback": true,
       "channelName": "vaalforged-pet-shop-test"
-    }
+    },
+    "datPatches": [
+      "patches/vaalforged-pet-shop-test.datpatch.json"
+    ]
   }
 }

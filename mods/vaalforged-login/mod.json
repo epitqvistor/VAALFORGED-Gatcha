@@ -1,0 +1,39 @@
+{
+  "id": "vaalforged-login",
+  "name": "Vaalforged Login",
+  "description": "A new login screen for The Hollow Reliquary: a moving scene, an animated name plate and quiet music.",
+  "author": "Vaalytics",
+  "version": "0.1.0",
+  "compatibleClientVersions": [
+    "0.9.1-beta"
+  ],
+  "kind": "feature",
+  "depends": [
+    "Game"
+  ],
+  "leagues": "all",
+  "enabled": true,
+  "nativeClient": {
+    "required": false,
+    "sdkVersionRange": ">=1.8.0 <2.0.0",
+    "supportedBuilds": [
+      "3.29.3d",
+      "3.29.3c"
+    ],
+    "assembly": "vaalforged-login.Client.dll",
+    "payloadDir": "client-assets",
+    "overlays": [],
+    "replaces": [],
+    "rawAccess": false,
+    "customOpcodes": [],
+    "gealBuiltins": [],
+    "customControls": [],
+    "contentRegistries": [],
+    "serverHalf": {
+      "id": "vaalforged-login",
+      "minVersion": "0.1.0",
+      "supportsGracefulFallback": true,
+      "channelName": "vaalforged-login"
+    }
+  }
+}

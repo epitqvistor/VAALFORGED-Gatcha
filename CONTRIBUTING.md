@@ -10,7 +10,7 @@ Anyone can propose changes. You don't need any permissions on this repository.
    [LocalExile-Mods rules](https://github.com/LocalExile/LocalExile-Mods/blob/main/AGENTS.md): separate `Server/` and
    `Client/`, no committed binaries or scripts, no Harmony/IL patching, private reflection or raw memory access, data
    only in `data/mods/<id>/`, and a clean `/mod_reload <id>` and `/mod_disable <id>`.
-4. Bump `version` in the mod's `mod.json`, update its `CHANGELOG.md`. `mods.json` stays empty while the mod's art
+4. Bump `version` in the mod's `mod.json`, update its `CHANGELOG.md`. `mods.json` stays empty while the mods' art
    cannot be shared (Waypoint's Browse panel reads it).
 5. Never add pictures, animations, sounds, fonts or other files taken or made from Path of Exile.
 6. Push the branch to your fork and open a **pull request to `main`**, with a Conventional Commit title such as

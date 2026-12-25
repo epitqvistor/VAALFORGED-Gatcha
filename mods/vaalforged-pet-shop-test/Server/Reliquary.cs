@@ -1,0 +1,361 @@
+using System.Collections.Concurrent;
+using System.Globalization;
+using System.Runtime.CompilerServices;
+using GameServer.Core;
+using GameServer.Core.Protocol.Instance;
+using GameServer.Core.World;
+using GameServer.Modding;
+
+namespace Vaalytics.Mods.PetShopTest;
+
+/// <summary>
+/// The Hollow Reliquary, first test: its own monsters all over a map, marked green on the minimap. Only they give Hollow Shards, which
+/// are counted for the character; when the map is completed the Reliquary appears near its boss. The monsters and the object are the game's
+/// own ones for now. What the Reliquary gives is CubeDesk's.
+/// </summary>
+internal sealed class Reliquary(Func<Player, string> keyOf, Func<Player, bool> here, Func<Player, HollowState, Task> tell, Action<string> log)
+{
+    /// <summary>The Reliquary itself (tools/make_reliquary.py), and the stock object that stands in for it when the setting ownReliquary is off.</summary>
+    internal const string Own = "Metadata/MiscellaneousObjects/Mods/vaalforged-pet-shop-test/HollowReliquary", Stock = "Metadata/MapDevices/PuzzleCubeMapDevice/PuzzleCubeMapDeviceButtonMagma";
+    internal const string Common = "Metadata/Monsters/LeagueDelve/ProtoVaalWarrior", Magic = "Metadata/Monsters/LeagueDelve/ProtoVaalWarriorElite",
+        Rare = "Metadata/Monsters/RockGolem/RockGolemDelveMagma";
+    internal const int Monsters = 60, Apart = 30, DrawCost = 8, Carried = 40;
+    /// <summary>Cells from which they notice a player, and to which they follow one. The stock Stoneskins notice at 20 cells only, so
+    /// that they stand still until they are walked into.</summary>
+    internal const int Notice = 70, Follow = 135;
+    /// <summary>How far from its own place a monster that has not noticed anyone strolls, in cells.</summary>
+    internal const int Stroll = 45;
+    /// <summary>MinimapIcons row + 1: the small, medium and large green diamond of the loot filters (LootFilter…GreenDiamond).</summary>
+    const int SmallMark = 70, MediumMark = 69, LargeMark = 68;
+    const string SaveKey = "vaalforged-pet-shop-test.hollow-shards";
+    const string Usage = "/hollow | start | cube | skull | omen | times <1-3> | give <1-200> | reset";
+
+    /// <summary>The mechanic in one instance. What must outlive a reload of the mod is in <paramref name="kept"/>.</summary>
+    sealed class Run(ConcurrentDictionary<string, object> kept)
+    {
+        internal readonly HashSet<uint> Alive = (HashSet<uint>)kept.GetOrAdd("alive", _ => new HashSet<uint>());
+        internal readonly HashSet<string> Characters = (HashSet<string>)kept.GetOrAdd("characters", _ => new HashSet<string>());
+        internal readonly SemaphoreSlim Gate = new(1, 1);
+        internal int Placed { get => Get("placed", 0); set => kept["placed"] = value; }
+        internal readonly Dictionary<uint, double> Rests = [];   // until when a strolling monster stands
+        internal double NextStroll;
+        /// <summary>Where the last unique monster fell.</summary>
+        internal (int X, int Y)? Boss { get => kept.TryGetValue("boss", out object? at) ? ((int, int))at : null; set { if (value is { } at) kept["boss"] = at; } }
+        internal bool Completed { get => Get("completed", false); set => kept["completed"] = value; }
+        internal uint Cube { get => Get("cube", 0u); set => kept["cube"] = value; }
+        internal (int X, int Y) CubeAt { get => Get("cubeAt", (0, 0)); set => kept["cubeAt"] = value; }
+        internal string Kind { get => (string)kept.GetOrAdd("kind", ""); set => kept["kind"] = value; }
+        /// <summary>This Reliquary, for what a character saves about it.</summary>
+        internal string Key { get => (string)kept.GetOrAdd("key", _ => Guid.NewGuid().ToString("N")); set => kept["key"] = value; }
+
+        T Get<T>(string name, T without) where T : struct => kept.TryGetValue(name, out object? value) ? (T)value : without;
+    }
+
+    readonly ConditionalWeakTable<InstanceState, Run> _runs = new();
+    /// <summary>What the runs keep, by instance. A reloaded mod starts anew, but the map with its Reliquary and what lies in it is still open; so
+    /// this stays with the process. It holds types of .NET and LocalExile only, nothing of this assembly, which can therefore be unloaded.</summary>
+    static readonly ConditionalWeakTable<InstanceState, ConcurrentDictionary<string, object>> Kept = Shared();
+
+    static ConditionalWeakTable<InstanceState, ConcurrentDictionary<string, object>> Shared()
+    {
+        const string name = "vaalforged-pet-shop-test.reliquaries";
+        if (AppContext.GetData(name) is ConditionalWeakTable<InstanceState, ConcurrentDictionary<string, object>> found) return found;
+        ConditionalWeakTable<InstanceState, ConcurrentDictionary<string, object>> made = new();
+        AppContext.SetData(name, made);
+        return made;
+    }
+
+    /// <summary>Milliseconds from the completed map to the Reliquary: the boss falls first.</summary>
+    internal int Pause = 1500;
+    internal CubeDesk Desk = null!;
+    /// <summary>The level of a player's Thornbound Bride, which finds more shards.</summary>
+    internal Func<Player, int> BrideOf = _ => 0;
+    internal bool OwnObject = true;
+
+    internal IEnumerable<IDisposable> Hooks(string owner)
+    {
+        // What the client reads of the type: the parts of its .ot that are not only for the client.
+        yield return ObjectTypes.RegisterOverlay(owner, new(Own, ["Positioned", "BaseEvents", "Animated", "InteractionAction"], ObjectSize: 4));
+        yield return GameEvents.AreaPopulated.Add(owner, PopulateAsync);
+        yield return GameEvents.MonsterKilled.Add(owner, KilledAsync);
+        yield return GameEvents.AreaTick.Add(owner, GameEvents.Always((player, _) => StrollAsync(player)));
+        yield return GameEvents.MapCompleted.Add(owner, CompletedAsync);
+        yield return GameEvents.ObjectUse.Add(owner, UseAsync);
+        yield return GameEvents.Command(owner, "hollow", Usage, CommandAsync);
+    }
+
+    Run? RunOf(Player player)
+    {
+        if (player.Instance is not { } instance) return null;
+        if (_runs.TryGetValue(instance, out Run? run)) return run;
+        if (!Kept.TryGetValue(instance, out ConcurrentDictionary<string, object>? kept)) return null;
+        var known = new Run(kept); // begun before the mod was reloaded
+        if (!_runs.TryAdd(instance, known)) return _runs.TryGetValue(instance, out run) ? run : null;
+        if (known is { Completed: true, Cube: 0 }) _ = LaterAsync(player, known);
+        return known;
+    }
+
+    /// <summary>The Reliquary that stands in the player's area.</summary>
+    internal (string Map, (int X, int Y) At, uint Id)? CubeOf(Player player) => RunOf(player) is { Cube: not 0 } run ? (run.Key, run.CubeAt, run.Cube) : null;
+
+    static List<Player> Clients(Player player) => player.Instance is { } instance ? [.. instance.PlayersExcept(player.Id).Prepend(player)] : [player];
+
+    // ---- the shards of a character
+
+    static ISavedData Saved(Player player) => Program.WorldOf(Program.PlayerOf(player)).CharacterData;
+
+    static int Parse(string? text) => int.TryParse(text, NumberStyles.None, CultureInfo.InvariantCulture, out int n) ? n : 0;
+
+    internal static int ShardsOf(Player player) => Parse(Saved(player).Get(SaveKey));
+
+    static int Change(Player player, Func<int, int> change)
+    {
+        int now = 0;
+        Saved(player).Change(SaveKey, text => (now = Math.Clamp(change(Parse(text)), 0, 9999)).ToString(CultureInfo.InvariantCulture));
+        return now;
+    }
+
+    /// <summary>Takes the shards of one draw; false, and none taken, when there are not enough.</summary>
+    internal static bool Pay(Player player)
+    {
+        bool paid = false;
+        Change(player, n => (paid = n >= DrawCost) ? n - DrawCost : n);
+        return paid;
+    }
+
+    /// <summary>A character that comes to a new Reliquary brings no more than <see cref="Carried"/> shards along.</summary>
+    void Enter(Player player, Run run)
+    {
+        bool first;
+        lock (run) first = run.Characters.Add(keyOf(player));
+        if (first && ShardsOf(player) > Carried) Change(player, n => Math.Min(n, Carried));
+    }
+
+    /// <summary>What the client half shows; without the mechanic in this area, nothing.</summary>
+    internal async Task ShowAsync(Player player, int gain = 0, uint from = 0)
+    {
+        if (!here(player)) return;
+        Run? run = RunOf(player);
+        if (run is null) { await tell(player, new(0, DrawCost, false, false, 0, 0)); return; }
+        Enter(player, run);
+        await tell(player, new(ShardsOf(player), DrawCost, true, run.Cube != 0 && !CubeDesk.Ended(player, run.Key), gain, from));
+    }
+
+    /// <summary>The client entered an area. The Reliquary that nobody was there to see appear appears now.</summary>
+    internal async Task ArrivedAsync(Player player)
+    {
+        await ShowAsync(player);
+        if (RunOf(player) is { Completed: true, Cube: 0 } run) await AppearAsync(player, run);
+    }
+
+    // ---- the monsters
+
+    async Task PopulateAsync(AreaPopulated area)
+    {
+        Player player = area.Player;
+        if (ServerLevels.IsMapArea(player.Layout.Id) && Game.AllowsRandomLeagueEncounters(player)) await StartAsync(area);
+    }
+
+    async Task<bool> StartAsync(AreaPopulated area)
+    {
+        Player player = area.Player;
+        if (player.Instance is not { } instance || player.Layout.Walkable is null || RunOf(player) is not null) return false;
+        if (Game.Monsters.Find(Common) is not { Supported: true } common || Game.Monsters.Find(Magic) is not { Supported: true } magic
+            || Game.Monsters.Find(Rare) is not { Supported: true } rare) { log("Hollow Reliquary: its monsters are not in this game version."); return false; }
+        ConcurrentDictionary<string, object> kept = new();
+        var run = new Run(kept);
+        if (!_runs.TryAdd(instance, run)) return false;
+        Kept.AddOrUpdate(instance, kept);
+        var rng = new Random(area.Seed ^ 0x486f6c6c);
+        List<(int X, int Y)> taken = [];
+        for (int i = 0; i < Monsters; i++)
+        {
+            // Anywhere in the map, among its own monsters too; only not on top of each other.
+            if (AreaPopulation.EncounterSpot(area, taken, rng, Apart) is not { } at) break;
+            taken.Add(at);
+            MonsterRarity rarity = RarityOf(rng);
+            (MonsterCatalog.Variety variety, int mark) = rarity switch { MonsterRarity.Rare => (rare, LargeMark), MonsterRarity.Magic => (magic, MediumMark), _ => (common, SmallMark) };
+            await SpawnAsync(player, run, variety, area.Level, rarity, at, mark);
+        }
+        log($"Hollow Reliquary: {run.Placed} monsters all over {player.Layout.Id}.");
+        if (run.Placed == 0) { _runs.Remove(instance); Kept.Remove(instance); return false; }
+        foreach (Player client in Clients(player)) await ShowAsync(client);
+        return true;
+    }
+
+    /// <summary>Each monster's rarity is its own roll.</summary>
+    internal static MonsterRarity RarityOf(Random rng) => rng.Next(100) switch { < 8 => MonsterRarity.Rare, < 33 => MonsterRarity.Magic, _ => MonsterRarity.Normal };
+
+    static async Task SpawnAsync(Player player, Run run, MonsterCatalog.Variety variety, byte level, MonsterRarity rarity, (int X, int Y) at, int mark)
+    {
+        uint id = await Game.SpawnMonster(player, variety with { MinAgroRange = Notice, AggroRange = Follow }, level, rarity, at.X, at.Y, log: false, alone: false,
+            extraStats: [(Stat.MonsterMinimapIcon, mark)], bulk: true);
+        if (id == 0) return;
+        lock (run) { run.Alive.Add(id); run.Placed++; }
+    }
+
+    /// <summary>A few times a second: the monsters that have noticed nobody walk about near their place. Those far from every player stand,
+    /// as all of the map's do, because the client does not move them there. LocalExile's own AI does the rest: once one notices a player
+    /// it follows and attacks.</summary>
+    async Task StrollAsync(Player player)
+    {
+        if (RunOf(player) is not { } run || !here(player) || player.Paused || player.PlayerLife == 0) return;
+        double now = Game.AreaTime(player);
+        List<(uint Id, SpawnedMonster Monster, (int X, int Y) To)> walks = [];
+        lock (run)
+        {
+            if (now < run.NextStroll) return;   // one pass for all players of the instance
+            run.NextStroll = now + .25;
+            foreach (uint id in run.Alive)
+            {
+                if (!player.Area.Monsters.TryGetValue(id, out SpawnedMonster? m) || !MayStroll(m, now)) continue;
+                if (!run.Rests.TryGetValue(id, out double until)) { run.Rests[id] = now + Random.Shared.NextDouble() * 2; continue; }
+                if (now < until) continue;
+                if (PlaceToStroll(player, m, now, Random.Shared) is { } to) walks.Add((id, m, to));
+                run.Rests[id] = now + 2.5 + Random.Shared.NextDouble() * 3.5;
+            }
+        }
+        foreach (var (id, m, to) in walks)
+        {
+            int action = ++m.ActionGeneration;
+            await Game.SendMonsterAction(player, id, m, action, () => MayStroll(m, Game.AreaTime(player)) ? Game.GolemMoveAtGate(player, id, m, to) : null);
+        }
+    }
+
+    static bool MayStroll(SpawnedMonster m, double now) => !m.Asleep && !m.Aggro && !m.Dead && m.Life > 0 && !m.ReturningHome && !m.Fleeing && !m.WorldHidden
+        && now >= m.BusyUntil && now >= m.FlinchUntil && now >= m.Walk.ArrivesAt && !m.Walk.MovementBlocked(now);
+
+    /// <summary>A place 12 to 30 cells away with nothing but open ground on the way, or none this time.</summary>
+    static (int X, int Y)? PlaceToStroll(Player player, SpawnedMonster m, double now, Random rng)
+    {
+        if (player.Layout.Walkable is null) return null;
+        int size = Math.Max(0, m.Variety?.ObjectSize ?? 3);
+        (int X, int Y) from = m.Walk.Position(now), home = m.SpawnAnchor == default ? from : m.SpawnAnchor;
+        for (int i = 0; i < 8; i++)
+        {
+            double angle = rng.NextDouble() * Math.Tau, far = 12 + rng.NextDouble() * 18;
+            (int X, int Y) to = (from.X + (int)Math.Round(Math.Cos(angle) * far), from.Y + (int)Math.Round(Math.Sin(angle) * far));
+            if (Math.Pow(to.X - home.X, 2) + Math.Pow(to.Y - home.Y, 2) > Stroll * Stroll) continue;
+            if (ClientPathfinder.Line(from, to).All(c => player.Layout.WalkableFor(c.X, c.Y, size) && !player.Barrier.Contains(c))) return to;
+        }
+        return null;
+    }
+
+    /// <summary>Rare monsters give most, Magic ones more often than Normal ones.</summary>
+    internal static int Roll(MonsterRarity rarity, Random rng) => rarity switch
+    {
+        MonsterRarity.Rare => rng.Next(4, 7),
+        MonsterRarity.Magic => rng.Next(100) < 60 ? rng.Next(1, 3) : 0,
+        MonsterRarity.Normal => rng.Next(100) < 25 ? 1 : 0,
+        _ => 0,
+    };
+
+    async Task KilledAsync(MonsterKill kill)
+    {
+        if (RunOf(kill.Player) is not { } run) return;
+        bool ours;
+        lock (run)
+        {
+            // The event comes once for each player who shares the kill; the first one counts, for everyone.
+            ours = run.Alive.Remove(kill.Monster.ObjectId);
+            run.Rests.Remove(kill.Monster.ObjectId);
+            // The map's completion may be told before its boss's death, so the last one counts until the Reliquary stands.
+            if (!ours && kill.Monster.Rarity == MonsterRarity.Unique && run.Cube == 0) run.Boss = (kill.Monster.X, kill.Monster.Y);
+        }
+        if (!ours || Roll(kill.Monster.Rarity, Random.Shared) is not (> 0 and int gain)) return;
+        foreach (Player player in Clients(kill.Player))
+        {
+            Enter(player, run);
+            int own = BrideEffects.MoreShards(gain, BrideOf(player), Random.Shared);
+            Change(player, n => n + own);
+            await ShowAsync(player, own, kill.Monster.ObjectId);
+        }
+    }
+
+    // ---- the Reliquary
+
+    Task CompletedAsync(Player player)
+    {
+        if (RunOf(player) is not { } run) return Task.CompletedTask;
+        lock (run)
+        {
+            if (run.Completed) return Task.CompletedTask; // told once for each player
+            run.Completed = true;
+        }
+        _ = LaterAsync(player, run); // the rest of the map's completion does not wait for it
+        return Task.CompletedTask;
+    }
+
+    async Task LaterAsync(Player player, Run run)
+    {
+        await Task.Delay(Pause);
+        if (Clients(player).FirstOrDefault(p => here(p) && RunOf(p) == run) is { } witness) await AppearAsync(witness, run);
+    }
+
+    /// <summary>The spark of its entrance comes from the model's +x: turned so, it flies from where the boss fell.</summary>
+    static float Toward((int X, int Y) at, (int X, int Y) boss) => at == boss ? 0 : MathF.Atan2(boss.Y - at.Y, boss.X - at.X);
+
+    async Task AppearAsync(Player player, Run run)
+    {
+        await run.Gate.WaitAsync();
+        try
+        {
+            if (run.Cube != 0 || !here(player) || RunOf(player) != run) return;
+            IPlayerWorld world = Program.WorldOf(Program.PlayerOf(player));
+            (int X, int Y) near = run.Boss ?? player.Walk.Position(Game.AreaTime(player));
+            (int X, int Y) at = world.FindOpenSpot(near, minRadius: 10, maxRadius: 24) ?? near;
+            string kind = OwnObject ? Own : Stock;
+            if (await world.SpawnWorldObjectAsync(kind, at.X, at.Y, new(Rotation: OwnObject ? Toward(at, near) : 0)) is not { } id) { log($"Hollow Reliquary: {kind} could not be placed."); return; }
+            (run.CubeAt, run.Cube, run.Kind) = (at, id, kind);
+            log($"Hollow Reliquary: appeared at {at} in {player.Layout.Id}, {(run.Boss is { } boss ? $"the boss fell at {boss}" : "beside the player")}.");
+        }
+        catch (Exception ex) { log($"Hollow Reliquary: {ex}"); return; }
+        finally { run.Gate.Release(); }
+        foreach (Player client in Clients(player)) await ShowAsync(client);
+    }
+
+    async Task<bool> UseAsync(Player player, InstanceTransfer.UseSkillOnObject use, double at)
+    {
+        if (RunOf(player) is not { } run || run.Cube == 0 || use.TargetId != run.Cube) return false;
+        if (player.PlayerLife == 0) return true;
+        int reach = Math.Max(3, player.StationaryInteractionSize(run.Cube));
+        if (!await Program.WorldOf(Program.PlayerOf(player)).WalkUpTo(run.CubeAt.X, run.CubeAt.Y, reach, at) || !here(player)) return true;
+        log($"Hollow Reliquary: {keyOf(player).Split('|')[^1]} used it with {ShardsOf(player)} shards.");
+        if (!await Desk.OpenAsync(player)) await Program.PlayerOf(player).Tell("The Reliquary is empty.");
+        return true;
+    }
+
+    // ---- /hollow, for the test
+
+    async Task CommandAsync(Player player, string[] args)
+    {
+        IPlayer to = Program.PlayerOf(player);
+        Run? run = RunOf(player);
+        switch (args.Length > 0 ? args[0].ToLowerInvariant() : "")
+        {
+            case "":
+                int alive = 0;
+                if (run is not null) lock (run) alive = run.Alive.Count;
+                await to.Tell($"Hollow Shards: {ShardsOf(player)}. " + (run is null ? "The mechanic is not in this area." : $"Monsters left: {alive} of {run.Placed}. The Reliquary {(run.Cube != 0 ? "is here." : "waits for the boss.")}"));
+                break;
+            case "start" when run is not null: await to.Tell("The mechanic is in this area already."); break;
+            case "start":
+                if (!Game.AllowsRandomLeagueEncounters(player)) { await to.Tell("Not here: go to a map or to an area with monsters."); break; }
+                double now = Game.AreaTime(player);
+                bool started = await StartAsync(new(player, (byte)Math.Clamp((int)ServerLevels.AreaLevel(player.Layout.Id), 1, 100), Random.Shared.Next(), [.. player.Area.Monsters.Values.Select(m => m.Walk.Position(now))]));
+                await to.Tell(started ? "The Hollowed are here." : "No place was found for them.");
+                break;
+            case "cube" when run is null: await to.Tell("The mechanic is not in this area."); break;
+            case "cube":
+                lock (run) { run.Completed = true; run.Key = Guid.NewGuid().ToString("N"); if (run.Cube == 0) run.Boss = player.Walk.Position(Game.AreaTime(player)); }
+                if (run.Cube == 0) await AppearAsync(player, run); else await ShowAsync(player);
+                break;
+            case "skull": await to.Tell(await Desk.SignAsync(player, CubeGame.Skull) ? "The Red Skull is among the offers." : "Open the Reliquary first."); break;
+            case "omen": await to.Tell(await Desk.SignAsync(player, CubeGame.Omen) ? "The Hollow Omen is among the offers." : "Open the Reliquary first."); break;
+            case "times" when args.Length == 2 && Parse(args[1]) is >= 1 and <= 3 and int times: await to.Tell(await Desk.TimesAsync(player, times) ? $"Its rewards are multiplied by {times}. Open it again." : "Open the Reliquary first."); break;
+            case "give" when args.Length == 2 && Parse(args[1]) is >= 1 and <= 200 and int more: Change(player, n => n + more); await ShowAsync(player, more); break;
+            case "reset": Change(player, _ => 0); await ShowAsync(player); break;
+            default: await to.Tell(Usage); break;
+        }
+    }
+}

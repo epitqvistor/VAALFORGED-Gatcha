@@ -1,7 +1,10 @@
 <Solution>
   <Project Path="mods/vaalforged-pet-shop-test/Server/vaalforged-pet-shop-test.csproj" />
   <Project Path="mods/vaalforged-pet-shop-test/Client/PetShopTest.Client.csproj" />
+  <Project Path="mods/vaalforged-login/Server/vaalforged-login.csproj" />
+  <Project Path="mods/vaalforged-login/Client/VaalforgedLogin.Client.csproj" />
   <Project Path="tools/sim/Sim.csproj" />
   <Project Path="tools/server-test/ServerTest.csproj" />
   <Project Path="tools/decoder-test/Tests.csproj" />
+  <Project Path="tools/login-test/LoginTest.csproj" />
 </Solution>

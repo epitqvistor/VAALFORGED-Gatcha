@@ -6,7 +6,7 @@ namespace Vaalytics.Mods.PetShopTest.Client;
 
 /// <summary>
 /// Throwaway test of the Pet Shop window. A row in the game's HUD menu opens the shop (five banners, one or ten draws), drawn with
-/// LECE's overlay; a draw plays the card openings on a candle-lit table and ends with the drawn cards. Nothing is paid, saved or given.
+/// LECE's overlay; a draw plays the card openings on a candle-lit table and ends with the drawn cards. Nothing is paid or given, and only the plans of the drop pets are saved.
 /// Positions are in the mockup's 1920 x 1080 picture.
 /// </summary>
 public sealed partial class PetShopTestClientMod : IClientMod
@@ -14,10 +14,10 @@ public sealed partial class PetShopTestClientMod : IClientMod
     const string Id = "vaalforged-pet-shop-test";
     const string Files = "Art/Mods/" + Id + "/", Sounds = "Audio/Mods/" + Id + "/";
     const string MenuIcon = "Art/2DArt/UIImages/InGame/HUDCharacterPanel", PetsIcon = "Art/2DArt/UIImages/InGame/HUDCosmeticPanel";
-    const int Escape = 0x1B, Banners = 6;
+    const int Escape = 0x1B, Banners = 9;
     const float Fade = 0.36f, ArtWidth = 1920, ArtHeight = 1080, ShopMargin = 120; // the shop picture is 120 wider on each side
 
-    enum Place { Closed, Shop, Opening, Table, Preview, Pets }
+    enum Place { Closed, Shop, Opening, Table, Preview, Pets, Pact, Cube }
 
     readonly record struct Box(float X, float Y, float W, float H)
     {
@@ -28,20 +28,20 @@ public sealed partial class PetShopTestClientMod : IClientMod
     static readonly int[] Hit = [55, 71, 91];
     static readonly float[] Stay = [0.5f, 0.8f, 1.5f];
     static readonly string[] Pets =
-        ["Breach Core", "Abyss Core", "Baby Vaal Oversoul", "Madness Propagator", "Ultimatum", "Blood Guard Raven", "Heist Cat", "Wildwood Guardian", "Mimic Stash", "Sulphur Rock", "Coconut Crab", "Crimson Wraithpot", "Withering Drake"];
+        ["Breach Core", "Abyss Core", "Baby Vaal Oversoul", "Madness Propagator", "Ultimatum", "Blood Guard Raven", "Heist Cat", "Wildwood Guardian", "Mimic Stash", "Sulphur Rock", "Coconut Crab", "Crimson Wraithpot", "Withering Drake", "Bladeforged Lion", "Bulwark Tortoise", "Thornbound Bride"];
     /// <summary>The animated preview of each banner's pet: its pet, the name of its files, and the frame from which it repeats. The last banner has no pet of its own.</summary>
-    static readonly (int Pet, string Name, int Loop)[] Previews = [(1, "abyss", 190), (3, "madness", 230), (2, "oversoul", 270), (0, "breach", 242), (12, "chaos", 546)];
-    static bool IsBattle(int pet) => pet >= 12;
-    static int FpsOf(int pet) => IsBattle(pet) ? 60 : 30;
-    static int TierOf(int pet) => pet < 4 || IsBattle(pet) ? 2 : pet < 8 ? 1 : 0;
+    static readonly (int Pet, string Name, int Loop)[] Previews = [(1, "abyss", 190), (3, "madness", 230), (2, "oversoul", 270), (0, "breach", 242), (12, "chaos", 546), (13, "steel", 546), (14, "ward", 616), (15, "rose", 688)];
+    static bool IsBattle(int pet) => Companions.IsBattle(pet);
+    static int FpsOf(int pet) => pet >= Companions.WitheringDrake ? 60 : 30; // the older pets were rendered at 30 pictures a second
+    static int TierOf(int pet) => pet < 4 || pet >= Companions.WitheringDrake ? 2 : pet < 8 ? 1 : 0;
 
     static readonly Box CloseButton = new(40, 104, 122, 58), OneButton = new(804, 916, 270, 58), TenButton = new(1090, 916, 270, 58);
     static readonly Box Art = new(352, 202, 1006, 636), Mid = new(341, 191, 1028, 658), Side = new(1382, 92, 520, 852), SkipText = new(1780, 34, 110, 56);
     static readonly Box PreviewButton = new(1171, 754, 151, 58);
-    static readonly Box PanelBack = new(44, 36, 134, 66), PanelReplay = new(182, 36, 145, 66), Panel = new(1246, 88, 626, 566);
-    static Box Tab(int banner) => new(40, 200 + 84 * banner, 290, 74);
+    static readonly Box PanelBack = new(44, 36, 134, 66), PanelReplay = new(182, 36, 145, 66);
+    static Box Tab(int banner) => new(40, 198 + 62 * banner, 290, 58);
     static readonly Box BackPlaque = new(264, 898, 312, 94), ContinuePlaque = new(1344, 898, 312, 94);
-    static readonly (byte R, byte G, byte B)[] Tint = [(166, 224, 106), (223, 230, 238), (255, 138, 92), (209, 140, 255), (183, 156, 245), (232, 207, 157)];
+    static readonly (byte R, byte G, byte B)[] Tint = [(166, 224, 106), (223, 230, 238), (255, 138, 92), (209, 140, 255), (183, 156, 245), (240, 160, 106), (143, 196, 200), (214, 92, 96), (232, 207, 157)];
 
     readonly Dictionary<string, FramePack> _packs = [];
     readonly Dictionary<string, OverlayTextureHandle> _pictures = [];
@@ -79,6 +79,16 @@ public sealed partial class PetShopTestClientMod : IClientMod
         context.TrackDisposable(context.Game.Screens.RegisterHudMenuEntry("my-pets", "My Pets", PetsIcon + "Normal", () => OpenPets(false),
             hoverSprite: PetsIcon + "Hover", pressedSprite: PetsIcon + "Down"));
         context.TrackDisposable(context.Game.Overlay.RegisterRenderer(Id + ".window", Draw, priority: 1000, drawWhenHidden: true));
+        context.TrackDisposable(context.Game.Overlay.RegisterRenderer(Id + ".buff", DrawBuff, priority: 500, drawWhenHidden: true));
+        context.TrackDisposable(context.Game.Overlay.RegisterRenderer(Id + ".plan", DrawHud, priority: 490, drawWhenHidden: true));
+        context.TrackDisposable(context.Game.Overlay.RegisterRenderer(Id + ".hollow", DrawHollow, priority: 480, drawWhenHidden: true));
+        context.TrackDisposable(context.Net.OnGameThread<PetBuffs>(OnBuffs));
+        context.TrackDisposable(context.Net.OnGameThread<HollowState>(OnHollow));
+        context.TrackDisposable(context.Net.OnGameThread<CubeState>(OnCube));
+        context.TrackDisposable(context.Net.OnGameThread<CubeShut>(_ => { if (_place == Place.Cube) Close(); }));
+        context.TrackDisposable(context.Net.OnGameThread<PetsPlans>(OnPlans));
+        context.TrackDisposable(context.Net.OnGameThread<PetsTrigger>(OnTrigger));
+        context.TrackDisposable(context.Net.OnGameThread<SealsState>(OnSeals));
         context.TrackDisposable(context.Game.Input.OnKey(OnKey, priority: -100, allowWhenTextInputFocused: true));
         context.Game.Frame += OnFrame;
         context.Game.Lifecycle.AreaLeft += OnAreaLeft;
@@ -93,8 +103,11 @@ public sealed partial class PetShopTestClientMod : IClientMod
         context.Game.Lifecycle.AreaLeft -= OnAreaLeft;
         context.Game.Lifecycle.AreaEntered -= OnAreaEntered;
         Close();
+        AwaitCube();
         foreach (OverlayTextureHandle t in _pictures.Values) context.Game.Overlay.DestroyTexture(t);
         _pictures.Clear();
+        if (_font.IsValid) context.Game.Overlay.DestroyFont(_font);
+        _font = default;
         _packs.Clear();
         _context = null;
     }
@@ -123,8 +136,12 @@ public sealed partial class PetShopTestClientMod : IClientMod
 
     void Close()
     {
-        if (_context is null) return;
+        if (_context is not { } context) return;
         _place = Place.Closed;
+        CloseCube(context);
+        if (_cubeClaimed) { _cubeClaimed = false; Send(context, new CubeWish(0, 4)); }
+        ClosePlanWindows();
+        _sealPlace = -1;
         StopMovie();
         try { _loading?.Wait(1000); } catch (AggregateException) { } // a failed load is reported by OnFrame; here only the thread matters
         try { _petPack?.Wait(2000); } catch (AggregateException) { }
@@ -135,7 +152,7 @@ public sealed partial class PetShopTestClientMod : IClientMod
         _buffers.Clear();
     }
 
-    void OnAreaLeft(string _) => Close();
+    void OnAreaLeft(string _) { _withering = 0; _knownPlans = false; _stuck = null; ForgetSeals(); ForgetHollow(); Close(); }
 
     void Drop(ref OverlayTextureHandle texture)
     {
@@ -163,8 +180,9 @@ public sealed partial class PetShopTestClientMod : IClientMod
     {
         if (_place == Place.Closed || !key.IsDown || (key.Modifiers & KeyModifiers.Alt) != 0) return;
         key.Handled = true;
+        if (key.VirtualKey == Enter && _naming && !key.IsRepeat) { ConfirmName(); return; }
         if (key.VirtualKey != Escape || key.IsRepeat) return;
-        if (_place == Place.Shop) Close(); else if (_place == Place.Pets) Try(PetsBack); else BackToShop();
+        if (_place == Place.Shop) Close(); else if (_place == Place.Cube) CubeBack(); else if (_place == Place.Preview && _word) _word = false; else if (_place == Place.Pets) Try(PetsBack); else if (_place == Place.Pact) Try(ClosePact); else BackToShop();
     }
 
     // ---- the shop
@@ -208,6 +226,7 @@ public sealed partial class PetShopTestClientMod : IClientMod
     {
         _drawn = [.. Enumerable.Range(0, count).Select(_ => NextPet())];
         foreach (int pet in _drawn) _copies[pet]++; // so levels rise in My Pets while the game runs
+        _tell = true;
         _at = 0; _place = Place.Opening;
         PlayCard();
     });
@@ -251,7 +270,7 @@ public sealed partial class PetShopTestClientMod : IClientMod
     {
         (int pet, string name, int loop) = Previews[_banner];
         if (_place != Place.Preview) _fade = 0; // black until the first picture
-        _place = Place.Preview;
+        _place = Place.Preview; _word = false;
         if (!_packs.TryGetValue(name, out FramePack? pack)) { LoadPreview(name); return; }
         Play(new Movie([pack], true, _buffers, loop, FpsOf(pet)));
         _playing = pet; _slowest = 0; _upload = 0; _uploads = 0;
@@ -305,12 +324,17 @@ public sealed partial class PetShopTestClientMod : IClientMod
     void OnFrame(float seconds)
     {
         if (_context is not { } context) return;
-        TellWorn(context);
+        TellWorn(context, seconds);
+        StepPlans(context, seconds);
+        StepHollow(context, seconds);
+        PlaceBuff(context, seconds);
         if (_place == Place.Closed) return;
         _frame = seconds; _time += seconds; _tableTime += seconds; _petTime += seconds;
+        if (_place == Place.Cube) { StepCube(context, seconds); return; }
         _shopFade = Math.Min(1, _shopFade + seconds / 0.35f);
         FinishBanner(context);
         FinishPetPack();
+        if (_place == Place.Pact) StepPact(seconds);
         if (_movie is not { } movie) return;
         bool started = movie.Started;
         if (started && !movie.Ended) _slowest = Math.Max(_slowest, seconds);
@@ -360,14 +384,16 @@ public sealed partial class PetShopTestClientMod : IClientMod
             | OverlayWindowFlags.NoScrollWithMouse | OverlayWindowFlags.NoCollapse | OverlayWindowFlags.NoSavedSettings | OverlayWindowFlags.NoNavInputs | OverlayWindowFlags.NoNavFocus;
         ui.SetNextWindowPos(0, 0, OverlayCond.Always);
         ui.SetNextWindowSize(width, height, OverlayCond.Always);
-        ui.SetNextWindowBgAlpha(1);
+        float solid = _place == Place.Cube && _cubeShown < 1 ? 0 : 1; // the last picture of the Reliquary covers everything and fades into the game
+        ui.SetNextWindowBgAlpha(solid);
         ui.PushStyleVar(OverlayStyleVar.WindowPadding, 0, 0);
         ui.PushStyleVar(OverlayStyleVar.WindowBorderSize, 0);
         ui.PushStyleVar(OverlayStyleVar.WindowRounding, 0);
         ui.BeginWindow("##" + Id, flags);
-        OverlayCanvasInput mouse = ui.BeginCanvas("window", width, height, OverlayColors.Rgba(0, 0, 0));
-        Action? click = _place == Place.Shop ? DrawShop(ui, mouse, width, height) : _place == Place.Pets ? DrawPets(ui, mouse, width, height) : DrawCinema(ui, mouse, width, height);
+        OverlayCanvasInput mouse = ui.BeginCanvas("window", width, height, OverlayColors.Rgba(0, 0, 0, (byte)(solid * 255)));
+        Action? click = _place == Place.Cube ? DrawCube(ui, mouse, width, height) : _place == Place.Shop ? DrawShop(ui, mouse, width, height) : _place == Place.Pets ? DrawPets(ui, mouse, width, height) : _place == Place.Pact ? DrawPact(ui, mouse, width, height) : DrawCinema(ui, mouse, width, height);
         ui.EndCanvas();
+        if (_place == Place.Pets && _naming) DrawNameField(ui, width, height);
         ui.EndWindow();
         ui.PopStyleVar(3);
         if (mouse.LeftClicked && click is not null) _context!.Scheduler.RunOnGameThread(click);
@@ -382,6 +408,14 @@ public sealed partial class PetShopTestClientMod : IClientMod
                 Ui.CanvasImage(image, Left + x * Scale, Top + y * Scale, Left + (x + w) * Scale, Top + (y + h) * Scale, (uint)(Math.Min(alpha, 1) * 255) << 24 | rgb, u0, v0, u1, v1);
         }
     }
+
+    /// <summary>The panels over a preview are drawn at this part of the size they were laid out in, so they cover less of the pet.</summary>
+    const float PanelScale = 0.8f;
+    const float PanelsLeft = 40, PanelsRight = 1873, PanelsTop = 36, RightTop = 88;
+
+    /// <summary>The same coordinates, shrunk towards a point of the picture that stays where it is.</summary>
+    static Fit Shrink(Fit fit, float x, float y) =>
+        new(fit.Ui, fit.Left + x * fit.Scale * (1 - PanelScale), fit.Top + y * fit.Scale * (1 - PanelScale), fit.Scale * PanelScale);
 
     float Lit(Box box, bool over) => _lit[box] = Math.Clamp(_lit.GetValueOrDefault(box) + (over ? _frame : -_frame) / 0.14f, 0, 1);
 
@@ -407,7 +441,7 @@ public sealed partial class PetShopTestClientMod : IClientMod
         Button(CloseButton, Close);
         for (int i = 0; i < Banners; i++) { int banner = i; if (i != _banner) Button(Tab(i), () => Try(() => ShowBanner(banner))); }
         if (_banner < Previews.Length) Button(PreviewButton, ShowPreview);
-        Box tab = new(40, 746, 291, 75);
+        Box tab = new(40, 764, 291, 75);
         fit.Image(Picture("pets_tab"), tab.X, tab.Y, tab.W, tab.H, 1);
         bool overTab = mouse.IsHovered && tab.Has(mx, my);
         if (overTab) click = () => OpenPets(true);
@@ -428,14 +462,14 @@ public sealed partial class PetShopTestClientMod : IClientMod
         for (int i = 0; i < _seeds.Length; i++)
         {
             float[] s = _seeds[i];
-            bool art = i >= 60, ember = _banner == 2;
+            bool art = i >= 60, ember = _banner is 2 or 5;
             Box area = art ? Art : new(-ShopMargin, 85, ArtWidth + 2 * ShopMargin, ArtHeight - 85);
             float near = s[4] * s[4] * s[4], u = (s[1] + _time * (ember ? 0.11f : 0.05f) * (0.5f + s[3] * 0.9f + near) * 0.6f) % 1;
             float x = area.X + s[0] * area.W + MathF.Sin(_time * (0.5f + s[2]) + s[0] * 20) * 24, y = area.Y + area.H * (1 - u);
             float size = (1.4f + 2.6f * s[2] + 6 * near) * 4, half = size / 2;
             // Motes behind the panels hide there; those over the art stay inside its frame.
             bool hidden = art ? x - half < Art.X || x + half > Art.X + Art.W || y - half < Art.Y || y + half > Art.Y + Art.H
-                : Touches(Mid, x, y, half) || Touches(Side, x, y, half) || x < 340 && y < 834 || y > 860 && x is > 330 and < 1380 || y < 210 && x is > 740 and < 1180;
+                : Touches(Mid, x, y, half) || Touches(Side, x, y, half) || x < 340 && y < 850 || y > 860 && x is > 330 and < 1380 || y < 210 && x is > 740 and < 1180;
             if (hidden) continue;
             fit.Image(dot, x - half, y - half, size, size, 0.75f * MathF.Sin(MathF.PI * u) * (0.55f + 0.45f * MathF.Sin(_time * (ember ? 7 : 2) * (0.6f + s[2]) + s[3] * 9)) * (near > 0.4f ? 0.4f : 1), tint);
         }
@@ -459,14 +493,17 @@ public sealed partial class PetShopTestClientMod : IClientMod
 
         if (_place == Place.Preview)
         {
+            Fit panels = Shrink(fit, PanelsRight, RightTop);
             void Over(string name, Box b, Action? action)
             {
+                float mx = (mouse.MouseX - panels.Left) / panels.Scale, my = (mouse.MouseY - panels.Top) / panels.Scale;
                 bool over = action is not null && mouse.IsHovered && b.Has(mx, my);
                 if (over) click = action;
-                fit.Image(Picture(name), b.X, b.Y, b.W, b.H, _fade);
-                if (action is not null) fit.Image(Picture(name + "_hover"), b.X, b.Y, b.W, b.H, Lit(b, over) * _fade);
+                panels.Image(Picture(name), b.X, b.Y, b.W, b.H, _fade);
+                if (action is not null) panels.Image(Picture(name + "_hover"), b.X, b.Y, b.W, b.H, Lit(b, over) * _fade);
             }
-            Over("panel_" + Previews[_banner].Name, Panel, null);
+            click = DrawPetText(panels, mouse, Previews[_banner].Pet, 1, _fade); // the same text as in My Pets
+            panels = Shrink(fit, PanelsLeft, PanelsTop);
             Over("close", PanelBack, BackToShop);
             Over("replay", PanelReplay, ShowPreview);
             return click;

@@ -1,0 +1,107 @@
+{
+  "version": 1,
+  "settings": {
+    "seals": {
+      "type": "number",
+      "default": 0.28,
+      "min": 0,
+      "max": 1,
+      "label": "Seals",
+      "description": "Share of Pact Seals and Codicils among the rewards of the Hollow Reliquary."
+    },
+    "currency": {
+      "type": "number",
+      "default": 0.3,
+      "min": 0,
+      "max": 1,
+      "label": "Currency",
+      "description": "Share of ordinary currency."
+    },
+    "uniques": {
+      "type": "number",
+      "default": 0.14,
+      "min": 0,
+      "max": 1,
+      "label": "Uniques",
+      "description": "Share of unique items."
+    },
+    "scarabs": {
+      "type": "number",
+      "default": 0.13,
+      "min": 0,
+      "max": 1,
+      "label": "Scarabs",
+      "description": "Share of scarabs."
+    },
+    "cards": {
+      "type": "number",
+      "default": 0.09,
+      "min": 0,
+      "max": 1,
+      "label": "Divination cards",
+      "description": "Share of divination cards."
+    },
+    "special": {
+      "type": "number",
+      "default": 0.06,
+      "min": 0,
+      "max": 1,
+      "label": "Special currency",
+      "description": "Share of tainted currency, chisels, astrolabes, embers, ichors and boss currency."
+    },
+    "power": {
+      "type": "number",
+      "default": 0.6,
+      "min": 0,
+      "max": 1,
+      "label": "Evening out",
+      "description": "How much of the difference between common and rare stays inside a kind. 1: all of it, 0: none."
+    },
+    "rarePower": {
+      "type": "number",
+      "default": 0.75,
+      "min": 0,
+      "max": 1,
+      "label": "Evening out, rare offerings",
+      "description": "The same for the eight rare offerings of the golden tile."
+    },
+    "tierZero": {
+      "type": "number",
+      "default": 0.3333333,
+      "min": 0,
+      "max": 1,
+      "label": "Tier 0",
+      "description": "Tier 0 rewards and the Mythic Seal come this many times as often as they otherwise would."
+    },
+    "mirror": {
+      "type": "number",
+      "default": 0.3333333,
+      "min": 0,
+      "max": 1,
+      "label": "Mirror of Kalandra",
+      "description": "The Mirror comes this many times as often as other tier 0 currency would."
+    },
+    "skull": {
+      "type": "number",
+      "default": 0.01,
+      "min": 0,
+      "max": 1,
+      "label": "Red Skull",
+      "description": "Chance of every new tile to be the Red Skull, which takes everything drawn and ends the Reliquary."
+    },
+    "omen": {
+      "type": "number",
+      "default": 0.04,
+      "min": 0,
+      "max": 1,
+      "label": "Hollow Omen",
+      "description": "Chance of every new tile to be the Hollow Omen, which gives two or three rewards for one draw."
+    },
+    "ownReliquary": {
+      "type": "bool",
+      "default": true,
+      "label": "Own Reliquary",
+      "description": "Off: a stock map device stands in for the Hollow Reliquary in the world."
+    }
+  }
+}

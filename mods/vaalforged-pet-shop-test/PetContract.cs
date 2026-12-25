@@ -1,13 +1,92 @@
 namespace Vaalytics.Mods.PetShopTest;
 
-/// <summary>What the client half tells the server half: the pet of every slot, three drop slots and then three battle slots, as an index into the window's list (-1: empty).</summary>
-public sealed record PetsWorn(int[] Slots);
+/// <summary>
+/// What the client half tells the server half: the pet of every slot, three drop slots and then three battle slots, as an index into the
+/// window's list (-1: empty), and that pet's level (1 to 6) and allocated passives of its Pact Page path (0 to 10).
+/// </summary>
+public sealed record PetsWorn(int[] Slots, int[] Levels, int[] Points);
+
+/// <summary>What the server half answers: the level of the pet whose Withering buff works now, 0 when none does.</summary>
+public sealed record PetBuffs(int Withering);
+
+/// <summary>What the client half asks on entering an area: the saved plans of this character. The answer is a <see cref="PetsPlans"/> and, when
+/// the area itself is a trigger (a map, a Heist, the mine), a <see cref="PetsTrigger"/> after it.</summary>
+public sealed record PetsAsk();
+
+/// <summary>What the server half answers, and what the client half sends to be saved: the plan in use, every plan's name and three drop pets
+/// (-1: empty), the plan of every <see cref="Trigger"/> (-1: none), and whether the game screen shows the plan.</summary>
+public sealed record PetsPlans(int Active, string[] Names, int[][] Drops, int[] Auto, bool Display)
+{
+    /// <summary>A character without saved plans: the pets this test starts with in the first one.</summary>
+    public static PetsPlans New() => new(0, [.. Enumerable.Range(1, Companions.Plans).Select(i => "Plan " + i)],
+        [.. Enumerable.Range(0, Companions.Plans).Select(i => i == 0 ? new[] { 2, 3, 0 } : [-1, -1, -1])], [.. Enumerable.Repeat(-1, Companions.Triggers)], true);
+}
+
+/// <summary>The server half saw a trigger (its number in <see cref="Trigger"/>).</summary>
+public sealed record PetsTrigger(int Kind);
+
+/// <summary>The Hollow Reliquary: the character's Hollow Shards, how many a draw takes, whether the mechanic is in this area, whether the
+/// Reliquary stands here, and what a slain monster just gave: how many shards, and that monster's object number (0: none).</summary>
+public sealed record HollowState(int Shards, int Cost, bool Shown, bool Waiting, int Gain, long From);
+
+/// <summary>The client half asks how its Reliquary stands. The answer to this and to a <see cref="CubeWish"/> is a <see cref="CubeState"/>.</summary>
+public sealed record CubeAsk();
+
+/// <summary>A button of the Reliquary's window: 1 draw, 2 wager, 3 claim. The turn is that of the state the player saw, so that nothing happens twice.
+/// 4 is no button: the window is gone after a claim, so the rewards can fall. It has no answer, and its turn does not count.</summary>
+public sealed record CubeWish(int Turn, int Kind);
+
+/// <summary>A reward as the window shows it. The look is the colour of its name (z tier 0, u unique, d card, c currency, m magic, k Codicil, g Mythic Seal,
+/// x the golden tile, s the Red Skull, o the Hollow Omen); the chance is that of one draw, or of one rare offering.</summary>
+public sealed record CubeTile(string Name, string Kind, string Look, string Art, int Count, int Tier, double Chance, bool Rare);
+
+/// <summary>How a Reliquary stands and what just happened: 0 nothing, 1 opened, 2 drawn, 3 wager won, 4 wager lost, 5 claimed, 6 all lost to the
+/// Red Skull. The haul holds the newest 40 of <paramref name="HaulCount"/>. After a draw the light stops on the offer <paramref name="Hit"/> of the
+/// state before; if that was the golden tile, eight rare ones follow, of which <paramref name="RareHit"/> was won.
+/// If it was the Hollow Omen, all <paramref name="Gifts"/> were won, two or three; they are the newest of the haul.
+/// Claimed rewards come <paramref name="Times"/> times: 1, or 2 or 3 when the Thornbound Bride stirred as the Reliquary was opened.</summary>
+public sealed record CubeState(int Turn, int Event, int Shards, int Cost, int Wagers, CubeTile[] Offers, CubeTile[] Haul, int HaulCount, int Hit, CubeTile[] Rare, int RareHit, string Refused, int Times, CubeTile[] Gifts);
+
+/// <summary>The window of the Reliquary closes: its player died, or there is no Reliquary here.</summary>
+public sealed record CubeShut();
+
+/// <summary>What the client half asks when it shows the Pact Page or a menu of it. The answer to this and to the next two is a <see cref="SealsState"/>.</summary>
+public sealed record SealsAsk();
+
+/// <summary>Puts the Seal with this item number from the inventory on a place of the page; one that lies there goes back to the inventory.</summary>
+public sealed record SealPut(int Place, long Id);
+
+public sealed record SealTake(int Place);
+
+/// <summary>A Seal on the page, or in the inventory when <paramref name="Place"/> is -1. <paramref name="Kind"/>: 1 Lesser, 2 Greater, 3 Codicil, 4 Mythic (it goes where Greater ones go).</summary>
+public sealed record SealItem(long Id, int Place, int Kind, int Rarity, bool Known, int Level, string Name, string Base, string[] Lines);
+
+/// <summary>All the character's Seals; whether they can be changed here; how many Greater and Lesser slots the Codicil of each battle slot adds;
+/// and why the last wish was refused, if it was.</summary>
+public sealed record SealsState(bool Free, SealItem[] Items, int[] Greater, int[] Lesser, string Refused)
+{
+    /// <summary>Places: 9 passives for each battle slot, then the three Codicil Slots, then 5 slots for each Codicil.</summary>
+    public const int Passives = Companions.PathLength - 1, Codicils = Companions.BattleSlots * Passives, OwnSlots = Codicils + Companions.BattleSlots,
+        SlotsEach = 5, Places = OwnSlots + Companions.BattleSlots * SlotsEach, MostLesser = 9, MostGreater = 4;
+
+    /// <summary>Every third passive is a notable one.</summary>
+    public static bool Notable(int passive) => passive % 3 == 2;
+}
+
+/// <summary>What can switch the plan, in the order of the settings window.</summary>
+public enum Trigger { Map, Ritual, Delirium, Ultimatum, Incursion, Harvest, Expedition, Essence, Strongbox, Breach, Abyss, Heist, Delve }
 
 /// <summary>The pets that walk beside the character in this test, with the game's own small models of the same pets.</summary>
 public static class Companions
 {
     public const string Channel = "vaalforged-pet-shop-test";
-    public const int Slots = 6;
+    public const int Slots = 6, BattleSlots = 3, WitheringDrake = 12, BladeforgedLion = 13, BulwarkTortoise = 14, ThornboundBride = 15, MaxLevel = 6;
+    /// <summary>The battle pets go into the battle slots, all others into the drop slots.</summary>
+    public static bool IsBattle(int pet) => pet is WitheringDrake or BladeforgedLion or BulwarkTortoise;
+    /// <summary>The passives of one pet's path, and the Pact Points: enough for the whole path of every battle slot.</summary>
+    public const int PathLength = 10, PactPoints = PathLength * BattleSlots;
+
+    public const int DropSlots = 3, Plans = 12, NameLength = 14, Triggers = 13;
 
     /// <summary>The object type of a pet of the window's list; null: this test has no walking model for it yet.</summary>
     public static string? TypeOf(int pet) => pet switch
@@ -15,7 +94,10 @@ public static class Companions
         0 => "Metadata/Pet/GraspingHands/BreachSpawner",       // Breach Core
         2 => "Metadata/Pet/BabyVaalOversoul/BabyVaalOversoul", // Baby Vaal Oversoul
         3 => "Metadata/Pet/VoidLarge/VoidLarge",               // Madness Propagator
-        12 => "Metadata/Pet/Dragon/TwilightNightfallDragon", // Withering Drake, a battle pet
+        WitheringDrake => "Metadata/Pet/Dragon/TwilightNightfallDragon", // a battle pet
+        BladeforgedLion => "Metadata/Pet/DreadForgeLion/DreadForgeLionPet",  // a battle pet
+        BulwarkTortoise => "Metadata/Pet/DesertTortoise/DesertTortoise",     // a battle pet
+        ThornboundBride => "Metadata/Pet/GothicHorrorGhostChild/GothicHorrorGhostChild",
         _ => null,
     };
 }
