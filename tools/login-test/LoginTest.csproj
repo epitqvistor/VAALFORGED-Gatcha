@@ -1,4 +1,4 @@
 <Project Sdk="Microsoft.NET.Sdk">
   <PropertyGroup><OutputType>Exe</OutputType><TargetFramework>net10.0</TargetFramework><Nullable>enable</Nullable><ImplicitUsings>enable</ImplicitUsings><LangVersion>latest</LangVersion></PropertyGroup>
-  <ItemGroup><Compile Include="..\..\mods\vaalforged-login\Client\Film.cs;..\..\mods\vaalforged-login\Client\Jpeg.cs;..\..\mods\vaalforged-login\Client\Openings.cs" /></ItemGroup>
+  <ItemGroup><Compile Include="..\..\mods\vaalforged-login\Client\Film.cs;..\..\mods\vaalforged-login\Client\Jpeg.cs;..\..\mods\vaalforged-login\Client\Openings.cs;..\..\mods\vaalforged-login\Client\Glass.cs" /></ItemGroup>
 </Project>

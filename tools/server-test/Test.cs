@@ -41,6 +41,8 @@ public static class PetServerTest
         Environment.SetEnvironmentVariable("Game_SQL_DIR", args[1]);
         Environment.SetEnvironmentVariable("Game_START_ITEMS", "0");
         ClientTables.LoadAll();
+        // As LocalExile's own start does it: the tables that LECE merged, here from this mod's patch alone (merge-dat-patches). Only the shop needs them.
+        if (args.Length > 3 && args[2] == "shop") MergedContentLoader.Load(args[3], Path.Combine(args[1], "..", "data", "schema", "schema.min.json"))!.Apply();
         // The order of LocalExile's own start, as far as the Game module needs it.
         string folder = Path.Combine(Path.GetDirectoryName(args[0])!, "servertest-" + Guid.NewGuid().ToString("N")); Directory.CreateDirectory(folder);
         GameData.Open(Path.Combine(folder, "world.db"));
@@ -83,6 +85,13 @@ public static class PetServerTest
         if (part == "cube")
         {
             await CubeTest.Run(player, Make, mod, async (who, type, json) => { foreach (var (_, run) in GameEvents.Packet(InstanceRulesets.ActionId).Subscribers(who)) await run(who, Packet(json, type: type)).WaitAsync(TimeSpan.FromSeconds(5)); }, Check);
+            mod.Dispose();
+            Console.WriteLine(_failed == 0 ? "ALL PASSED" : $"{_failed} FAILED");
+            return _failed;
+        }
+        if (part == "shop")
+        {
+            await ShopTest.Run(player, Make, mod, async (who, type, json) => { foreach (var (_, run) in GameEvents.Packet(InstanceRulesets.ActionId).Subscribers(who)) await run(who, Packet(json, type: type)).WaitAsync(TimeSpan.FromSeconds(20)); }, Check);
             mod.Dispose();
             Console.WriteLine(_failed == 0 ? "ALL PASSED" : $"{_failed} FAILED");
             return _failed;

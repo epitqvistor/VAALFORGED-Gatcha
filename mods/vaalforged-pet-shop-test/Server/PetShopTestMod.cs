@@ -36,6 +36,7 @@ public sealed class PetShopTestMod : IMod, IDisposable
     SealBoard _seals = null!;
     PlanFile _plans = null!;
     Reliquary _reliquary = null!;
+    SealShop _shop = null!;
     volatile bool _closed;
 
     public void Load(IModContext mod)
@@ -45,7 +46,7 @@ public sealed class PetShopTestMod : IMod, IDisposable
         _plans = new PlanFile(Path.Combine("data", "mods", owner), mod.Log);
         _bridge = new PetBridge(OnWornAsync, OnAskAsync, (player, plans) => _plans.Save(Key(player), plans),
             (player, wish) => Here(player) ? _seals.AnswerAsync(player, wish) : Task.CompletedTask,
-            (player, wish) => _reliquary.Desk.AnswerAsync(player, wish), mod.Log);
+            (player, wish) => _reliquary.Desk.AnswerAsync(player, wish), (player, wish) => _shop.AnswerAsync(player, wish), mod.Log);
         _handles.Add(GameEvents.Packet(InstanceRulesets.ActionId).Add(owner, _bridge.HandleAsync));
         _handles.Add(GameEvents.ClientReady.Add(owner, ApplyAsync));
         // A change of a worn cosmetic pet removes every pet of the player.
@@ -59,6 +60,9 @@ public sealed class PetShopTestMod : IMod, IDisposable
         var tables = new ConcurrentDictionary<string, RewardTable>(); // a league may have other items than the next
         _reliquary.Desk = new CubeDesk(player => tables.GetOrAdd(player.Character.League ?? "", _ => RewardTable.Build(RewardRows.All, settings, row => RewardItems.Known(player, row), line => mod.Log($"[{owner}] {line}"))),
             _reliquary.CubeOf, Key, Here, (player, state) => _bridge.TellAsync(player, state), player => _bridge.TellAsync(player, new CubeShut()), player => _reliquary.ShowAsync(player), line => mod.Log($"[{owner}] {line}")) { BrideOf = BrideOf };
+        _shop = new SealShop(mod.Settings<ShopSettings>(), Key, Here, (player, state) => _bridge.TellAsync(player, state), player => _bridge.TellAsync(player, new ShopShut()), line => mod.Log($"[{owner}] {line}"));
+        _reliquary.Trade = player => _shop.OpenAsync(player, null);
+        _handles.AddRange(_shop.Hooks(owner));
         _handles.AddRange(_reliquary.Hooks(owner));
         _handles.Add(GameEvents.Drops.Add(owner, roll => BrideEffects.OnDrops(roll, BrideOf(roll.Player))));
         _handles.Add(GameEvents.PlayerDied.Add(owner, (player, _) => Here(player) ? _bridge.TellAsync(player, new CubeShut()) : Task.CompletedTask)); // its window must not lie over the choice where to resurrect

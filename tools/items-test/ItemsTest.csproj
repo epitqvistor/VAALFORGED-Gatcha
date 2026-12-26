@@ -1,0 +1,14 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!-- The items mod's server half on LocalExile's own code. Arguments: a copy of client.db, LocalExile's sql folder, LECE's merged cache.
+       The assembly is called ServerTest because the mods show their own types to that name. -->
+  <PropertyGroup><OutputType>Exe</OutputType><TargetFramework>net10.0</TargetFramework><Nullable>enable</Nullable><ImplicitUsings>enable</ImplicitUsings><AssemblyName>ServerTest</AssemblyName><StartupObject>ItemsTest</StartupObject><OutputPath>$(MSBuildThisFileDirectory)bin\</OutputPath>
+  <_Ws>$([MSBuild]::GetDirectoryNameOfFileAbove('$(MSBuildThisFileDirectory)', 'VAALYTICS_WORKSPACE'))</_Ws>
+  <LocalExileRoot Condition="'$(LocalExileRoot)' == ''">$(_Ws)\build\LocalExile-v0.9.1-beta</LocalExileRoot>
+  <LE>$([MSBuild]::EnsureTrailingSlash('$(LocalExileRoot)'))</LE></PropertyGroup>
+  <ItemGroup>
+    <ProjectReference Include="..\..\mods\vaalforged-reliquary-items\Server\vaalforged-reliquary-items.csproj" />
+    <ProjectReference Include="$(LE)src\GameServer.Gateway\GameServer.Gateway.csproj" />
+    <ProjectReference Include="$(LE)src\GameServer.Modding\GameServer.Modding.csproj" />
+    <ProjectReference Include="$(LE)Modules\Core\Game\Game.csproj" />
+  </ItemGroup>
+</Project>

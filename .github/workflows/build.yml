@@ -29,7 +29,7 @@ jobs:
         shell: pwsh
         run: |
           $ErrorActionPreference = 'Stop'
-          $allowed = '.cs', '.csproj', '.props', '.slnx', '.json', '.md', '.py', '.yml', '.ui'
+          $allowed = '.cs', '.csproj', '.props', '.slnx', '.json', '.md', '.py', '.yml', '.ui', '.sql'
           $named = 'LICENSE', '.gitignore', '.gitattributes'
           $bad = @(git ls-files | Where-Object {
             $full = Join-Path $PWD $_

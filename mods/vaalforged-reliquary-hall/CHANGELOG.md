@@ -1,0 +1,58 @@
+# Changelog — Vaalforged Reliquary Hall
+
+## [0.4.1] - 2026-12-26
+
+### Fixed
+- The light of the gate and of the ring's teeth shows: its objects had no `Render` part, without which the game draws nothing.
+- The depth of the gate is black. No lamp lights it any more; before, the gate's own lamp turned it a flat brown.
+- The splinters round the Reliquary are pieces broken out of it, with its carving on one side and burning cracks in the others, instead of bare grey boxes.
+
+## [0.4.0] - 2026-12-26
+
+### Added
+- Sounds of our own: the Reliquary opening, the gate tearing open, both closing, and a low hum of the Reliquary and of the open gate. Everybody in the
+  hall hears them; they are softer from further away and follow the game's volume.
+- A voice from behind the gate, a moment after it has opened.
+
+### Changed
+- The gate has a new look: smoke drawn into a black depth, a torn, burning rim and fine threads. It opens round, out of the point where the heart went in.
+- Closing takes 3.6 seconds instead of 1.2: the heart comes back, the halves glide together, the layers turn back one after the other. Opening is calmer too.
+- The heart is a molten stone with burning cracks instead of a plain box, and its glow is smaller. The splinters crumble away while the Reliquary is open.
+
+### Fixed
+- The square frame round the opening Reliquary: the game outlines everything of the object under the mouse, its glow too. What only shines is now an
+  object of its own, which the mouse does not find.
+- The jump when the Reliquary or the gate changes from one movement to the next: the new one fades in, and the movements at rest stay near their start.
+
+## [0.3.0] - 2026-12-26
+
+### Added
+- The Reliquary is alive: it hangs between the hands and turns in its layers; the fingers move. It can be clicked.
+- The gate: the Reliquary parts, its heart flies into the toothed ring, and the ring tears open. Six entries, then it closes.
+- An empty arena behind the gate, an area of its own (`VaalforgedReliquaryArena`), with a gate that leads back to the hall it was entered from.
+- `/hall open` and `/hall close`, for tests until the entry item exists.
+
+### Changed
+- The Reliquary and the hands are an object of the server and no longer part of the room. What stops the player, and the lamps, stay as they were.
+
+## [0.2.0] - 2026-12-26
+
+### Fixed
+- The player and the waypoint no longer sink into the floor: the game had lifted the whole floor by the height of the dais.
+- The floor and the wall no longer vanish near the wall: floor, wall and dais are cut into pieces, each drawn by its own place.
+- The button of the hall: it stands on the rail beside the World map. The game's hidden Necropolis button shows in the Necropolis league only.
+- The hands: one skin instead of two on the same places, twice as fine, textures of 2048 dots with pores and creases.
+
+### Changed
+- The Reliquary is about half as large (2.6 m), with the ring and the hands to match; the hands lean back towards the camera's view.
+- A lamp in front of the Reliquary, brighter hall, less metal in the materials, which had nothing to mirror and turned black.
+
+### Removed
+- The changed `SpecialMapPins` table and the changed texts of the Necropolis button.
+
+## [0.1.0] - 2026-12-26
+
+### Added
+- The hall as an area of its own: floor, dais with three steps and runes, the Reliquary, the hands, the toothed ring, columns, a ruined wall.
+- Walls, columns, the hands and the ring stop the player; the dais lifts them.
+- A round button on the World map, `/hall`, and a waypoint in the hall.

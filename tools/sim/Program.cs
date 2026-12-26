@@ -26,6 +26,7 @@ void Move(float x, float y, bool shop)
 }
 void Shot(string name) { overlay.Draw(true); Png.Save(Path.Combine(outDir, name + ".png"), W, H, overlay.Screen); Console.WriteLine($"{name}: {overlay.Calls} images, {overlay.Textures.Count} textures"); }
 
+if (args.Contains("stall")) { StallSim.Go(mod, overlay, W, H, Shot); return; }
 if (args.Contains("cube")) { CubeSim.Go(mod, overlay, W, H, Shot, args); return; }
 if (args.Contains("pets"))
 {
@@ -387,7 +388,7 @@ static class World
         var state = new Vaalytics.Mods.PetShopTest.SealsState(Free, [.. Seals], [Slots(0, "Greater"), Slots(1, "Greater"), Slots(2, "Greater")], [Slots(0, "Lesser"), Slots(1, "Lesser"), Slots(2, "Lesser")], refused);
         Queue.Enqueue(() => HearSeals!(state));
     }
-    public static Action<Vaalytics.Mods.PetShopTest.CubeState>? HearCube; public static Action<Vaalytics.Mods.PetShopTest.CubeShut>? HearShut; public static Action<object>? SendCube; public static Action<string>? Left; public static readonly HashSet<int> Playing = []; public static int Channel;
+    public static Action<Vaalytics.Mods.PetShopTest.CubeState>? HearCube; public static Action<Vaalytics.Mods.PetShopTest.CubeShut>? HearShut; public static Action<object>? SendCube; public static Action<Vaalytics.Mods.PetShopTest.ShopState>? HearShop; public static Action<Vaalytics.Mods.PetShopTest.ShopShut>? HearShopShut; public static Action<object>? SendShop; public static byte[]? Backdrop; public static Action<string>? Left; public static readonly HashSet<int> Playing = []; public static int Channel;
     public static readonly List<string> Log = [];
     public static readonly List<Action<float>> Frames = [];
     public static Action<KeyEventArgs>? Keys;
@@ -425,6 +426,8 @@ class Fake : DispatchProxy
                 if (a[0] is Action<Vaalytics.Mods.PetShopTest.HollowState> hollow) World.HearHollow = hollow;
                 if (a[0] is Action<Vaalytics.Mods.PetShopTest.CubeState> cube) World.HearCube = cube;
                 if (a[0] is Action<Vaalytics.Mods.PetShopTest.CubeShut> shut) World.HearShut = shut;
+                if (a[0] is Action<Vaalytics.Mods.PetShopTest.ShopState> trade) World.HearShop = trade;
+                if (a[0] is Action<Vaalytics.Mods.PetShopTest.ShopShut> closed) World.HearShopShut = closed;
                 return Make(r);
             case "get_CurrentAreaId": return "Hideout";
             case "GetEntityPosition": return new WorldPosition3D(1, 2, 3);
@@ -438,6 +441,7 @@ class Fake : DispatchProxy
                 if (a![0] is Vaalytics.Mods.PetShopTest.SealsAsk or Vaalytics.Mods.PetShopTest.SealPut or Vaalytics.Mods.PetShopTest.SealTake && World.Answers) World.Seal(a[0]!);
                 if (a![0] is Vaalytics.Mods.PetShopTest.PetsAsk && World.Answers) World.Queue.Enqueue(() => World.HearPlans!(World.Saved));
                 if (a[0] is Vaalytics.Mods.PetShopTest.CubeAsk or Vaalytics.Mods.PetShopTest.CubeWish) World.SendCube?.Invoke(a[0]!);
+                if (a[0] is Vaalytics.Mods.PetShopTest.ShopAsk or Vaalytics.Mods.PetShopTest.ShopBuy or Vaalytics.Mods.PetShopTest.ShopRefresh) World.SendShop?.Invoke(a[0]!);
                 if (a[0] is Vaalytics.Mods.PetShopTest.PetsPlans saved) World.Saved = saved;
                 World.Log.Add("sent " + System.Text.Json.JsonSerializer.Serialize(a![0])); return null;
             case "RunOnGameThread": World.Queue.Enqueue((Action)a![0]!); return null;
@@ -490,6 +494,9 @@ partial class FakeOverlay(int w, int h) : IOverlayService
     public IDisposable RegisterRenderer(string id, Action<IOverlayDraw> onDraw, int priority = 0, bool drawWhenHidden = false) { _draw.Add((priority, onDraw)); _draw.Sort((p, q) => p.Priority.CompareTo(q.Priority)); return Fake.Of<IDisposable>(); }
     public OverlayTextureHandle CreateOrUpdateTexture(uint tw, uint th, ReadOnlySpan<byte> rgba, OverlayTextureHandle existing = default)
     {
+        // As LECE's OverlayService does.
+        if (tw is 0 or > 4096 || th is 0 or > 4096) throw new ArgumentOutOfRangeException(nameof(tw), $"Texture dimensions must be in 1..4096, not {tw} x {th}.");
+        if (rgba.Length < tw * th * 4) throw new ArgumentException($"{rgba.Length} bytes are too few for {tw} x {th}.", nameof(rgba));
         uint id = existing.IsValid ? existing.Id : ++_next;
         if (!Textures.TryGetValue(id, out var t) || t.Data.Length != tw * th * 4) t.Data = new byte[tw * th * 4];
         rgba.CopyTo(t.Data); Textures[id] = ((int)tw, (int)th, t.Data);
@@ -508,7 +515,7 @@ partial class FakeOverlay(int w, int h) : IOverlayService
     public void Fill(float x0, float y0, float x1, float y1, uint abgr) { uint id = _next + 1; Textures[id] = (1, 1, [255, 255, 255, 255]); Paint(new(id), x0, y0, x1, y1, abgr, 0, 0, 1, 1); Textures.Remove(id); }
     public void DestroyTexture(OverlayTextureHandle t) { foreach (string gone in _game.Where(g => g.Value == t.Id).Select(g => g.Key).ToArray()) _game.Remove(gone); if (!Textures.Remove(t.Id)) World.Log.Add($"destroyed unknown texture {t.Id}"); }
     public OverlayTextureHandle CreateTextureFromPng(ReadOnlySpan<byte> png, OverlayTextureHandle existing = default) { (int tw, int th, byte[] d) = Png.Load(png.ToArray()); return CreateOrUpdateTexture((uint)tw, (uint)th, d, existing); }
-    public void Draw(bool paint) { Calls = 0; _paint = paint; if (paint) for (int i = 0; i < Screen.Length; i += 4) (Screen[i], Screen[i + 1], Screen[i + 2], Screen[i + 3]) = World.Ground; foreach (var d in _draw.ToArray()) d.Draw(new FakeDraw(this)); }
+    public void Draw(bool paint) { Calls = 0; _paint = paint; if (paint && World.Backdrop is { } back) back.CopyTo(Screen, 0); else if (paint) for (int i = 0; i < Screen.Length; i += 4) (Screen[i], Screen[i + 1], Screen[i + 2], Screen[i + 3]) = World.Ground; foreach (var d in _draw.ToArray()) d.Draw(new FakeDraw(this)); }
     public int Count() { Draw(false); return Calls; }
     public void Paint(OverlayTextureHandle handle, float x0, float y0, float x1, float y1, uint tint, float u0, float v0, float u1, float v1)
     {

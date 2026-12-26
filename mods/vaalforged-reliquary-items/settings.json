@@ -1,0 +1,11 @@
+{
+  "version": 1,
+  "settings": {
+    "testCommand": {
+      "type": "bool",
+      "default": true,
+      "label": "Test command",
+      "description": "/girdle drops an unidentified belt at your feet, /girdle turn wakes its Faces. Turn it off for real play."
+    }
+  }
+}
