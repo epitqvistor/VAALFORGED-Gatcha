@@ -36,6 +36,9 @@ Author: Vaalytics · Version: see `mod.json` · Works with LocalExile 0.9.1-beta
   Shards, which a counter at the left shows. After the map boss the Reliquary rises near it (its own model; `ownReliquary` off: a stock object). A click opens its window: 8 shards for a draw, then claim
   the haul or wager it. Unclaimed rewards are lost with the map; the shards are saved with the character. For testing: `/hollow start`,
   `/hollow cube`, `/hollow give 200`, `/hollow skull`, `/hollow omen`, `/hollow times 3`. Chances and factors are in `settings.json`.
+- **The Reliquary in the hideout**: choose The Hollow Reliquary in the decorations of the hideout's edit mode and place it. A click on it opens a talk, and
+  **Pact Seals** there a shop with seven unopened Seals for Chaos and Divine Orbs. Each is sold once; **Refresh** fills the shelf again for 2 Divine Orbs.
+  What is inside is decided when it is paid for. Prices and chances are in `settings.json`. For testing without the decoration: `/hollow shop`.
 - The server believes the levels and passives the client sends, because this test has no owned pets. The real mod must keep them itself.
 - Left out of the test: currency amounts, View Details and the other pets' previews.
 

@@ -52,10 +52,11 @@ sealed class FramePack : IDisposable
     public void Dispose() => _file.Dispose();
 }
 
-/// <summary>Plays a frame pack round and round. Frames are decoded ahead on the thread pool; one that is not ready in time is skipped.</summary>
+/// <summary>Plays a frame pack round and round. Frames are decoded ahead on the thread pool; when one is not ready in time, the film
+/// waits for it: a short wait is not seen, a jump is.</summary>
 sealed class Film(FramePack pack, int fps) : IDisposable
 {
-    const int Ahead = 6, Workers = 3, Enough = 3;
+    const int Ahead = 12, Workers = 6, Enough = 8;
 
     readonly Lock _gate = new();
     readonly Dictionary<long, byte[]> _ready = [];
@@ -71,6 +72,9 @@ sealed class Film(FramePack pack, int fps) : IDisposable
     public int Height => pack.Height;
     public bool Started { get; private set; }
     public long Skipped { get; private set; }
+    public long Shown { get; private set; }
+    /// <summary>Seconds the film stood still because a picture was not ready.</summary>
+    public double Waited { get; private set; }
     public string? Error { get; private set; }
 
     /// <summary>Advances the clock and hands the newest due frame to <paramref name="show"/>.</summary>
@@ -84,11 +88,17 @@ sealed class Film(FramePack pack, int fps) : IDisposable
             if (Started)
                 foreach (long n in _ready.Keys)
                     if (n <= due && n > best) best = n;
+            if (Started && best < due)
+            {
+                double until = (Math.Max(best, _shown) + 1.0) / fps;
+                if (_time > until) { Waited += _time - until; _time = until; }
+                due = Math.Min(due, Math.Max(best, _shown) + 1);
+            }
             if (best > _shown)
             {
                 if (_shown >= 0) Skipped += best - _shown - 1;
                 show(_ready[best]);
-                _shown = best;
+                _shown = best; Shown++;
             }
             foreach (long n in _ready.Keys.Where(n => n <= _shown || n < due).ToArray()) { _free.Push(_ready[n]); _ready.Remove(n); }
             for (long n = Math.Max(_shown + 1, due); n < due + Ahead && _working.Count < Workers; n++)

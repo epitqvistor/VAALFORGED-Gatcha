@@ -149,7 +149,7 @@ internal sealed class SealBoard(Func<Player, string> keyOf, Func<Player, string,
         return new(CanChange(player), [.. all], greater, lesser, refused);
     }
 
-    static SealItem Shown(InventoryItem item, int place, ModCatalog mods)
+    internal static SealItem Shown(InventoryItem item, int place, ModCatalog mods)
     {
         var (name, type) = Title(item.Item, mods);
         return new(item.Id, place, (int)KindOf(item.Item), (int)item.Item.Rarity, item.Item.Identified, item.Item.ItemLevel, name, type, Lines(item.Item, mods));

@@ -248,7 +248,7 @@ public static partial class CubeTest
     }
 
     /// <summary>What the server sent to the client half of a player.</summary>
-    sealed class Wire
+    internal sealed class Wire
     {
         readonly List<(string Type, JsonElement Json)> _heard = [];
         internal string Chat = "";

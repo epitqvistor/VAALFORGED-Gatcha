@@ -73,6 +73,23 @@ public sealed record SealsState(bool Free, SealItem[] Items, int[] Greater, int[
     public static bool Notable(int passive) => passive % 3 == 2;
 }
 
+/// <summary>The Reliquary of the hideout: what it asks for its unopened Seals and what the character has, in the inventory and the stash.
+/// <paramref name="Event"/>: 0 none, 1 it was used and speaks, 2 the Seal of <paramref name="Place"/> was bought and lies in the inventory: <paramref name="Bought"/>, 3 the shelf is full again.
+/// Tiers: 0 magic and 1 rare for Chaos Orbs, 2 mythical for Divine Orbs. <paramref name="Shelf"/> has the tier of each place, and in <paramref name="Sold"/>
+/// the bit of each place that is out of stock is set. <paramref name="Refresh"/>: what a full shelf costs, in Divine Orbs.</summary>
+public sealed record ShopState(int Event, int Chaos, int Divine, int[] Costs, int[] Shelf, int Sold, int Refresh, int Place, SealItem? Bought, string Refused);
+
+/// <summary>What the client half sends when an answer did not come. The answer to this and to the next one is a <see cref="ShopState"/>.</summary>
+public sealed record ShopAsk();
+
+public sealed record ShopBuy(int Place);
+
+/// <summary>Pays for a full shelf.</summary>
+public sealed record ShopRefresh();
+
+/// <summary>The window of the Seals closes: there is no Reliquary to trade with.</summary>
+public sealed record ShopShut();
+
 /// <summary>What can switch the plan, in the order of the settings window.</summary>
 public enum Trigger { Map, Ritual, Delirium, Ultimatum, Incursion, Harvest, Expedition, Essence, Strongbox, Breach, Abyss, Heist, Delve }
 

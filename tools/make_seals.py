@@ -209,6 +209,6 @@ manifest = json.load(open(path, encoding="utf-8"))
 native = manifest["nativeClient"]
 native["overlays"] = [f"{ITEMS}/{b[0]}.it" for b in BASES] + [f"{ART}/{b[0]}.dds{e}" for b in BASES for e in ("", ".header")] + [f"{STATS}/{f}.txt" for f in ("seals", "seals_advanced")] + make_reliquary.FILES
 native["datPatches"] = [f"patches/{MOD}.datpatch.json"]
-native["contentRegistries"] = [dict(table=t, entryId=e["fields"].get("Id", e["fields"].get("Text")), mode="append") for t, a in tables.items() for e in a]
+native["contentRegistries"] = [dict(table=t, entryId=e["fields"].get("Id", e["fields"].get("Text", make_reliquary.DECORATION)), mode="append") for t, a in tables.items() for e in a]
 write(path, json.dumps(manifest, indent=2, ensure_ascii=False) + "\n")
 print(f"{len(mods)} modifiers, {len(bases)} bases, {len(words)} names")

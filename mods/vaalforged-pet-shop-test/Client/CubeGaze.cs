@@ -9,8 +9,8 @@ namespace Vaalytics.Mods.PetShopTest.Client;
 /// </summary>
 public sealed partial class PetShopTestClientMod
 {
-    /// <summary>Small clips as one picture each: how many frames in a row.</summary>
-    static readonly (string Name, int Row)[] Bursts = [("hit", 6), ("hitr", 6), ("surge", 8), ("wisps", 6)], HerFires = [("eyes", 8), ("flame", 12)];
+    /// <summary>Small clips as one picture each: how many frames in a row. LECE takes no picture wider or higher than 4096.</summary>
+    static readonly (string Name, int Row)[] Bursts = [("hit", 6), ("hitr", 6), ("surge", 8), ("wisps", 5)], HerFires = [("eyes", 8), ("flame", 12)];
     static readonly string[] HerPictures = ["cube_crown", "cube_petals", "cube_times"];
     const uint Bronze = 0xE6D8FF;
     const float CrownW = 589, CrownH = 331, CrownX = 960 - CrownW / 2, CrownY = -100, EyesY = 129;

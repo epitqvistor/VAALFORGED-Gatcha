@@ -1,5 +1,27 @@
 # Changelog — Pet Shop Test
 
+## [0.25.0] - 2026-12-26
+
+### Added
+- The Hollow Reliquary as a hideout decoration. It is in the decorations list of the hideout's edit mode under that name, every account has it, and it is
+  placed, turned, kept and removed as any other. It is a row of its own in the game's tables, made from the stock Karui Well's.
+- A click on it opens a talk: the game darkens, the Reliquary comes close, and it offers Pact Seals.
+- A shop with seven unopened Seals: four Magic, two Rare and a Mythical one. Each is sold once and is then out of stock, which is saved with the
+  character. **Refresh** fills the shelf again for 2 Divine Orbs. A Magic Seal costs 10 Chaos Orbs, a Rare Seal 30, a Mythical Seal 5 Divine Orbs (it asks for a second click).
+  What is inside is rolled by the server half when it is paid for: a magic Lesser Drake Seal; a rare one, in 12% a Twin Oath and in 8% a Codicil instead;
+  a Mythic Seal, of which there is one so far. Orbs are taken from the inventory first, then from the stash.
+- Settings `magicPrice`, `rarePrice`, `mythicPrice`, `refreshPrice`, `twinOath` and `codicil`.
+- `/hollow shop` opens the talk anywhere, for testing.
+
+### Changed
+- Both halves must be updated together, and the server started anew: the decoration is in the tables it reads when it starts.
+
+## [0.24.1] - 2026-12-26
+
+### Fixed
+- The Reliquary did not open when it was clicked, and the client half was switched off after it. The picture of the flames on the shelf (0.23.0) was 4560 pixels
+  wide, and LECE takes no more than 4096. It is laid out 3800 x 1500 now, and the simulator refuses such pictures as LECE does.
+
 ## [0.24.0] - 2026-12-25
 
 ### Added

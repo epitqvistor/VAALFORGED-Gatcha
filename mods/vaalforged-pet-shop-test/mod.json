@@ -3,7 +3,7 @@
   "name": "Pet Shop Test",
   "description": "Throwaway in-game test of the Pet Shop window: a menu row, the shop screen card openings on a candle-lit table, and pets of which the Withering Drake has working bonuses.",
   "author": "Vaalytics",
-  "version": "0.24.0",
+  "version": "0.25.0",
   "compatibleClientVersions": [
     "0.9.1-beta"
   ],
@@ -56,7 +56,10 @@
       "Art/Models/Mods/vaalforged-pet-shop-test/textures/reliquary_fxmask.dds",
       "Art/Models/Mods/vaalforged-pet-shop-test/textures/reliquary_fxmask.dds.header",
       "Metadata/MiscellaneousObjects/Mods/vaalforged-pet-shop-test/HollowReliquary.ao",
-      "Metadata/MiscellaneousObjects/Mods/vaalforged-pet-shop-test/HollowReliquary.ot"
+      "Metadata/MiscellaneousObjects/Mods/vaalforged-pet-shop-test/HollowReliquary.ot",
+      "Metadata/MiscellaneousObjects/Mods/vaalforged-pet-shop-test/HollowReliquaryDecoration.ao",
+      "Art/2DItems/Hideout/Mods/vaalforged-pet-shop-test/HollowReliquary.dds",
+      "Art/2DItems/Hideout/Mods/vaalforged-pet-shop-test/HollowReliquary.dds.header"
     ],
     "replaces": [],
     "rawAccess": false,
@@ -253,11 +256,26 @@
         "table": "MiscObjects",
         "entryId": "VaalforgedPetShopTestHollowReliquary",
         "mode": "append"
+      },
+      {
+        "table": "MtxTypes",
+        "entryId": "Metadata/Items/Hideout/Mods/vaalforged-pet-shop-test/HollowReliquary",
+        "mode": "append"
+      },
+      {
+        "table": "MtxTypeGameSpecific",
+        "entryId": "Metadata/Items/Hideout/Mods/vaalforged-pet-shop-test/HollowReliquary",
+        "mode": "append"
+      },
+      {
+        "table": "HideoutDoodads",
+        "entryId": "Metadata/Items/Hideout/Mods/vaalforged-pet-shop-test/HollowReliquary",
+        "mode": "append"
       }
     ],
     "serverHalf": {
       "id": "vaalforged-pet-shop-test",
-      "minVersion": "0.24.0",
+      "minVersion": "0.25.0",
       "supportsGracefulFallback": true,
       "channelName": "vaalforged-pet-shop-test"
     },

@@ -102,6 +102,54 @@
       "default": true,
       "label": "Own Reliquary",
       "description": "Off: a stock map device stands in for the Hollow Reliquary in the world."
+    },
+    "magicPrice": {
+      "type": "number",
+      "default": 10,
+      "min": 1,
+      "max": 5000,
+      "label": "Magic Seal",
+      "description": "Chaos Orbs for an unopened Magic Seal from the Reliquary in the hideout."
+    },
+    "rarePrice": {
+      "type": "number",
+      "default": 30,
+      "min": 1,
+      "max": 5000,
+      "label": "Rare Seal",
+      "description": "Chaos Orbs for an unopened Rare Seal."
+    },
+    "mythicPrice": {
+      "type": "number",
+      "default": 5,
+      "min": 1,
+      "max": 5000,
+      "label": "Mythical Seal",
+      "description": "Divine Orbs for an unopened Mythical Seal."
+    },
+    "refreshPrice": {
+      "type": "number",
+      "default": 2,
+      "min": 1,
+      "max": 5000,
+      "label": "Refresh",
+      "description": "Divine Orbs for a full shelf of unopened Seals."
+    },
+    "twinOath": {
+      "type": "number",
+      "default": 0.12,
+      "min": 0,
+      "max": 0.5,
+      "label": "Twin Oath in a Rare Seal",
+      "description": "Chance of an unopened Rare Seal to be a Twin Oath."
+    },
+    "codicil": {
+      "type": "number",
+      "default": 0.08,
+      "min": 0,
+      "max": 0.5,
+      "label": "Codicil in a Rare Seal",
+      "description": "Chance of an unopened Rare Seal to be an unidentified Codicil."
     }
   }
 }

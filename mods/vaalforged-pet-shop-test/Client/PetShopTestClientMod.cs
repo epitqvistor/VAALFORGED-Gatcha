@@ -17,7 +17,7 @@ public sealed partial class PetShopTestClientMod : IClientMod
     const int Escape = 0x1B, Banners = 9;
     const float Fade = 0.36f, ArtWidth = 1920, ArtHeight = 1080, ShopMargin = 120; // the shop picture is 120 wider on each side
 
-    enum Place { Closed, Shop, Opening, Table, Preview, Pets, Pact, Cube }
+    enum Place { Closed, Shop, Opening, Table, Preview, Pets, Pact, Cube, Talk, Stall }
 
     readonly record struct Box(float X, float Y, float W, float H)
     {
@@ -86,6 +86,8 @@ public sealed partial class PetShopTestClientMod : IClientMod
         context.TrackDisposable(context.Net.OnGameThread<HollowState>(OnHollow));
         context.TrackDisposable(context.Net.OnGameThread<CubeState>(OnCube));
         context.TrackDisposable(context.Net.OnGameThread<CubeShut>(_ => { if (_place == Place.Cube) Close(); }));
+        context.TrackDisposable(context.Net.OnGameThread<ShopState>(OnStall));
+        context.TrackDisposable(context.Net.OnGameThread<ShopShut>(_ => { if (_place is Place.Talk or Place.Stall) Close(); }));
         context.TrackDisposable(context.Net.OnGameThread<PetsPlans>(OnPlans));
         context.TrackDisposable(context.Net.OnGameThread<PetsTrigger>(OnTrigger));
         context.TrackDisposable(context.Net.OnGameThread<SealsState>(OnSeals));
@@ -139,6 +141,7 @@ public sealed partial class PetShopTestClientMod : IClientMod
         if (_context is not { } context) return;
         _place = Place.Closed;
         CloseCube(context);
+        CloseStall(context);
         if (_cubeClaimed) { _cubeClaimed = false; Send(context, new CubeWish(0, 4)); }
         ClosePlanWindows();
         _sealPlace = -1;
@@ -182,7 +185,7 @@ public sealed partial class PetShopTestClientMod : IClientMod
         key.Handled = true;
         if (key.VirtualKey == Enter && _naming && !key.IsRepeat) { ConfirmName(); return; }
         if (key.VirtualKey != Escape || key.IsRepeat) return;
-        if (_place == Place.Shop) Close(); else if (_place == Place.Cube) CubeBack(); else if (_place == Place.Preview && _word) _word = false; else if (_place == Place.Pets) Try(PetsBack); else if (_place == Place.Pact) Try(ClosePact); else BackToShop();
+        if (_place == Place.Shop) Close(); else if (_place == Place.Cube) CubeBack(); else if (_place is Place.Talk or Place.Stall) StallBack(); else if (_place == Place.Preview && _word) _word = false; else if (_place == Place.Pets) Try(PetsBack); else if (_place == Place.Pact) Try(ClosePact); else BackToShop();
     }
 
     // ---- the shop
@@ -331,6 +334,7 @@ public sealed partial class PetShopTestClientMod : IClientMod
         if (_place == Place.Closed) return;
         _frame = seconds; _time += seconds; _tableTime += seconds; _petTime += seconds;
         if (_place == Place.Cube) { StepCube(context, seconds); return; }
+        if (_place is Place.Talk or Place.Stall) { StepStall(context, seconds); return; }
         _shopFade = Math.Min(1, _shopFade + seconds / 0.35f);
         FinishBanner(context);
         FinishPetPack();
@@ -384,14 +388,14 @@ public sealed partial class PetShopTestClientMod : IClientMod
             | OverlayWindowFlags.NoScrollWithMouse | OverlayWindowFlags.NoCollapse | OverlayWindowFlags.NoSavedSettings | OverlayWindowFlags.NoNavInputs | OverlayWindowFlags.NoNavFocus;
         ui.SetNextWindowPos(0, 0, OverlayCond.Always);
         ui.SetNextWindowSize(width, height, OverlayCond.Always);
-        float solid = _place == Place.Cube && _cubeShown < 1 ? 0 : 1; // the last picture of the Reliquary covers everything and fades into the game
+        float solid = _place == Place.Cube && _cubeShown < 1 || _place is Place.Talk or Place.Stall && _stallShown < 1 ? 0 : 1; // the last picture of the Reliquary covers everything and fades into the game
         ui.SetNextWindowBgAlpha(solid);
         ui.PushStyleVar(OverlayStyleVar.WindowPadding, 0, 0);
         ui.PushStyleVar(OverlayStyleVar.WindowBorderSize, 0);
         ui.PushStyleVar(OverlayStyleVar.WindowRounding, 0);
         ui.BeginWindow("##" + Id, flags);
         OverlayCanvasInput mouse = ui.BeginCanvas("window", width, height, OverlayColors.Rgba(0, 0, 0, (byte)(solid * 255)));
-        Action? click = _place == Place.Cube ? DrawCube(ui, mouse, width, height) : _place == Place.Shop ? DrawShop(ui, mouse, width, height) : _place == Place.Pets ? DrawPets(ui, mouse, width, height) : _place == Place.Pact ? DrawPact(ui, mouse, width, height) : DrawCinema(ui, mouse, width, height);
+        Action? click = _place == Place.Cube ? DrawCube(ui, mouse, width, height) : _place is Place.Talk or Place.Stall ? DrawStall(ui, mouse, width, height) : _place == Place.Shop ? DrawShop(ui, mouse, width, height) : _place == Place.Pets ? DrawPets(ui, mouse, width, height) : _place == Place.Pact ? DrawPact(ui, mouse, width, height) : DrawCinema(ui, mouse, width, height);
         ui.EndCanvas();
         if (_place == Place.Pets && _naming) DrawNameField(ui, width, height);
         ui.EndWindow();

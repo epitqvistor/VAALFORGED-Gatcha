@@ -1,0 +1,474 @@
+{
+  "id": "vaalforged-reliquary-items",
+  "name": "Vaalforged Reliquary Items",
+  "description": "Unique items of The Hollow Reliquary. First: Girdle of the Eight Faces, a belt that wakes its one to three Faces every 16 seconds.",
+  "author": "Vaalytics",
+  "version": "0.3.2",
+  "compatibleClientVersions": [
+    "0.9.1-beta"
+  ],
+  "kind": "feature",
+  "depends": [
+    "Game"
+  ],
+  "leagues": "all",
+  "enabled": true,
+  "nativeClient": {
+    "required": false,
+    "sdkVersionRange": ">=1.8.0 <2.0.0",
+    "supportedBuilds": [
+      "3.29.3d",
+      "3.29.3c"
+    ],
+    "assembly": "vaalforged-reliquary-items.Client.dll",
+    "payloadDir": "client-assets",
+    "overlays": [
+      "Metadata/Items/Belts/Mods/vaalforged-reliquary-items/EightFacesBelt.it",
+      "Metadata/StatDescriptions/Mods/vaalforged-reliquary-items/items.txt",
+      "Metadata/StatDescriptions/Mods/vaalforged-reliquary-items/items_advanced.txt",
+      "Art/2DItems/Belts/Mods/vaalforged-reliquary-items/GirdleOfTheEightFaces.dds",
+      "Art/2DItems/Belts/Mods/vaalforged-reliquary-items/GirdleOfTheEightFaces.dds.header",
+      "Art/2DArt/BuffIcons/Mods/vaalforged-reliquary-items/Malice.dds",
+      "Art/2DArt/BuffIcons/Mods/vaalforged-reliquary-items/Malice.dds.header",
+      "Art/2DArt/BuffIcons/Mods/vaalforged-reliquary-items/Fervour.dds",
+      "Art/2DArt/BuffIcons/Mods/vaalforged-reliquary-items/Fervour.dds.header",
+      "Art/2DArt/BuffIcons/Mods/vaalforged-reliquary-items/Road.dds",
+      "Art/2DArt/BuffIcons/Mods/vaalforged-reliquary-items/Road.dds.header",
+      "Art/2DArt/BuffIcons/Mods/vaalforged-reliquary-items/Iron.dds",
+      "Art/2DArt/BuffIcons/Mods/vaalforged-reliquary-items/Iron.dds.header",
+      "Art/2DArt/BuffIcons/Mods/vaalforged-reliquary-items/Fortune.dds",
+      "Art/2DArt/BuffIcons/Mods/vaalforged-reliquary-items/Fortune.dds.header",
+      "Art/2DArt/BuffIcons/Mods/vaalforged-reliquary-items/Needles.dds",
+      "Art/2DArt/BuffIcons/Mods/vaalforged-reliquary-items/Needles.dds.header",
+      "Art/2DArt/BuffIcons/Mods/vaalforged-reliquary-items/Cruelty.dds",
+      "Art/2DArt/BuffIcons/Mods/vaalforged-reliquary-items/Cruelty.dds.header",
+      "Art/2DArt/BuffIcons/Mods/vaalforged-reliquary-items/Reach.dds",
+      "Art/2DArt/BuffIcons/Mods/vaalforged-reliquary-items/Reach.dds.header",
+      "Art/2DArt/BuffIcons/Mods/vaalforged-reliquary-items/Resolve.dds",
+      "Art/2DArt/BuffIcons/Mods/vaalforged-reliquary-items/Resolve.dds.header",
+      "Art/2DArt/BuffIcons/Mods/vaalforged-reliquary-items/Hours.dds",
+      "Art/2DArt/BuffIcons/Mods/vaalforged-reliquary-items/Hours.dds.header",
+      "Art/2DArt/BuffIcons/Mods/vaalforged-reliquary-items/Wanderer.dds",
+      "Art/2DArt/BuffIcons/Mods/vaalforged-reliquary-items/Wanderer.dds.header",
+      "Art/2DArt/BuffIcons/Mods/vaalforged-reliquary-items/Avarice.dds",
+      "Art/2DArt/BuffIcons/Mods/vaalforged-reliquary-items/Avarice.dds.header",
+      "Art/2DArt/BuffIcons/Mods/vaalforged-reliquary-items/Slaughter.dds",
+      "Art/2DArt/BuffIcons/Mods/vaalforged-reliquary-items/Slaughter.dds.header",
+      "Art/2DArt/BuffIcons/Mods/vaalforged-reliquary-items/Haste.dds",
+      "Art/2DArt/BuffIcons/Mods/vaalforged-reliquary-items/Haste.dds.header",
+      "Art/2DArt/BuffIcons/Mods/vaalforged-reliquary-items/Blood.dds",
+      "Art/2DArt/BuffIcons/Mods/vaalforged-reliquary-items/Blood.dds.header",
+      "Art/2DArt/BuffIcons/Mods/vaalforged-reliquary-items/Thirst.dds",
+      "Art/2DArt/BuffIcons/Mods/vaalforged-reliquary-items/Thirst.dds.header",
+      "Art/2DArt/BuffIcons/Mods/vaalforged-reliquary-items/Scythe.dds",
+      "Art/2DArt/BuffIcons/Mods/vaalforged-reliquary-items/Scythe.dds.header",
+      "Art/2DArt/BuffIcons/Mods/vaalforged-reliquary-items/Unmaking.dds",
+      "Art/2DArt/BuffIcons/Mods/vaalforged-reliquary-items/Unmaking.dds.header",
+      "Art/2DArt/BuffIcons/Mods/vaalforged-reliquary-items/Grudge.dds",
+      "Art/2DArt/BuffIcons/Mods/vaalforged-reliquary-items/Grudge.dds.header",
+      "Art/2DArt/BuffIcons/Mods/vaalforged-reliquary-items/Hourglass.dds",
+      "Art/2DArt/BuffIcons/Mods/vaalforged-reliquary-items/Hourglass.dds.header",
+      "Art/2DArt/BuffIcons/Mods/vaalforged-reliquary-items/Pendulum.dds",
+      "Art/2DArt/BuffIcons/Mods/vaalforged-reliquary-items/Pendulum.dds.header",
+      "Art/2DArt/BuffIcons/Mods/vaalforged-reliquary-items/Ruin.dds",
+      "Art/2DArt/BuffIcons/Mods/vaalforged-reliquary-items/Ruin.dds.header",
+      "Art/2DArt/BuffIcons/Mods/vaalforged-reliquary-items/Stone.dds",
+      "Art/2DArt/BuffIcons/Mods/vaalforged-reliquary-items/Stone.dds.header",
+      "Art/2DArt/BuffIcons/Mods/vaalforged-reliquary-items/Embers.dds",
+      "Art/2DArt/BuffIcons/Mods/vaalforged-reliquary-items/Embers.dds.header",
+      "Art/2DArt/BuffIcons/Mods/vaalforged-reliquary-items/Die.dds",
+      "Art/2DArt/BuffIcons/Mods/vaalforged-reliquary-items/Die.dds.header",
+      "Art/2DArt/BuffIcons/Mods/vaalforged-reliquary-items/Debt.dds",
+      "Art/2DArt/BuffIcons/Mods/vaalforged-reliquary-items/Debt.dds.header",
+      "Art/2DArt/BuffIcons/Mods/vaalforged-reliquary-items/Twin.dds",
+      "Art/2DArt/BuffIcons/Mods/vaalforged-reliquary-items/Twin.dds.header",
+      "Art/2DArt/BuffIcons/Mods/vaalforged-reliquary-items/Echo.dds",
+      "Art/2DArt/BuffIcons/Mods/vaalforged-reliquary-items/Echo.dds.header",
+      "Art/2DArt/BuffIcons/Mods/vaalforged-reliquary-items/Breath.dds",
+      "Art/2DArt/BuffIcons/Mods/vaalforged-reliquary-items/Breath.dds.header",
+      "Art/2DArt/BuffIcons/Mods/vaalforged-reliquary-items/Annihilation.dds",
+      "Art/2DArt/BuffIcons/Mods/vaalforged-reliquary-items/Annihilation.dds.header"
+    ],
+    "replaces": [],
+    "rawAccess": false,
+    "customOpcodes": [],
+    "gealBuiltins": [],
+    "customControls": [],
+    "contentRegistries": [
+      {
+        "table": "ItemVisualIdentity",
+        "entryId": "ReliquaryItemsEightFaces",
+        "mode": "append"
+      },
+      {
+        "table": "BaseItemTypes",
+        "entryId": "Metadata/Items/Belts/Mods/vaalforged-reliquary-items/EightFacesBelt",
+        "mode": "append"
+      },
+      {
+        "table": "FlavourText",
+        "entryId": "ReliquaryItemsEightFaces",
+        "mode": "append"
+      },
+      {
+        "table": "Words",
+        "entryId": "Girdle of the Eight Faces",
+        "mode": "append"
+      },
+      {
+        "table": "Mods",
+        "entryId": "ReliquaryItemsEightFacesLife",
+        "mode": "append"
+      },
+      {
+        "table": "Mods",
+        "entryId": "ReliquaryItemsEightFacesResistances_2",
+        "mode": "append"
+      },
+      {
+        "table": "Mods",
+        "entryId": "ReliquaryItemsEightFacesTurning_2",
+        "mode": "append"
+      },
+      {
+        "table": "Mods",
+        "entryId": "ReliquaryItemsEightFacesSlot1_7",
+        "mode": "append"
+      },
+      {
+        "table": "Mods",
+        "entryId": "ReliquaryItemsEightFacesSlot2",
+        "mode": "append"
+      },
+      {
+        "table": "Mods",
+        "entryId": "ReliquaryItemsEightFacesSlot3_3",
+        "mode": "append"
+      },
+      {
+        "table": "Mods",
+        "entryId": "ReliquaryItemsEightFacesSlot4",
+        "mode": "append"
+      },
+      {
+        "table": "Mods",
+        "entryId": "ReliquaryItemsEightFacesSlot5_5",
+        "mode": "append"
+      },
+      {
+        "table": "Mods",
+        "entryId": "ReliquaryItemsEightFacesSlot6",
+        "mode": "append"
+      },
+      {
+        "table": "BuffVisuals",
+        "entryId": "reliquary_items_malice",
+        "mode": "append"
+      },
+      {
+        "table": "BuffVisuals",
+        "entryId": "reliquary_items_fervour",
+        "mode": "append"
+      },
+      {
+        "table": "BuffVisuals",
+        "entryId": "reliquary_items_road",
+        "mode": "append"
+      },
+      {
+        "table": "BuffVisuals",
+        "entryId": "reliquary_items_iron",
+        "mode": "append"
+      },
+      {
+        "table": "BuffVisuals",
+        "entryId": "reliquary_items_fortune",
+        "mode": "append"
+      },
+      {
+        "table": "BuffVisuals",
+        "entryId": "reliquary_items_needles",
+        "mode": "append"
+      },
+      {
+        "table": "BuffVisuals",
+        "entryId": "reliquary_items_cruelty",
+        "mode": "append"
+      },
+      {
+        "table": "BuffVisuals",
+        "entryId": "reliquary_items_reach",
+        "mode": "append"
+      },
+      {
+        "table": "BuffVisuals",
+        "entryId": "reliquary_items_resolve",
+        "mode": "append"
+      },
+      {
+        "table": "BuffVisuals",
+        "entryId": "reliquary_items_hours",
+        "mode": "append"
+      },
+      {
+        "table": "BuffVisuals",
+        "entryId": "reliquary_items_wanderer",
+        "mode": "append"
+      },
+      {
+        "table": "BuffVisuals",
+        "entryId": "reliquary_items_avarice",
+        "mode": "append"
+      },
+      {
+        "table": "BuffVisuals",
+        "entryId": "reliquary_items_slaughter",
+        "mode": "append"
+      },
+      {
+        "table": "BuffVisuals",
+        "entryId": "reliquary_items_haste",
+        "mode": "append"
+      },
+      {
+        "table": "BuffVisuals",
+        "entryId": "reliquary_items_blood",
+        "mode": "append"
+      },
+      {
+        "table": "BuffVisuals",
+        "entryId": "reliquary_items_thirst",
+        "mode": "append"
+      },
+      {
+        "table": "BuffVisuals",
+        "entryId": "reliquary_items_scythe",
+        "mode": "append"
+      },
+      {
+        "table": "BuffVisuals",
+        "entryId": "reliquary_items_unmaking",
+        "mode": "append"
+      },
+      {
+        "table": "BuffVisuals",
+        "entryId": "reliquary_items_grudge",
+        "mode": "append"
+      },
+      {
+        "table": "BuffVisuals",
+        "entryId": "reliquary_items_hourglass",
+        "mode": "append"
+      },
+      {
+        "table": "BuffVisuals",
+        "entryId": "reliquary_items_pendulum",
+        "mode": "append"
+      },
+      {
+        "table": "BuffVisuals",
+        "entryId": "reliquary_items_ruin",
+        "mode": "append"
+      },
+      {
+        "table": "BuffVisuals",
+        "entryId": "reliquary_items_stone",
+        "mode": "append"
+      },
+      {
+        "table": "BuffVisuals",
+        "entryId": "reliquary_items_embers",
+        "mode": "append"
+      },
+      {
+        "table": "BuffVisuals",
+        "entryId": "reliquary_items_die",
+        "mode": "append"
+      },
+      {
+        "table": "BuffVisuals",
+        "entryId": "reliquary_items_debt",
+        "mode": "append"
+      },
+      {
+        "table": "BuffVisuals",
+        "entryId": "reliquary_items_twin",
+        "mode": "append"
+      },
+      {
+        "table": "BuffVisuals",
+        "entryId": "reliquary_items_echo",
+        "mode": "append"
+      },
+      {
+        "table": "BuffVisuals",
+        "entryId": "reliquary_items_breath",
+        "mode": "append"
+      },
+      {
+        "table": "BuffVisuals",
+        "entryId": "reliquary_items_annihilation",
+        "mode": "append"
+      },
+      {
+        "table": "BuffDefinitions",
+        "entryId": "reliquary_items_malice",
+        "mode": "append"
+      },
+      {
+        "table": "BuffDefinitions",
+        "entryId": "reliquary_items_fervour",
+        "mode": "append"
+      },
+      {
+        "table": "BuffDefinitions",
+        "entryId": "reliquary_items_road",
+        "mode": "append"
+      },
+      {
+        "table": "BuffDefinitions",
+        "entryId": "reliquary_items_iron",
+        "mode": "append"
+      },
+      {
+        "table": "BuffDefinitions",
+        "entryId": "reliquary_items_fortune",
+        "mode": "append"
+      },
+      {
+        "table": "BuffDefinitions",
+        "entryId": "reliquary_items_needles",
+        "mode": "append"
+      },
+      {
+        "table": "BuffDefinitions",
+        "entryId": "reliquary_items_cruelty",
+        "mode": "append"
+      },
+      {
+        "table": "BuffDefinitions",
+        "entryId": "reliquary_items_reach",
+        "mode": "append"
+      },
+      {
+        "table": "BuffDefinitions",
+        "entryId": "reliquary_items_resolve",
+        "mode": "append"
+      },
+      {
+        "table": "BuffDefinitions",
+        "entryId": "reliquary_items_hours",
+        "mode": "append"
+      },
+      {
+        "table": "BuffDefinitions",
+        "entryId": "reliquary_items_wanderer",
+        "mode": "append"
+      },
+      {
+        "table": "BuffDefinitions",
+        "entryId": "reliquary_items_avarice",
+        "mode": "append"
+      },
+      {
+        "table": "BuffDefinitions",
+        "entryId": "reliquary_items_slaughter",
+        "mode": "append"
+      },
+      {
+        "table": "BuffDefinitions",
+        "entryId": "reliquary_items_haste",
+        "mode": "append"
+      },
+      {
+        "table": "BuffDefinitions",
+        "entryId": "reliquary_items_blood",
+        "mode": "append"
+      },
+      {
+        "table": "BuffDefinitions",
+        "entryId": "reliquary_items_thirst",
+        "mode": "append"
+      },
+      {
+        "table": "BuffDefinitions",
+        "entryId": "reliquary_items_scythe",
+        "mode": "append"
+      },
+      {
+        "table": "BuffDefinitions",
+        "entryId": "reliquary_items_unmaking",
+        "mode": "append"
+      },
+      {
+        "table": "BuffDefinitions",
+        "entryId": "reliquary_items_grudge",
+        "mode": "append"
+      },
+      {
+        "table": "BuffDefinitions",
+        "entryId": "reliquary_items_hourglass",
+        "mode": "append"
+      },
+      {
+        "table": "BuffDefinitions",
+        "entryId": "reliquary_items_pendulum",
+        "mode": "append"
+      },
+      {
+        "table": "BuffDefinitions",
+        "entryId": "reliquary_items_ruin",
+        "mode": "append"
+      },
+      {
+        "table": "BuffDefinitions",
+        "entryId": "reliquary_items_stone",
+        "mode": "append"
+      },
+      {
+        "table": "BuffDefinitions",
+        "entryId": "reliquary_items_embers",
+        "mode": "append"
+      },
+      {
+        "table": "BuffDefinitions",
+        "entryId": "reliquary_items_die",
+        "mode": "append"
+      },
+      {
+        "table": "BuffDefinitions",
+        "entryId": "reliquary_items_debt",
+        "mode": "append"
+      },
+      {
+        "table": "BuffDefinitions",
+        "entryId": "reliquary_items_twin",
+        "mode": "append"
+      },
+      {
+        "table": "BuffDefinitions",
+        "entryId": "reliquary_items_echo",
+        "mode": "append"
+      },
+      {
+        "table": "BuffDefinitions",
+        "entryId": "reliquary_items_breath",
+        "mode": "append"
+      },
+      {
+        "table": "BuffDefinitions",
+        "entryId": "reliquary_items_annihilation",
+        "mode": "append"
+      }
+    ],
+    "serverHalf": {
+      "id": "vaalforged-reliquary-items",
+      "minVersion": "0.3.2",
+      "supportsGracefulFallback": true,
+      "channelName": "vaalforged-reliquary-items"
+    },
+    "datPatches": [
+      "patches/vaalforged-reliquary-items.datpatch.json"
+    ]
+  }
+}

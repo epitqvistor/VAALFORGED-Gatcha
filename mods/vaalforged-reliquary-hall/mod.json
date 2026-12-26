@@ -1,0 +1,107 @@
+{
+  "id": "vaalforged-reliquary-hall",
+  "name": "Vaalforged Reliquary Hall",
+  "description": "A place of its own for The Hollow Reliquary, reached from a round button beside the World map: the living Reliquary, and the gate that opens in the ring behind it.",
+  "author": "Vaalytics",
+  "version": "0.4.1",
+  "compatibleClientVersions": [
+    "0.9.1-beta"
+  ],
+  "kind": "feature",
+  "depends": [
+    "Game"
+  ],
+  "leagues": "all",
+  "enabled": true,
+  "nativeClient": {
+    "required": true,
+    "sdkVersionRange": ">=1.8.0 <2.0.0",
+    "supportedBuilds": [
+      "3.29.3d",
+      "3.29.3c"
+    ],
+    "assembly": "vaalforged-reliquary-hall.Client.dll",
+    "payloadDir": "client-assets",
+    "overlays": [],
+    "replaces": [
+      "Metadata/Terrain/TestAreas/AllBlack/Graphs/black_test.dgr",
+      "Metadata/Terrain/TestAreas/ParticleShower/Graphs/particleshower.dgr",
+      "Metadata/EnvironmentSettings/ParticleShower.env"
+    ],
+    "rawAccess": false,
+    "customOpcodes": [],
+    "gealBuiltins": [],
+    "customControls": [],
+    "contentRegistries": [
+      {
+        "table": "WorldAreas",
+        "entryId": "VaalforgedReliquaryHall",
+        "mode": "append"
+      },
+      {
+        "table": "WorldAreas",
+        "entryId": "VaalforgedReliquaryArena",
+        "mode": "append"
+      },
+      {
+        "table": "MiscObjects",
+        "entryId": "VaalforgedHallHollowReliquary",
+        "mode": "append"
+      },
+      {
+        "table": "MiscObjects",
+        "entryId": "VaalforgedHallHollowGate",
+        "mode": "append"
+      },
+      {
+        "table": "MiscObjects",
+        "entryId": "VaalforgedHallHollowReliquaryLight",
+        "mode": "append"
+      },
+      {
+        "table": "MiscObjects",
+        "entryId": "VaalforgedHallHollowGateLight",
+        "mode": "append"
+      },
+      {
+        "table": "ClientStrings",
+        "entryId": "VaalforgedHallReliquary",
+        "mode": "append"
+      },
+      {
+        "table": "ClientStrings",
+        "entryId": "VaalforgedHallGate",
+        "mode": "append"
+      }
+    ],
+    "serverHalf": {
+      "id": "vaalforged-reliquary-hall",
+      "minVersion": "0.4.1",
+      "supportsGracefulFallback": false,
+      "channelName": "vaalforged-reliquary-hall"
+    },
+    "datPatches": [
+      "patches/vaalforged-reliquary-hall.datpatch.json"
+    ]
+  },
+  "areas": [
+    {
+      "id": "VaalforgedReliquaryHall",
+      "name": "The Hollow Reliquary",
+      "copyOf": "BlackTest",
+      "hash16": 14710,
+      "overrides": {
+        "AreaLevel": 68
+      }
+    },
+    {
+      "id": "VaalforgedReliquaryArena",
+      "name": "Within the Hollow Reliquary",
+      "copyOf": "VFXTest",
+      "hash16": 40719,
+      "overrides": {
+        "AreaLevel": 68
+      }
+    }
+  ]
+}

@@ -34,7 +34,7 @@
     <OutputPath Condition="'$(ModReleaseOutput)' != ''">$(ModReleaseOutput)</OutputPath>
     <AppendTargetFrameworkToOutputPath>false</AppendTargetFrameworkToOutputPath>
     <GenerateDependencyFile>false</GenerateDependencyFile>
-    <DefaultItemExcludes>$(DefaultItemExcludes);Client\**;Leagues\**;sql\**</DefaultItemExcludes>
+    <DefaultItemExcludes>$(DefaultItemExcludes);Client\**;Leagues\**;sql\**;files\**</DefaultItemExcludes>
   </PropertyGroup>
 
   <!-- Nothing referenced is copied beside the mod: LocalExile's assemblies are the running server's. As the default of the
@@ -58,10 +58,11 @@
     <None Include="$(ModRootDir)settings.json" Link="settings.json" Condition="Exists('$(ModRootDir)settings.json')" CopyToOutputDirectory="PreserveNewest" />
     <None Include="$(ModRootDir)icon.png" Link="icon.png" Condition="Exists('$(ModRootDir)icon.png')" CopyToOutputDirectory="PreserveNewest" />
     <Content Include="$(ModRootDir)Leagues\**" Exclude="$(ModRootDir)Leagues\*\Binaries\**" Link="Leagues\%(RecursiveDir)%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest" />
+    <Content Include="$(ModRootDir)files\**" Link="files\%(RecursiveDir)%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest" />
     <Content Include="$(ModRootDir)sql\**" Link="sql\%(RecursiveDir)%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest" />
   </ItemGroup>
 
-  <!-- tools/server-test reads the mod's own types. -->
+  <!-- tools/server-test and tools/items-test read the mod's own types. -->
   <ItemGroup Condition="'$(_IsServerSubdir)' == 'true'"><InternalsVisibleTo Include="ServerTest" /></ItemGroup>
 
   <Target Name="VaalyticsCheckLocalExile" BeforeTargets="ResolveProjectReferences">

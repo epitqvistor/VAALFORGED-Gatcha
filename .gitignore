@@ -20,6 +20,8 @@ out/
 
 # The mod's pictures, animations and sounds are made from Path of Exile's own art and recordings: never commit them.
 client-assets/
+# The hall's room files are made from one of the game's own rooms.
+mods/*/files/
 *.bin
 *.png
 *.jpg

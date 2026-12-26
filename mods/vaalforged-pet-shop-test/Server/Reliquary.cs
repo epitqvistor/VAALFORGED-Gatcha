@@ -28,7 +28,7 @@ internal sealed class Reliquary(Func<Player, string> keyOf, Func<Player, bool> h
     /// <summary>MinimapIcons row + 1: the small, medium and large green diamond of the loot filters (LootFilter…GreenDiamond).</summary>
     const int SmallMark = 70, MediumMark = 69, LargeMark = 68;
     const string SaveKey = "vaalforged-pet-shop-test.hollow-shards";
-    const string Usage = "/hollow | start | cube | skull | omen | times <1-3> | give <1-200> | reset";
+    const string Usage = "/hollow | start | cube | skull | omen | times <1-3> | give <1-200> | reset | shop";
 
     /// <summary>The mechanic in one instance. What must outlive a reload of the mod is in <paramref name="kept"/>.</summary>
     sealed class Run(ConcurrentDictionary<string, object> kept)
@@ -71,6 +71,8 @@ internal sealed class Reliquary(Func<Player, string> keyOf, Func<Player, bool> h
     /// <summary>The level of a player's Thornbound Bride, which finds more shards.</summary>
     internal Func<Player, int> BrideOf = _ => 0;
     internal bool OwnObject = true;
+    /// <summary>For /hollow shop: the trade of the hideout's Reliquary, without one.</summary>
+    internal Func<Player, Task> Trade = _ => Task.CompletedTask;
 
     internal IEnumerable<IDisposable> Hooks(string owner)
     {
@@ -354,6 +356,7 @@ internal sealed class Reliquary(Func<Player, string> keyOf, Func<Player, bool> h
             case "omen": await to.Tell(await Desk.SignAsync(player, CubeGame.Omen) ? "The Hollow Omen is among the offers." : "Open the Reliquary first."); break;
             case "times" when args.Length == 2 && Parse(args[1]) is >= 1 and <= 3 and int times: await to.Tell(await Desk.TimesAsync(player, times) ? $"Its rewards are multiplied by {times}. Open it again." : "Open the Reliquary first."); break;
             case "give" when args.Length == 2 && Parse(args[1]) is >= 1 and <= 200 and int more: Change(player, n => n + more); await ShowAsync(player, more); break;
+            case "shop": await Trade(player); break;
             case "reset": Change(player, _ => 0); await ShowAsync(player); break;
             default: await to.Tell(Usage); break;
         }

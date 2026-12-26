@@ -3,7 +3,7 @@
   "name": "Vaalforged Login",
   "description": "A new login screen for The Hollow Reliquary: a moving scene, an animated name plate and quiet music.",
   "author": "Vaalytics",
-  "version": "0.1.0",
+  "version": "0.4.3",
   "compatibleClientVersions": [
     "0.9.1-beta"
   ],
@@ -23,7 +23,23 @@
     "assembly": "vaalforged-login.Client.dll",
     "payloadDir": "client-assets",
     "overlays": [],
-    "replaces": [],
+    "replaces": [
+      "Art/Models/Interface/CharacterSelection/Camera/Camera.amd",
+      "Art/Models/Interface/CharacterSelection/Camera/Camera.ast",
+      "Art/Models/Interface/CharacterSelection/StatueLogin.tgt",
+      "Art/Models/Interface/CharacterSelection/StatueLogin_characterlight.ast",
+      "Metadata/EnvironmentSettings/CharacterSelectOriath.env",
+      "Metadata/Terrain/CharacterSelection/CharacterSelection2/BirdIdle1.ao",
+      "Metadata/Terrain/CharacterSelection/CharacterSelection2/BirdIdle2.ao",
+      "Metadata/Terrain/CharacterSelection/CharacterSelection2/BirdIdle3.ao",
+      "Metadata/Terrain/CharacterSelection/CharacterSelection2/BlackguardMinorInquisitor.ao",
+      "Metadata/Terrain/CharacterSelection/CharacterSelection2/Dominus.ao",
+      "Metadata/Terrain/CharacterSelection/CharacterSelection2/OriathBlackguard.ao",
+      "Metadata/Terrain/CharacterSelection/CharacterSelection2/SecretPolice.ao",
+      "Metadata/Terrain/CharacterSelection/CharacterSelection2/SlaveCatcher.ao",
+      "Metadata/Terrain/CharacterSelection/CharacterSelection2/Soldier.ao",
+      "Metadata/Terrain/CharacterSelection/CharacterSelection2/StatueLogin_fx.ao"
+    ],
     "rawAccess": false,
     "customOpcodes": [],
     "gealBuiltins": [],
