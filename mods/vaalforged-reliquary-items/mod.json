@@ -1,11 +1,12 @@
 {
   "id": "vaalforged-reliquary-items",
   "name": "Vaalforged Reliquary Items",
-  "description": "Unique items of The Hollow Reliquary. First: Girdle of the Eight Faces, a belt that wakes its one to three Faces every 16 seconds.",
+  "description": "Unique items of The Hollow Reliquary. First: Girdle of the Eight Faces, a belt whose one to three Faces change how a build plays and awaken when The Hollow Bearer falls.",
   "author": "Vaalytics",
-  "version": "0.3.2",
+  "version": "0.4.2",
   "compatibleClientVersions": [
-    "0.9.1-beta"
+    "0.9.1-beta",
+    "0.10.0-beta"
   ],
   "kind": "feature",
   "depends": [
@@ -87,7 +88,79 @@
       "Art/2DArt/BuffIcons/Mods/vaalforged-reliquary-items/Breath.dds",
       "Art/2DArt/BuffIcons/Mods/vaalforged-reliquary-items/Breath.dds.header",
       "Art/2DArt/BuffIcons/Mods/vaalforged-reliquary-items/Annihilation.dds",
-      "Art/2DArt/BuffIcons/Mods/vaalforged-reliquary-items/Annihilation.dds.header"
+      "Art/2DArt/BuffIcons/Mods/vaalforged-reliquary-items/Annihilation.dds.header",
+      "Art/2DArt/BuffIcons/Mods/vaalforged-reliquary-items/Incantation.dds",
+      "Art/2DArt/BuffIcons/Mods/vaalforged-reliquary-items/Incantation.dds.header",
+      "Art/2DArt/BuffIcons/Mods/vaalforged-reliquary-items/Current.dds",
+      "Art/2DArt/BuffIcons/Mods/vaalforged-reliquary-items/Current.dds.header",
+      "Art/2DArt/BuffIcons/Mods/vaalforged-reliquary-items/Omens.dds",
+      "Art/2DArt/BuffIcons/Mods/vaalforged-reliquary-items/Omens.dds.header",
+      "Art/2DArt/BuffIcons/Mods/vaalforged-reliquary-items/Quiver.dds",
+      "Art/2DArt/BuffIcons/Mods/vaalforged-reliquary-items/Quiver.dds.header",
+      "Art/2DArt/BuffIcons/Mods/vaalforged-reliquary-items/Lance.dds",
+      "Art/2DArt/BuffIcons/Mods/vaalforged-reliquary-items/Lance.dds.header",
+      "Art/2DArt/BuffIcons/Mods/vaalforged-reliquary-items/Volley.dds",
+      "Art/2DArt/BuffIcons/Mods/vaalforged-reliquary-items/Volley.dds.header",
+      "Art/2DArt/BuffIcons/Mods/vaalforged-reliquary-items/Return.dds",
+      "Art/2DArt/BuffIcons/Mods/vaalforged-reliquary-items/Return.dds.header",
+      "Art/2DArt/BuffIcons/Mods/vaalforged-reliquary-items/Spellbow.dds",
+      "Art/2DArt/BuffIcons/Mods/vaalforged-reliquary-items/Spellbow.dds.header",
+      "Art/2DArt/BuffIcons/Mods/vaalforged-reliquary-items/Warhorn.dds",
+      "Art/2DArt/BuffIcons/Mods/vaalforged-reliquary-items/Warhorn.dds.header",
+      "Art/2DArt/BuffIcons/Mods/vaalforged-reliquary-items/Exertion.dds",
+      "Art/2DArt/BuffIcons/Mods/vaalforged-reliquary-items/Exertion.dds.header",
+      "Art/2DArt/BuffIcons/Mods/vaalforged-reliquary-items/Quake.dds",
+      "Art/2DArt/BuffIcons/Mods/vaalforged-reliquary-items/Quake.dds.header",
+      "Art/2DArt/BuffIcons/Mods/vaalforged-reliquary-items/Meteor.dds",
+      "Art/2DArt/BuffIcons/Mods/vaalforged-reliquary-items/Meteor.dds.header",
+      "Art/2DArt/BuffIcons/Mods/vaalforged-reliquary-items/Longarm.dds",
+      "Art/2DArt/BuffIcons/Mods/vaalforged-reliquary-items/Longarm.dds.header",
+      "Art/2DArt/BuffIcons/Mods/vaalforged-reliquary-items/Ripple.dds",
+      "Art/2DArt/BuffIcons/Mods/vaalforged-reliquary-items/Ripple.dds.header",
+      "Art/2DArt/BuffIcons/Mods/vaalforged-reliquary-items/Rage.dds",
+      "Art/2DArt/BuffIcons/Mods/vaalforged-reliquary-items/Rage.dds.header",
+      "Art/2DArt/BuffIcons/Mods/vaalforged-reliquary-items/Phantoms.dds",
+      "Art/2DArt/BuffIcons/Mods/vaalforged-reliquary-items/Phantoms.dds.header",
+      "Art/2DArt/BuffIcons/Mods/vaalforged-reliquary-items/Talent.dds",
+      "Art/2DArt/BuffIcons/Mods/vaalforged-reliquary-items/Talent.dds.header",
+      "Art/2DArt/BuffIcons/Mods/vaalforged-reliquary-items/Discipline.dds",
+      "Art/2DArt/BuffIcons/Mods/vaalforged-reliquary-items/Discipline.dds.header",
+      "Art/2DArt/BuffIcons/Mods/vaalforged-reliquary-items/Precision.dds",
+      "Art/2DArt/BuffIcons/Mods/vaalforged-reliquary-items/Precision.dds.header",
+      "Art/2DArt/BuffIcons/Mods/vaalforged-reliquary-items/Balance.dds",
+      "Art/2DArt/BuffIcons/Mods/vaalforged-reliquary-items/Balance.dds.header",
+      "Art/2DArt/BuffIcons/Mods/vaalforged-reliquary-items/Wellspring.dds",
+      "Art/2DArt/BuffIcons/Mods/vaalforged-reliquary-items/Wellspring.dds.header",
+      "Art/2DArt/BuffIcons/Mods/vaalforged-reliquary-items/Abundance.dds",
+      "Art/2DArt/BuffIcons/Mods/vaalforged-reliquary-items/Abundance.dds.header",
+      "Art/2DArt/BuffIcons/Mods/vaalforged-reliquary-items/Bulwark.dds",
+      "Art/2DArt/BuffIcons/Mods/vaalforged-reliquary-items/Bulwark.dds.header",
+      "Art/2DArt/BuffIcons/Mods/vaalforged-reliquary-items/Mindforce.dds",
+      "Art/2DArt/BuffIcons/Mods/vaalforged-reliquary-items/Mindforce.dds.header",
+      "Art/2DArt/BuffIcons/Mods/vaalforged-reliquary-items/Rot.dds",
+      "Art/2DArt/BuffIcons/Mods/vaalforged-reliquary-items/Rot.dds.header",
+      "Art/2DArt/BuffIcons/Mods/vaalforged-reliquary-items/Fever.dds",
+      "Art/2DArt/BuffIcons/Mods/vaalforged-reliquary-items/Fever.dds.header",
+      "Art/2DArt/BuffIcons/Mods/vaalforged-reliquary-items/Plague.dds",
+      "Art/2DArt/BuffIcons/Mods/vaalforged-reliquary-items/Plague.dds.header",
+      "Art/2DArt/BuffIcons/Mods/vaalforged-reliquary-items/Contagion.dds",
+      "Art/2DArt/BuffIcons/Mods/vaalforged-reliquary-items/Contagion.dds.header",
+      "Art/2DArt/BuffIcons/Mods/vaalforged-reliquary-items/Herd.dds",
+      "Art/2DArt/BuffIcons/Mods/vaalforged-reliquary-items/Herd.dds.header",
+      "Art/2DArt/BuffIcons/Mods/vaalforged-reliquary-items/Frenzy.dds",
+      "Art/2DArt/BuffIcons/Mods/vaalforged-reliquary-items/Frenzy.dds.header",
+      "Art/2DArt/BuffIcons/Mods/vaalforged-reliquary-items/Legion.dds",
+      "Art/2DArt/BuffIcons/Mods/vaalforged-reliquary-items/Legion.dds.header",
+      "Art/2DArt/BuffIcons/Mods/vaalforged-reliquary-items/Kinship.dds",
+      "Art/2DArt/BuffIcons/Mods/vaalforged-reliquary-items/Kinship.dds.header",
+      "Art/2DArt/BuffIcons/Mods/vaalforged-reliquary-items/Tinker.dds",
+      "Art/2DArt/BuffIcons/Mods/vaalforged-reliquary-items/Tinker.dds.header",
+      "Art/2DArt/BuffIcons/Mods/vaalforged-reliquary-items/Blast.dds",
+      "Art/2DArt/BuffIcons/Mods/vaalforged-reliquary-items/Blast.dds.header",
+      "Art/2DArt/BuffIcons/Mods/vaalforged-reliquary-items/Workshop.dds",
+      "Art/2DArt/BuffIcons/Mods/vaalforged-reliquary-items/Workshop.dds.header",
+      "Art/2DArt/BuffIcons/Mods/vaalforged-reliquary-items/Clockwork.dds",
+      "Art/2DArt/BuffIcons/Mods/vaalforged-reliquary-items/Clockwork.dds.header"
     ],
     "replaces": [],
     "rawAccess": false,
@@ -311,6 +384,186 @@
         "mode": "append"
       },
       {
+        "table": "BuffVisuals",
+        "entryId": "reliquary_items_incantation",
+        "mode": "append"
+      },
+      {
+        "table": "BuffVisuals",
+        "entryId": "reliquary_items_current",
+        "mode": "append"
+      },
+      {
+        "table": "BuffVisuals",
+        "entryId": "reliquary_items_omens",
+        "mode": "append"
+      },
+      {
+        "table": "BuffVisuals",
+        "entryId": "reliquary_items_quiver",
+        "mode": "append"
+      },
+      {
+        "table": "BuffVisuals",
+        "entryId": "reliquary_items_lance",
+        "mode": "append"
+      },
+      {
+        "table": "BuffVisuals",
+        "entryId": "reliquary_items_volley",
+        "mode": "append"
+      },
+      {
+        "table": "BuffVisuals",
+        "entryId": "reliquary_items_return",
+        "mode": "append"
+      },
+      {
+        "table": "BuffVisuals",
+        "entryId": "reliquary_items_spellbow",
+        "mode": "append"
+      },
+      {
+        "table": "BuffVisuals",
+        "entryId": "reliquary_items_warhorn",
+        "mode": "append"
+      },
+      {
+        "table": "BuffVisuals",
+        "entryId": "reliquary_items_exertion",
+        "mode": "append"
+      },
+      {
+        "table": "BuffVisuals",
+        "entryId": "reliquary_items_quake",
+        "mode": "append"
+      },
+      {
+        "table": "BuffVisuals",
+        "entryId": "reliquary_items_meteor",
+        "mode": "append"
+      },
+      {
+        "table": "BuffVisuals",
+        "entryId": "reliquary_items_longarm",
+        "mode": "append"
+      },
+      {
+        "table": "BuffVisuals",
+        "entryId": "reliquary_items_ripple",
+        "mode": "append"
+      },
+      {
+        "table": "BuffVisuals",
+        "entryId": "reliquary_items_rage",
+        "mode": "append"
+      },
+      {
+        "table": "BuffVisuals",
+        "entryId": "reliquary_items_phantoms",
+        "mode": "append"
+      },
+      {
+        "table": "BuffVisuals",
+        "entryId": "reliquary_items_talent",
+        "mode": "append"
+      },
+      {
+        "table": "BuffVisuals",
+        "entryId": "reliquary_items_discipline",
+        "mode": "append"
+      },
+      {
+        "table": "BuffVisuals",
+        "entryId": "reliquary_items_precision",
+        "mode": "append"
+      },
+      {
+        "table": "BuffVisuals",
+        "entryId": "reliquary_items_balance",
+        "mode": "append"
+      },
+      {
+        "table": "BuffVisuals",
+        "entryId": "reliquary_items_wellspring",
+        "mode": "append"
+      },
+      {
+        "table": "BuffVisuals",
+        "entryId": "reliquary_items_abundance",
+        "mode": "append"
+      },
+      {
+        "table": "BuffVisuals",
+        "entryId": "reliquary_items_bulwark",
+        "mode": "append"
+      },
+      {
+        "table": "BuffVisuals",
+        "entryId": "reliquary_items_mindforce",
+        "mode": "append"
+      },
+      {
+        "table": "BuffVisuals",
+        "entryId": "reliquary_items_rot",
+        "mode": "append"
+      },
+      {
+        "table": "BuffVisuals",
+        "entryId": "reliquary_items_fever",
+        "mode": "append"
+      },
+      {
+        "table": "BuffVisuals",
+        "entryId": "reliquary_items_plague",
+        "mode": "append"
+      },
+      {
+        "table": "BuffVisuals",
+        "entryId": "reliquary_items_contagion",
+        "mode": "append"
+      },
+      {
+        "table": "BuffVisuals",
+        "entryId": "reliquary_items_herd",
+        "mode": "append"
+      },
+      {
+        "table": "BuffVisuals",
+        "entryId": "reliquary_items_frenzy",
+        "mode": "append"
+      },
+      {
+        "table": "BuffVisuals",
+        "entryId": "reliquary_items_legion",
+        "mode": "append"
+      },
+      {
+        "table": "BuffVisuals",
+        "entryId": "reliquary_items_kinship",
+        "mode": "append"
+      },
+      {
+        "table": "BuffVisuals",
+        "entryId": "reliquary_items_tinker",
+        "mode": "append"
+      },
+      {
+        "table": "BuffVisuals",
+        "entryId": "reliquary_items_blast",
+        "mode": "append"
+      },
+      {
+        "table": "BuffVisuals",
+        "entryId": "reliquary_items_workshop",
+        "mode": "append"
+      },
+      {
+        "table": "BuffVisuals",
+        "entryId": "reliquary_items_clockwork",
+        "mode": "append"
+      },
+      {
         "table": "BuffDefinitions",
         "entryId": "reliquary_items_malice",
         "mode": "append"
@@ -459,11 +712,191 @@
         "table": "BuffDefinitions",
         "entryId": "reliquary_items_annihilation",
         "mode": "append"
+      },
+      {
+        "table": "BuffDefinitions",
+        "entryId": "reliquary_items_incantation",
+        "mode": "append"
+      },
+      {
+        "table": "BuffDefinitions",
+        "entryId": "reliquary_items_current",
+        "mode": "append"
+      },
+      {
+        "table": "BuffDefinitions",
+        "entryId": "reliquary_items_omens",
+        "mode": "append"
+      },
+      {
+        "table": "BuffDefinitions",
+        "entryId": "reliquary_items_quiver",
+        "mode": "append"
+      },
+      {
+        "table": "BuffDefinitions",
+        "entryId": "reliquary_items_lance",
+        "mode": "append"
+      },
+      {
+        "table": "BuffDefinitions",
+        "entryId": "reliquary_items_volley",
+        "mode": "append"
+      },
+      {
+        "table": "BuffDefinitions",
+        "entryId": "reliquary_items_return",
+        "mode": "append"
+      },
+      {
+        "table": "BuffDefinitions",
+        "entryId": "reliquary_items_spellbow",
+        "mode": "append"
+      },
+      {
+        "table": "BuffDefinitions",
+        "entryId": "reliquary_items_warhorn",
+        "mode": "append"
+      },
+      {
+        "table": "BuffDefinitions",
+        "entryId": "reliquary_items_exertion",
+        "mode": "append"
+      },
+      {
+        "table": "BuffDefinitions",
+        "entryId": "reliquary_items_quake",
+        "mode": "append"
+      },
+      {
+        "table": "BuffDefinitions",
+        "entryId": "reliquary_items_meteor",
+        "mode": "append"
+      },
+      {
+        "table": "BuffDefinitions",
+        "entryId": "reliquary_items_longarm",
+        "mode": "append"
+      },
+      {
+        "table": "BuffDefinitions",
+        "entryId": "reliquary_items_ripple",
+        "mode": "append"
+      },
+      {
+        "table": "BuffDefinitions",
+        "entryId": "reliquary_items_rage",
+        "mode": "append"
+      },
+      {
+        "table": "BuffDefinitions",
+        "entryId": "reliquary_items_phantoms",
+        "mode": "append"
+      },
+      {
+        "table": "BuffDefinitions",
+        "entryId": "reliquary_items_talent",
+        "mode": "append"
+      },
+      {
+        "table": "BuffDefinitions",
+        "entryId": "reliquary_items_discipline",
+        "mode": "append"
+      },
+      {
+        "table": "BuffDefinitions",
+        "entryId": "reliquary_items_precision",
+        "mode": "append"
+      },
+      {
+        "table": "BuffDefinitions",
+        "entryId": "reliquary_items_balance",
+        "mode": "append"
+      },
+      {
+        "table": "BuffDefinitions",
+        "entryId": "reliquary_items_wellspring",
+        "mode": "append"
+      },
+      {
+        "table": "BuffDefinitions",
+        "entryId": "reliquary_items_abundance",
+        "mode": "append"
+      },
+      {
+        "table": "BuffDefinitions",
+        "entryId": "reliquary_items_bulwark",
+        "mode": "append"
+      },
+      {
+        "table": "BuffDefinitions",
+        "entryId": "reliquary_items_mindforce",
+        "mode": "append"
+      },
+      {
+        "table": "BuffDefinitions",
+        "entryId": "reliquary_items_rot",
+        "mode": "append"
+      },
+      {
+        "table": "BuffDefinitions",
+        "entryId": "reliquary_items_fever",
+        "mode": "append"
+      },
+      {
+        "table": "BuffDefinitions",
+        "entryId": "reliquary_items_plague",
+        "mode": "append"
+      },
+      {
+        "table": "BuffDefinitions",
+        "entryId": "reliquary_items_contagion",
+        "mode": "append"
+      },
+      {
+        "table": "BuffDefinitions",
+        "entryId": "reliquary_items_herd",
+        "mode": "append"
+      },
+      {
+        "table": "BuffDefinitions",
+        "entryId": "reliquary_items_frenzy",
+        "mode": "append"
+      },
+      {
+        "table": "BuffDefinitions",
+        "entryId": "reliquary_items_legion",
+        "mode": "append"
+      },
+      {
+        "table": "BuffDefinitions",
+        "entryId": "reliquary_items_kinship",
+        "mode": "append"
+      },
+      {
+        "table": "BuffDefinitions",
+        "entryId": "reliquary_items_tinker",
+        "mode": "append"
+      },
+      {
+        "table": "BuffDefinitions",
+        "entryId": "reliquary_items_blast",
+        "mode": "append"
+      },
+      {
+        "table": "BuffDefinitions",
+        "entryId": "reliquary_items_workshop",
+        "mode": "append"
+      },
+      {
+        "table": "BuffDefinitions",
+        "entryId": "reliquary_items_clockwork",
+        "mode": "append"
       }
     ],
     "serverHalf": {
       "id": "vaalforged-reliquary-items",
-      "minVersion": "0.3.2",
+      "minVersion": "0.4.2",
       "supportsGracefulFallback": true,
       "channelName": "vaalforged-reliquary-items"
     },

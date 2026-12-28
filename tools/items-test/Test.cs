@@ -18,7 +18,7 @@ public class FakeContext : DispatchProxy
 }
 
 /// <summary>The league items on LocalExile's own code, without the game: what each Face changes is read where the server uses it.</summary>
-public static class ItemsTest
+public static partial class ItemsTest
 {
     public const string Id = "vaalforged-reliquary-items";
     static int _failed;
@@ -31,7 +31,7 @@ public static class ItemsTest
         Environment.SetEnvironmentVariable("Game_START_ITEMS", "0");
         ClientTables.LoadAll();
         MergedContentLoader.Load(args[2], Path.Combine(args[1], "..", "data", "schema", "schema.min.json"))!.Apply(); // as LocalExile's own start does it
-        string folder = Path.Combine(Path.GetDirectoryName(args[0])!, "run"); if (Directory.Exists(folder)) Directory.Delete(folder, true); Directory.CreateDirectory(folder);
+        string folder = Path.Combine(Path.GetDirectoryName(args[0])!, "run-" + (args.Length > 3 ? args[3] : "run")); if (Directory.Exists(folder)) Directory.Delete(folder, true); Directory.CreateDirectory(folder);
         GameData.Open(Path.Combine(folder, "world.db"));
         WorldLoader.Load(); GameServer.Modules.Game.GameModule.LoadData();
         var lifetime = new ModuleLifetime("Game");
@@ -50,7 +50,7 @@ public static class ItemsTest
         global::Program.DriveByServer(player, "BeltTester");
         player.Connection.PlayerSent = true;
         var mod = new ReliquaryItemsMod(); mod.Load(DispatchProxy.Create<IModContext, FakeContext>());
-        try { await Run(player, mod); }
+        string part = args.Length > 3 ? args[3] : "run"; try { if (part == "run") await Run(player, mod); else OneThread.Run(() => Builds(player, mod, part)); }
         catch (Exception ex) { Check(false, ex.ToString()); }
         Console.WriteLine(_failed == 0 ? "ALL PASSED" : $"{_failed} FAILED");
         return _failed;
@@ -66,9 +66,9 @@ public static class ItemsTest
             if (f.Distinct().Count() != f.Length) wrong++; bool h = f.Any(x => ItemRows.Faces[x].Rarity == "Hollow"); if (h) hollow++; if (h && f.Length == 3) best++;
         }
         double Per(int n) => 100d * n / belts;
-        Console.WriteLine($"  belts: one Face {Per(many[1]):0.0}%, two {Per(many[2]):0.0}%, three {Per(many[3]):0.00}%; a Hollow {Per(hollow):0.00}%, three with a Hollow 1 in {belts / Math.Max(1, best)}; most common Face {Per(drawn.Max()):0.0}%, rarest {Per(drawn.Min()):0.00}%");
-        Check(wrong == 0 && many[0] == 0 && Math.Abs(Per(many[1]) - 85) < 0.5 && Math.Abs(Per(many[2]) - 13) < 0.5 && Math.Abs(Per(many[3]) - 2) < 0.2 && drawn.All(n => n > 0), "85% have one Face, 13% two, 2% three, never the same twice, and every Face can come");
-        Check(ItemRows.Faces.Length == 30 && ItemRows.Faces.GroupBy(f => f.Rarity).Select(g => $"{g.Key} {g.Count()}").SequenceEqual(["Faint 12", "Bright 9", "Radiant 6", "Hollow 3"]), "30 Faces");
+        Console.WriteLine($"  belts: one Face {Per(many[1]):0.0}%, two {Per(many[2]):0.0}%, three {Per(many[3]):0.00}%; a Hollow {Per(hollow):0.00}%, three with a Hollow 1 in {belts / Math.Max(1, best)}; most common Face {Per(drawn.Max()):0.0}%, rarest {Per(drawn.Skip(ItemRows.OldFaces).Min()):0.00}%");
+        Check(wrong == 0 && many[0] == 0 && Math.Abs(Per(many[1]) - 85) < 0.5 && Math.Abs(Per(many[2]) - 13) < 0.5 && Math.Abs(Per(many[3]) - 2) < 0.2 && Math.Abs(Per(hollow) - 1) < 0.35 && drawn.Take(ItemRows.OldFaces).All(n => n == 0) && drawn.Skip(ItemRows.OldFaces).All(n => n > 0), "85% have one Face, 13% two, 2% three, never the same twice, every Face of the builds can come and no older one, a Hollow on one of a hundred");
+        Check(ItemRows.Faces.Length == 66 && ItemRows.Faces.Skip(30).GroupBy(f => f.Rarity).All(g => g.Count() == 9) && ItemRows.Faces.Take(30).GroupBy(f => f.Rarity).Select(g => $"{g.Key} {g.Count()}").SequenceEqual(["Faint 12", "Bright 9", "Radiant 6", "Hollow 3"]), "the 30 Faces of older belts and 36 of the builds");
 
         // The item.
         var catalog = Game.ItemsFor(player); var mods = catalog.Mods; var items = Game.ItemsOf(player);
@@ -87,12 +87,12 @@ public static class ItemsTest
         Check(Enumerable.Range(0, 300).Select(n => string.Join(',', Girdle.FacesOf(Girdle.Make(player, new Random(n))!))).Distinct().Count() > 30, "belts have different Faces");
         // Identified as the server does it: the same modifiers, now shown. Then a Divine Orb.
         Item shown = belt with { Identified = true }; Check(shown.Mods.SequenceEqual(belt.Mods) && Girdle.FacesOf(shown).Distinct().Count() == 3, "identified, it has its Faces: " + string.Join(", ", Girdle.FacesOf(shown).Select(f => ItemRows.Faces[f].Name)));
-        Item other = shown with { Mods = [.. shown.Mods.Select((m, i) => i < 4 ? m : m with { Values = [m.Values[0] % 30 + 1] })] };
+        Item other = shown with { Mods = [.. shown.Mods.Select((m, i) => i < 4 ? m : m with { Values = [m.Values[0] % 60 + 1] })] };
         Check(!Girdle.FacesOf(other).SequenceEqual(Girdle.FacesOf(shown)) && Girdle.FacesOf(GameEvents.ResolveCurrencyCrafted(player, shown, other, ItemCatalog.ComputeHash32("Metadata/Items/Currency/CurrencyModValues"), new Random(1), null)).SequenceEqual(Girdle.FacesOf(shown)), "a Divine Orb leaves its Faces");
 
         // The rows of the client, as LECE merged them.
         var buffs = ClientTables.Table("BuffDefinitions"); var visuals = ClientTables.Table("BuffVisuals");
-        Check(ItemRows.Faces.All(f => buffs.First("Id", f.Buff) is { } b && b.Text("Name") == f.Name && visuals.Row((int)b.Long("BuffVisualsKey"))?.Text("BuffDDSFile")?.EndsWith($"/{f.Key}.dds") == true), "all 30 buffs are in the merged tables, each with its icon");
+        Check(ItemRows.Faces.All(f => buffs.First("Id", f.Buff) is { } b && b.Text("Name") == f.Name && visuals.Row((int)b.Long("BuffVisualsKey"))?.Text("BuffDDSFile")?.EndsWith($"/{f.Key}.dds") == true), "all 66 buffs are in the merged tables, each with its icon");
         Check(ItemRows.Lines.All(l => ClientTables.Table("Mods").First("Id", l.Id)?.Int("HASH16") == mods.ById(l.Id)?.Hash) && ItemRows.Lines.Select(l => mods.ById(l.Id)!.Hash).Distinct().Count() == ItemRows.Lines.Length, "and the modifiers, with the server's hashes; moved by another mod: " + string.Join(", ", ItemRows.Lines.Where(l => mods.ById(l.Id)?.Hash != l.Hash).Select(l => l.Id)));
 
         ushort quote = (ushort)typeof(Item).GetMethod("LookupUniqueFlavourTextHash", BindingFlags.NonPublic | BindingFlags.Static)!.Invoke(null, [belt.VisualIdentity])!;
@@ -110,8 +110,8 @@ public static class ItemsTest
         int life = (int)player.Pools.Life, fire = S(Stat.BaseFireDamageResistancePct) + S(Stat.BaseResistAllElementsPct);
         Saves.Atomically(() => id = items.Put(PlayerInventories.Belt, new InventoryItem(0, 0, 0, belt)).Id); Refresh();
         Check(EightFaces.Worn(player), "worn, the server knows it by its line"); 
-        Check(S(Stat.BaseFireDamageResistancePct) + S(Stat.BaseResistAllElementsPct) - fire == 30, "30% to all Elemental Resistances"); Console.WriteLine($"  life {life} -> {(int)player.Pools.Life} (80 and the Strength of the implicit)");
-        Check((int)player.Pools.Life - life >= 80 + 25 / 2, "80 to maximum Life and the implicit's Strength");
+        int rolledLife = belt.Mods.First(m => mods.ByHash(m.Hash)!.Id == ItemRows.Lines[0].Id).Values[0], rolledResist = belt.Mods.First(m => mods.ByHash(m.Hash)!.Id == ItemRows.Lines[1].Id).Values[0]; Check(S(Stat.BaseFireDamageResistancePct) + S(Stat.BaseResistAllElementsPct) - fire == rolledResist, $"{rolledResist}% to all Elemental Resistances"); Console.WriteLine($"  life {life} -> {(int)player.Pools.Life} ({rolledLife} and the Strength of the implicit)");
+        Check((int)player.Pools.Life - life >= rolledLife + 25 / 2, "its maximum Life and the implicit's Strength");
 
         // Every Face, measured with the functions the server's combat uses.
         Func<uint, int> get = k => Game.CharacterPlayerStats(player).GetValueOrDefault(k);
@@ -186,7 +186,7 @@ public static class ItemsTest
         uint lifeNow = player.PlayerLife = player.PlayerUnreservedLife; await Turn(FaceId.Debt); Check(In(700) == 0 && In(300) == 0, "the Debt: hits of 700 and 300 take nothing"); await Turn(FaceId.Malice); Check(In(300) == 300 && Near(rules.Owed, 500, 60), $"it turns away: {rules.Owed + (lifeNow - player.PlayerLife):0} is owed");
         double owed = rules.Owed; await Kill(); Check(Near(rules.Owed, owed * 0.9, 1), "a kill forgives a tenth"); for (int i = 0; i < 60; i++) await Look(0.1); Check(rules.Owed == 0 && player.PlayerLife is var paid && Near(lifeNow - paid, 453, 25), $"after 6 seconds all is paid, {lifeNow - player.PlayerLife} Life of {lifeNow}");
         player.PlayerLife = 200; await Turn(FaceId.Debt); In(100_000); await Turn(FaceId.Malice); for (int i = 0; i < 60; i++) await Look(0.1); Check(player.PlayerLife == 1, "a debt larger than Life leaves 1"); player.PlayerLife = lifeNow;
-        await Turn(FaceId.Debt); In(1000); await Turn(FaceId.Malice); Saves.Atomically(() => items.Remove(PlayerInventories.Belt, (uint)id)); Refresh(); for (int i = 0; i < 60; i++) await Look(0.1); Check(mod.Faces.Looking(player) is null && player.PlayerLife < lifeNow - 400, "taking the belt off does not save from paying"); player.PlayerLife = lifeNow; Saves.Atomically(() => id = items.Put(PlayerInventories.Belt, new InventoryItem(0, 0, 0, belt)).Id); Refresh();
+        await Turn(FaceId.Debt); In(1000); await Turn(FaceId.Malice); Saves.Atomically(() => items.Remove(PlayerInventories.Belt, (uint)id)); Refresh(); for (int i = 0; i < 90; i++) await Look(0.1); Check(mod.Faces.Looking(player) is null && player.PlayerLife < lifeNow - 400, "taking the belt off does not save from paying"); player.PlayerLife = lifeNow; Saves.Atomically(() => id = items.Put(PlayerInventories.Belt, new InventoryItem(0, 0, 0, belt)).Id); Refresh();
         await Turn(FaceId.Twin); string pairs = ""; for (int i = 0; i < 6; i++) { double first = Out(); pairs += $" x{first:0.0}".Replace(',', '.'); if (Out(bear) != first) pairs += "!"; System.Threading.Thread.Sleep(130); } Check(pairs == " x1.0 x2.5 x1.0 x2.5 x1.0 x2.5", "the Twin, hit by hit, the same for all that one swing hits:" + pairs);
         await Turn(FaceId.Echo); Dealt(3000); Dealt(2000); Check(Out() == 1, "the Echo listens"); await Turn(FaceId.Malice); double loud = Out(); Check(Near(loud, 2.5) && Out() == 1, $"it heard 5000: the next hit of 1000 is x{loud:0.0}, the one after it x1"); await Turn(FaceId.Echo); Dealt(1_000_000); await Turn(FaceId.Malice); Check(Near(Out(), 11), "never more than ten times the hit besides itself");
         player.EnergyShield.SetMaximum(0); player.PlayerLife = 300; await Turn(FaceId.Breath); Check(In(299) == 299 && player.PlayerLife == 300, "the Last Breath: a hit that does not kill is a hit"); int spared = In(5000); Check(spared == 0 && player.PlayerLife == player.PlayerUnreservedLife, "one that would kill takes nothing, Life is full"); await Turn(FaceId.Breath); Check(In(5_000_000) == 5_000_000, "but not twice in a minute");
@@ -197,27 +197,27 @@ public static class ItemsTest
         int[] own = Girdle.FacesOf(belt); await Turn(); Check(mod.Faces.Looking(player)!.SequenceEqual(own) && Active().Split('+').Length == 3, "the belt's own, all together: " + Active());
         for (int i = 0; i < 76; i++) await Look(0.1); Check(Active().Split('+').Length == 3, "they look for 8 seconds"); for (int i = 0; i < 6; i++) await Look(0.1); Check(Active() == "" && mod.Faces.Looking(player) is null, "then they go, icons and all");
         for (int i = 0; i < 74; i++) await Look(0.1); Check(Active() == "", "and rest for 8"); for (int i = 0; i < 8; i++) await Look(0.1); Check(mod.Faces.Looking(player)!.SequenceEqual(own) && Active().Split('+').Length == 3, "16 seconds after the first time they are back, the same ones");
-        Item before031 = shown with { Mods = [.. shown.Mods.Select(m => m.Hash == mods.ById(ItemRows.Lines[2].Id)!.Hash ? m with { Values = [16000, 8000, 1] } : m)] };
-        Check(Text(CharacterSaves.FromSaved(System.Text.Json.JsonSerializer.Deserialize<CharacterSaves.SavedItem>(Text(before031))!, catalog)!) == Text(shown), "a belt of 0.3.1 loads as one of now, with its Faces");
+        Item before031 = shown with { Mods = [.. shown.Mods.Select(m => m.Hash == mods.ById(ItemRows.Lines[2].Id)!.Hash ? m with { Values = [16000, 8000, 1] } : m)] }; Item after031 = shown with { Mods = [.. shown.Mods.Select(m => m.Hash == mods.ById(ItemRows.Lines[2].Id)!.Hash ? m with { Values = [16000, 8000] } : m)] };
+        Check(Text(CharacterSaves.FromSaved(System.Text.Json.JsonSerializer.Deserialize<CharacterSaves.SavedItem>(Text(before031))!, catalog)!) == Text(after031), "a belt of 0.3.1 loads as one of now, with its Faces");
         Check(Enumerable.Range(0, 3000).Select(n => Girdle.Draw(new Random(n), 3).Select(f => ItemRows.Faces[f].Weight).ToArray()).All(w => w.SequenceEqual(w.OrderDescending())), "the rarest Face is the last line");
         // Another belt, and one of version 0.2.0.
         void Wear(Item what) { Saves.Atomically(() => { items.Remove(PlayerInventories.Belt, (uint)id); id = items.Put(PlayerInventories.Belt, new InventoryItem(0, 0, 0, what)).Id; }); Refresh(); }
-        Wear(one); await Look(0.2); Check(Active() == "", "changing belts wakes nothing before the rest is over"); for (int i = 0; i < 82; i++) await Look(0.1); Check(mod.Faces.Looking(player)!.SequenceEqual(Girdle.FacesOf(one)) && Active().Split('+').Length == 1, "a belt with one Face: " + Active());
+        string looked = Active(); Wear(one); await Look(0.2); Check(looked != "" && Active() == looked, "changing belts cuts nothing"); for (int i = 0; i < 162; i++) await Look(0.1); Check(mod.Faces.Looking(player)!.SequenceEqual(Girdle.FacesOf(one)) && Active().Split('+').Length == 1, "a belt with one Face: " + Active());
         var full = mods.ById(ItemRows.Lines[2].Id)!; Item old = shown with { Mods = [.. shown.Mods.Select(m => m.Hash == full.Hash ? m with { Values = [8000, 1, 1] } : m), .. ItemRows.Lines.Skip(6).Select((l, i) => shown.Mods[^1] with { Hash = mods.ById(l.Id)!.Hash, Values = [i + 20] })] };
         string saved = Text(old); Check(CharacterSaves.FromSaved(System.Text.Json.JsonSerializer.Deserialize<CharacterSaves.SavedItem>(saved)!, catalog) is { } back && back.Mods.Count == old.Mods.Count && back.Mods.First(x => x.Hash == full.Hash).Values.SequenceEqual([8000, 1]) && Girdle.FacesOf(back).SequenceEqual(Girdle.FacesOf(old)), "a belt of 0.2.0 with its six lines still loads, its third number cut off"); Wear(old); for (int i = 0; i < 90; i++) await Look(0.1); Check(Active() == "" && !EightFaces.Worn(player), "and does nothing");
         Wear(belt); await Look(0.2);
 
         // Ends: town, death, taken off, new area, unloaded.
-        await Turn(FaceId.Stone); var hideoutLayout = player.Layout; player.Use(hideoutLayout with { Hash = (ushort)Enumerable.Range(0, 65536).First(h => WaypointCatalog.Areas.IsTown((ushort)h)) }); await Look(0.2);
+        await Turn(FaceId.Stone); var hideoutLayout = player.Layout; player.Use(hideoutLayout with { Hash = (ushort)Enumerable.Range(0, 65536).First(h => WaypointCatalog.Areas.IsTown((ushort)h)) }); foreach (var f in ItemRows.Faces) Game.RemoveTimedBuffLocked(player, f.Buff); mod.Faces.Enter(player); Refresh(); await Look(0.2);
         Check(mod.Faces.Looking(player) is null && Taken() == 1 && Active() == "", "in a town the Reliquary rests"); player.Use(hideoutLayout); await Turn(FaceId.Stone); Check(Taken() < 1, "and wakes outside it");
         uint alive = player.PlayerLife; player.PlayerLife = 0; await Look(0.2); Check(mod.Faces.Looking(player) is null && Active() == "", "death ends it"); player.PlayerLife = alive; await Look(0.2); Check(mod.Faces.Looking(player) is not null, "alive again, it turns at once");
-        await Turn(FaceId.Stone); Saves.Atomically(() => items.Remove(PlayerInventories.Belt, (uint)id)); Refresh(); await Look(0.2); Check(mod.Faces.Looking(player) is null && Taken() == 1 && Active() == "" && !EightFaces.Worn(player), "taken off, nothing stays");
+        await Turn(FaceId.Stone); Saves.Atomically(() => items.Remove(PlayerInventories.Belt, (uint)id)); Refresh(); for (int i = 0; i < 82; i++) await Look(0.1); Check(mod.Faces.Looking(player) is null && Taken() == 1 && Active() == "" && !EightFaces.Worn(player), "taken off, nothing stays after its time");
         Saves.Atomically(() => id = items.Put(PlayerInventories.Belt, new InventoryItem(0, 0, 0, belt)).Id); Refresh(); await Look(0.2); Check(mod.Faces.Looking(player) is null, "put on again, it rests first"); for (int i = 0; i < 82; i++) await Look(0.1); Check(mod.Faces.Looking(player) is not null, "and wakes");
         // The command.
         string said = ""; player.Commands = GameEvents.RunCommandsBuilding(player, new ChatCommands { Send = (_, _) => Task.CompletedTask, Reply = t => { said = t; return Task.CompletedTask; } });
         await player.Commands.RunAsync("/girdle turn stone"); await Look(0.2); Check(said.Contains("Face of Stone") && Taken() < 1, "/girdle turn stone: " + said);
         await player.Commands.RunAsync("/girdle nonsense"); Check(said.StartsWith("Usage"), "/girdle nonsense: " + said);
-        await player.Commands.RunAsync("/girdle"); Check(said.Contains("feet"), "/girdle: " + said); await player.Commands.RunAsync("/girdle echo die"); Check(said.Contains("feet"), "/girdle echo die: " + said); await player.Commands.RunAsync("/girdle 3"); Check(said.Contains("feet"), "/girdle 3: " + said); await player.Commands.RunAsync("/girdle 4"); Check(said.StartsWith("Usage"), "/girdle 4 is refused"); await player.Commands.RunAsync("/girdle turn"); Check(said.Contains("wake"), "/girdle turn: " + said); await player.Commands.RunAsync("/girdle faces"); Check(said.StartsWith("Hollow: "), "/girdle faces: " + said);
+        await player.Commands.RunAsync("/girdle"); Check(said.Contains("feet"), "/girdle: " + said); await player.Commands.RunAsync("/girdle echo die"); Check(said.Contains("feet"), "/girdle echo die: " + said); await player.Commands.RunAsync("/girdle 3"); Check(said.Contains("feet"), "/girdle 3: " + said); await player.Commands.RunAsync("/girdle 4"); Check(said.StartsWith("Usage"), "/girdle 4 is refused"); await player.Commands.RunAsync("/girdle turn"); Check(said.Contains("wake"), "/girdle turn: " + said); await player.Commands.RunAsync("/girdle faces"); Check(said.StartsWith("Devices: tinker, blast, workshop, clockwork"), "/girdle faces: " + said);
         Check(Girdle.FacesOf(Girdle.Make(player, new Random(2), 0, FaceId.Echo, FaceId.Die)!) is var asked && asked.Contains(FaceId.Echo) && asked.Contains(FaceId.Die) && asked.Length == 2, "with the Faces asked for");
         // What other content can hand out.
         var random = new Random(3); var drops = 0; foreach (var u in Game.UniquesFor(player).All) if (u.Name == ItemRows.Name) { drops++; Check(u.EncounterOnly, "it is only for its own encounter"); } Check(drops == 1, "it is in the catalog once");

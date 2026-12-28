@@ -8,7 +8,7 @@ public sealed class ReliquaryItemsMod : IMod, IDisposable
 {
     internal sealed record Choices(bool TestCommand);
 
-    const string Usage = "/girdle drops one, /girdle 3 with three Faces, /girdle echo die with these; /girdle turn [faces] wakes them while you wear it; /girdle faces lists them";
+    const string Usage = "/girdle drops one, /girdle 3 with three Faces, /girdle bow [3] of that build, /girdle lance volley with these; /girdle turn [faces] wakes them while you wear it; /girdle awaken raises the weakest; /girdle faces lists them";
 
     readonly List<IDisposable> _handles = [];
     internal EightFaces Faces { get; private set; } = null!;
@@ -26,6 +26,9 @@ public sealed class ReliquaryItemsMod : IMod, IDisposable
         _handles.Add(GameEvents.MonsterHitDealt.Add(owner, Faces.Dealt));
         _handles.Add(GameEvents.MonsterHitPlayer.Add(owner, Faces.HitBy));
         _handles.Add(GameEvents.MonsterKilled.Add(owner, Faces.Killed));
+        _handles.Add(GameEvents.Kill.Add(owner, Faces.Slain));
+        _handles.Add(GameEvents.SkillCast.Add(owner, Faces.Cast));
+        _handles.Add(GameHooks.SkillStats.Add(owner, Faces.SkillStats));
         _handles.Add(GameEvents.CurrencyCrafted.Add(owner, Girdle.Keep));
         if (mod.Settings<Choices>().TestCommand) _handles.Add(GameEvents.Command(owner, "girdle", Usage, CommandAsync));
         Log("loaded: Girdle of the Eight Faces.");
@@ -44,7 +47,12 @@ public sealed class ReliquaryItemsMod : IMod, IDisposable
         static int Find(string key) => Array.FindIndex(ItemRows.Faces, f => f.Key.Equals(key, StringComparison.OrdinalIgnoreCase));
         if (args is ["faces"])
         {
-            foreach (var rarity in ItemRows.Faces.Take(ItemRows.FaceCount).GroupBy(f => f.Rarity)) await Say($"{rarity.Key}: {string.Join(", ", rarity.Select(f => f.Key.ToLowerInvariant()))}");
+            foreach (string name in Girdle.Builds) await Say($"{name}: {string.Join(", ", Girdle.OfBuild(name).Select(f => ItemRows.Faces[f].Key.ToLowerInvariant()))}");
+            return;
+        }
+        if (args is ["awaken"])
+        {
+            if (!await Girdle.Awaken(player)) await Say("There is nothing to awaken: wear an identified Girdle of the Eight Faces of a build, whose Faces are not at their highest.");
             return;
         }
         if (args is ["turn", ..])
@@ -52,13 +60,22 @@ public sealed class ReliquaryItemsMod : IMod, IDisposable
             int[] faces = [.. args.Skip(1).Select(Find).Distinct()];
             if (faces.Length > ItemRows.MostFaces || faces.Contains(-1)) { await Say($"Usage: {Usage}"); return; }
             if (!EightFaces.Worn(player)) { await Say("Wear the Girdle of the Eight Faces first."); return; }
-            if (Game.InTown(player)) { await Say("The Reliquary rests in towns."); return; }
+            if (Game.InTown(player)) { await Say("In towns only the belt's own Hollow Face looks."); return; }
             Faces.Want(player, faces);
             await Say(faces.Length == 0 ? "The belt's Faces wake." : $"{string.Join(", ", faces.Select(f => ItemRows.Faces[f].Name))}: now.");
             return;
         }
-        int count = args is [var one] && int.TryParse(one, out int asked) && asked is >= 1 and <= ItemRows.MostFaces ? asked : 0;
-        int[] wanted = count > 0 ? [] : [.. args.Select(Find)];
+        int count = 0; int[] wanted;
+        if (args is [var named, ..] && args.Length <= 2 && Girdle.Builds.FirstOrDefault(b => b.Equals(named, StringComparison.OrdinalIgnoreCase)) is { } build)
+        {
+            if (args.Length == 2 && (!int.TryParse(args[1], out count) || count is < 1 or > ItemRows.MostFaces)) { await Say($"Usage: {Usage}"); return; }
+            wanted = Girdle.Draw(Random.Shared, count, build);
+        }
+        else
+        {
+            count = args is [var one] && int.TryParse(one, out int asked) && asked is >= 1 and <= ItemRows.MostFaces ? asked : 0;
+            wanted = count > 0 ? [] : [.. args.Select(Find)];
+        }
         if (wanted.Length > ItemRows.MostFaces || wanted.Contains(-1)) { await Say($"Usage: {Usage}"); return; }
         if (Girdle.Make(player, Random.Shared, count, wanted) is not { } girdle) { await Say("The Girdle of the Eight Faces cannot be made on this server."); return; }
         var at = player.Walk.Position(player.Clock.Elapsed.TotalSeconds);

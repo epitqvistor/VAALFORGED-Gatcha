@@ -17,7 +17,9 @@ DEAD = [("eight_faces_every_ms", 2139), ("eight_faces_length_ms", 2174)]
 # One line per Face of a belt: the value is the Face's number, from 1. Only the first MOST are used. The others, are on
 # belts of version 0.2.0, and a character with an item whose modifier is gone does not load: they must stay.
 SLOTS = [("eight_faces_slot_1", 2176), ("eight_faces_slot_2", 2177), ("eight_faces_slot_3", 2182), ("eight_faces_slot_4", 2193), ("eight_faces_slot_5", 2254), ("eight_faces_slot_6", 2427)]
-WEIGHTS = {"Faint": 100, "Bright": 45, "Radiant": 16, "Hollow": 5}  # of each single Face
+WEIGHTS = {"Faint": 700, "Bright": 235, "Radiant": 56, "Hollow": 9}  # of each Face among all of the builds
+LIFE, RESISTANCES = (40, 120), (1, 30)  # the two lines a Divine Orb rolls anew
+KEEPER = "Metadata/Monsters/Mods/vaalforged-reliquary-boss/HollowBearer"  # who awakens a Face by dying
 
 PEN = [f"base_reduce_enemy_{e}_resistance_%" for e in ("fire", "cold", "lightning")]
 # key, name, rarity, what it does (on the belt and in its icon's text), stats. Those without stats have a rule of their own in Server/OwnFaces.cs.
@@ -54,6 +56,67 @@ FACES = [
     ("Breath", "The Last Breath", "Hollow", "A Monster's Hit that would Kill you restores all your Life instead. Once each minute", []),
     ("Annihilation", "Face of Annihilation", "Hollow", "Your Hits are always Critical Strikes and deal Double Damage", [("always_crit", 1), ("chance_to_deal_double_damage_%", 100)]),
 ]
+
+OLD = len(FACES)  # The Faces of belts made before 0.4.0. They stay for those belts and are drawn no more.
+# Each build's four Faces, one of each rarity: name of the build, then key, name, what it does, stats. A belt has Faces of any builds. Those
+# without stats, or with more than their stats, have their rule in Server/BuildFaces.cs. The Hollow ones are always active.
+BUILDS = {
+    "Caster": [
+        ("Incantation", "Face of Incantation", "25% increased Cast Speed", [("base_cast_speed_+%", 25)]),
+        ("Current", "Face of the Current", "Increases to Cast Speed also apply to Projectile Speed at 50% of their value", []),
+        ("Omens", "Face of Omens", "Damage with your Spells is Lucky", []),
+        ("Quiver", "Face of the Empty Quiver", "Additional Arrows also apply as additional Projectiles to your Spells", [])],
+    "Bow": [
+        ("Lance", "Face of the Lance", "Arrows Pierce all Targets", [("base_arrows_always_pierce", 1)]),
+        ("Volley", "Face of the Volley", "Bow Attacks fire an additional Arrow", [("number_of_additional_arrows", 1)]),
+        ("Return", "Face of the Return", "Projectiles Return to you", [("projectiles_return", 1)]),
+        ("Spellbow", "Face of the Spellbow", "Increases to Spell Damage also apply to your Bow Attacks", [])],
+    "Slam": [
+        ("Warhorn", "Face of the Warhorn", "40% increased Warcry Speed", [("warcry_speed_+%", 40)]),
+        ("Exertion", "Face of Exertion", "Exerted Attacks deal 60% increased Damage", [("empowered_attack_damage_+%", 60)]),
+        ("Quake", "Face of the Quake", "Slam Skills have 50% increased Area of Effect", []),
+        ("Meteor", "Face of the Meteor", "Leap Slam Triggers your Main Hand Slam Skill on landing, with a 0.2 second Cooldown", [])],
+    "Strike": [
+        ("Longarm", "Face of the Long Arm", "+1 metre to Melee Strike Range", [("melee_range_+", 10)]),
+        ("Ripple", "Face of the Ripple", "Strike Skills deal Splash Damage to surrounding Targets", [("melee_splash", 1)]),
+        ("Rage", "Face of Rage", "Gain 3 Rage on Melee Hit", [("gain_x_rage_on_melee_hit", 3)]),
+        ("Phantoms", "Face of Phantoms", "Additional Arrows also count as additional Strike Targets. Increases to Projectile Speed also apply to Strike targeting range", [])],
+    "Attributes": [
+        ("Talent", "Face of Talent", "1% increased Damage per 20 of your highest Attribute", []),
+        ("Discipline", "Face of Discipline", "1% increased Attack and Cast Speed per 100 of your highest Attribute", []),
+        ("Precision", "Face of Precision", "1% increased Critical Strike Chance per 10 of your highest Attribute", []),
+        ("Balance", "Face of Balance", "Your two lower Attributes are at least half of your highest Attribute", [])],
+    "Pools": [
+        ("Wellspring", "Face of the Wellspring", "Regenerate 3% of Life, Mana and Energy Shield per second",
+         [("life_regeneration_rate_per_minute_%", 180), ("mana_regeneration_rate_per_minute_%", 180), ("base_energy_shield_regeneration_rate_per_minute_%", 180)]),
+        ("Abundance", "Face of Abundance", "1% increased Damage per 100 of the highest of your maximum Life, Mana and Energy Shield", []),
+        ("Bulwark", "Face of the Bulwark", "Damage taken from Hits is reduced by 2% of the highest of your maximum Life, Mana and Energy Shield", []),
+        ("Mindforce", "Face of Mindforce", "Increases to maximum Mana also apply to Damage at 30% of their value", [("additive_mana_modifiers_apply_to_damage_at_30%_value", 1)])],
+    "Ailments": [
+        ("Rot", "Face of Rot", "+20% to Damage over Time Multiplier", [("dot_multiplier_+", 20)]),
+        ("Fever", "Face of Fever", "Damaging Ailments you inflict deal Damage 30% faster", [("damaging_ailments_deal_damage_+%_faster", 30)]),
+        ("Plague", "Face of the Plague", "+60% to Damage over Time Multiplier", [("dot_multiplier_+", 60)]),
+        ("Contagion", "Face of Contagion", "Enemies you Kill spread their Damaging Ailments to nearby Enemies",
+         [("unique_spread_poison_to_nearby_enemies_on_kill", 1), ("ignite_X_nearby_enemies_for_4_s_on_killing_ignited_enemy", 1)])],
+    "Minions": [
+        ("Herd", "Face of the Herd", "Minions have 40% increased maximum Life", [("minion_maximum_life_+%", 40)]),
+        ("Frenzy", "Face of Frenzy", "Minions have 25% increased Attack and Cast Speed", [("minion_attack_and_cast_speed_+%", 25)]),
+        ("Legion", "Face of the Legion", "Minions deal 80% increased Damage", [("minion_damage_+%", 80)]),
+        ("Kinship", "Face of Kinship", "Increases to Minion Damage, Attack Speed and Cast Speed also affect you",
+         [("minion_damage_increases_and_reductions_also_affects_you", 1), ("additive_modifiers_to_minion_attack_speed_also_affect_you", 1), ("additive_modifiers_to_minion_cast_speed_also_affect_you", 1)])],
+    "Devices": [
+        ("Tinker", "Face of the Tinker", "30% increased Totem Placement, Trap and Mine Throwing Speed", [("summon_totem_cast_speed_+%", 30), ("trap_and_mine_throwing_speed_+%", 30)]),
+        ("Blast", "Face of the Blast", "60% increased Totem, Trap and Mine Damage", [("totem_damage_+%", 60), ("trap_or_mine_damage_+%", 60)]),
+        ("Workshop", "Face of the Workshop", "+1 to maximum number of Summoned Totems. Throw an additional Trap or Mine",
+         [("number_of_additional_totems_allowed", 1), ("number_of_additional_traps_to_throw", 1), ("number_of_additional_mines_to_place", 1)]),
+        ("Clockwork", "Face of Clockwork", "Increases to Cast Speed also apply to Trap and Mine Throwing Speed", [])],
+}
+BUILD_OF = {}
+for build, four in BUILDS.items():
+    for tier, (key, name, text, stats) in zip(WEIGHTS, four, strict=True):
+        FACES.append((key, name, tier, text, stats))
+        BUILD_OF[key] = build
+if len({k for k, *_ in FACES}) != len(FACES): sys.exit("two Faces with one key")
 
 
 def murmur(data, seed):
@@ -124,10 +187,10 @@ def add_mod(key, like, level, stats):
 
 
 dead = {k: one("select Id from Stats where _row=?", r)[0] for k, r in DEAD + SLOTS}
-add_mod("ReliquaryItemsEightFacesLife", "IncreasedLifeUnique__34", 1, [(stat_row("base_maximum_life"), "base_maximum_life", 80, 80)])
-add_mod("ReliquaryItemsEightFacesResistances", "AllResistancesUnique__1", 1, [(stat_row("base_resist_all_elements_%"), "base_resist_all_elements_%", 30, 30)])
+add_mod("ReliquaryItemsEightFacesLife", "IncreasedLifeUnique__34", 1, [(stat_row("base_maximum_life"), "base_maximum_life", *LIFE)])
+add_mod("ReliquaryItemsEightFacesResistances", "AllResistancesUnique__1", 1, [(stat_row("base_resist_all_elements_%"), "base_resist_all_elements_%", *RESISTANCES)])
 add_mod("ReliquaryItemsEightFacesTurning", "IncreasedLifeUnique__34", LEVEL,
-        [(f"$ref:Stats:{k}", dead[k], v, v) for (k, _), v in zip(DEAD, (EVERY * 1000, LENGTH * 1000))])
+        [(f"$ref:Stats:{k}", dead[k], v, v) for (k, _), v in zip(DEAD, (EVERY * 1000, LENGTH * 1000 + 1))])  # the one millisecond tells its line from that of older belts
 mods[-1]["fields"]["ImplicitTagsKeys"] = []  # not a life modifier
 for n, (k, _) in enumerate(SLOTS, 1):
     add_mod(f"ReliquaryItemsEightFacesSlot{n}", "IncreasedLifeUnique__34", 1, [(f"$ref:Stats:{k}", dead[k], 1, len(FACES))])
@@ -172,8 +235,9 @@ description
 
 description
 	1 {dead["eight_faces_length_ms"]}
-	2
+	3
 		1 "Its Faces sleep"
+		{LENGTH * 1000 + 1} "They look for {LENGTH} seconds, then they rest. Hollow Faces never rest\\nSlaying The Hollow Bearer awakens its weakest Face"
 		# "They look for {{0}} seconds, then they rest" milliseconds_to_seconds 1
 '''
 def wrap(line):
@@ -184,7 +248,7 @@ for slot, _ in SLOTS:
 for file, base in (("items", "stat_descriptions"), ("items_advanced", "advanced_mod_stat_descriptions")):
     write(f"{ASSETS}/{STATS}/{file}.txt", f'include "Metadata/StatDescriptions/{base}.txt"\n' + lines, "utf-16")
 
-faces = "\n".join(f'        new("{k}", "{name}", "reliquary_items_{k.lower()}", "{tier}", {WEIGHTS.get(tier, 0)}, "{text}", [{", ".join(f"""("{s}", {v})""" for s, v in stats)}]),' for k, name, tier, text, stats in FACES)
+faces = "\n".join(f'        new("{k}", "{name}", "reliquary_items_{k.lower()}", "{tier}", {WEIGHTS[tier]}, "{BUILD_OF.get(k, "")}", "{text}", [{", ".join(f"""("{s}", {v})""" for s, v in stats)}]),' for k, name, tier, text, stats in FACES)
 keys = "\n".join(f"    internal const int {k} = {i};" for i, (k, *_) in enumerate(FACES))
 write(f"{ROOT}/Server/ItemRows.cs", f'''// Made by tools/reliquary-items/make_items.py: do not edit. The client's rows are made from the same list.
 namespace Vaalytics.Mods.ReliquaryItems;
@@ -192,14 +256,16 @@ namespace Vaalytics.Mods.ReliquaryItems;
 internal static class ItemRows
 {{
     internal sealed record Line(string Id, ushort Hash, int Level, int Family, (string Stat, int Min, int Max)[] Stats);
-    /// <summary>A Face as a buff: its row's Id in BuffDefinitions and the stats it gives.</summary>
-    internal sealed record Face(string Key, string Name, string Buff, string Rarity, int Weight, string Text, (string Stat, int Value)[] Stats);
+    /// <summary>A Face as a buff: its row's Id in BuffDefinitions and the stats it gives. Those of belts made before 0.4.0 have no build.</summary>
+    internal sealed record Face(string Key, string Name, string Buff, string Rarity, int Weight, string Build, string Text, (string Stat, int Value)[] Stats);
 
     internal const string Name = "{NAME}", Base = "{ITEM}", BaseName = "{heavy["Name"]}", Class = "Belt", Visual = "{visual}";
     internal const string Implicit = "{implicit["Id"]}", Every = "{dead["eight_faces_every_ms"]}", Length = "{dead["eight_faces_length_ms"]}";
     /// <summary>The stats that say which Faces a belt has, counted from 1, and their modifiers.</summary>
     internal static readonly string[] Slots = [{", ".join(f'"{dead[k]}"' for k, _ in SLOTS)}];
-    internal const int FaceCount = {len(FACES)}, MostFaces = {MOST};
+    internal const int FaceCount = {len(FACES)}, MostFaces = {MOST}, OldFaces = {OLD};
+    /// <summary>The monster whose death awakens a Face.</summary>
+    internal const string Keeper = "{KEEPER}";
     internal const int ClassRow = {heavy["ItemClassesKey"]};
     internal const ushort VisualHash = {visual_hash};
 

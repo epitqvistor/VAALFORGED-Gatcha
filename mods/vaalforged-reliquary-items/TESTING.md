@@ -1,5 +1,29 @@
 # Testing
 
+## 0.4.1, 2026-12-27
+
+**Installed 2026-12-27 in the local LocalExile, not tested in game yet.** All checks passed on the live merged tables too. `servertest`: 225 checks, all passed on LocalExile 0.9.1-beta and 0.10.0-beta. New: every build is drawn with every other; eight mixes of Faces measured together; two and three Hollow Faces at once, begun, awakened and changed for another belt; mixed belts raised boss by boss.
+
+To check in game, besides the list of 0.4.0: `/girdle volley quiver` with a projectile spell, `/girdle balance kinship quake` for several icons that stay.
+
+## 0.4.0, 2026-12-27
+
+**Installed 2026-12-27 in the local LocalExile, not tested in game yet.** The same 206 checks passed on the live merged tables too. Without the game, on the code of LocalExile 0.9.1-beta and of 0.10.0-beta (`servertest`, five parts that run side by side, 206 checks, all passed on both; LECE 1.8.1 and 1.9.0 `nativemods validate` valid, also against the Pet Shop, the Reliquary hall and the boss; `tools/check_descriptions.py` passed):
+
+- Each of the 36 new Faces is measured on a character with real weapons and gems, with it, without it and after it, by the server's own functions: cast time, projectiles, radius, reach, warcry and attack time, a skill's Hit, attributes, pools, a Stone Golem's Life, speed and Damage, totem and trap counts and times. The Damage over Time Multiplier, Rage on Hit and Totem Damage are read as the stats that the server's combat reads.
+- Meteor: a real Leap Slam through the server's cast, on landing the Ground Slam from the main hand hits too, never twice within 0.2 seconds. Contagion: a monster with all three Ailments killed by a real Leap Slam, the neighbour gets all three, one far away none.
+- Awakening: a monster with The Hollow Bearer's id killed the same way raises the belt, a zombie does not; every belt of every build rises to the right Faces.
+- Time: the boss killed after 3 seconds, another belt and the belt taken off cut nothing; towns, death, new area, unloading.
+- 2,000 Divine Orbs of the server change the Life and the Resistances only. 400,000 belts drawn: 85.1%, 13.0%, 1.96%, a Hollow Face on 1.00%.
+- Belts of 0.2.0 and 0.3.1 load; the old Faces are measured again.
+
+To check in game:
+
+1. `/girdle slam 3`, identify, wear it with a Slam and Leap Slam in the main hand: the Slam comes down on landing. Does it look right?
+2. `/girdle turn phantoms`, `return`, `contagion`: what is seen of it.
+3. `/bearer` and kill it with a Faint belt on: the line in the chat, the belt's text, and the icons stay for their time.
+4. A Divine Orb. Then an old belt: its window opens without a crash.
+
 ## 0.3.2, 2026-12-26
 
 The user has seen the window of 0.3.1 in game, without a crash. 0.3.2: `servertest`, `tools/check_descriptions.py` and `nativemods validate` passed. **Installed 2026-12-26, the new lines not seen in game yet.**

@@ -38,11 +38,11 @@ A place of its own for The Hollow Reliquary: a ruined round hall with the living
 button beside the World map. The Reliquary opens and tears a gate into the ring behind it, with its own sounds and a voice, for six entries
 into an arena. A proof so far: the arena is empty and a command opens the gate. All changes: [CHANGELOG](mods/vaalforged-reliquary-hall/CHANGELOG.md).
 
-### [Reliquary Items](mods/vaalforged-reliquary-items) (`vaalforged-reliquary-items`, 0.3.2)
+### [Reliquary Items](mods/vaalforged-reliquary-items) (`vaalforged-reliquary-items`, 0.4.2)
 
 The league's unique items. The first is the **Girdle of the Eight Faces**, a Heavy Belt that drops unidentified and gets one, two or three of
-thirty Faces, which look upon the wearer for 8 seconds of every 16. Ten of them follow rules that the game does not have. It drops from nothing
-yet: it is meant for the league's boss. All changes: [CHANGELOG](mods/vaalforged-reliquary-items/CHANGELOG.md).
+thirty-six Faces, for casters, bows, slams, strikes, minions, totems and more, in any mix. They work for 8 seconds of every 16, the Hollow ones
+always. It drops from nothing yet: it is meant for the league's boss. All changes: [CHANGELOG](mods/vaalforged-reliquary-items/CHANGELOG.md).
 
 ### [Vaalforged Login](mods/vaalforged-login) (`vaalforged-login`, 0.4.3)
 

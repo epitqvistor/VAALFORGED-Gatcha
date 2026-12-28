@@ -1,5 +1,26 @@
 # Changelog
 
+## 0.4.2
+
+- A Face also awakens when the Hollow Bearer falls in his second body.
+
+## 0.4.1
+
+- A belt's Faces can be of any builds, in any combination. The builds are only the order of the list.
+- A belt can have more than one Hollow Face, all of them always awake. Each Face awakens along its own row, and one that cannot rise lets the next weakest rise.
+- Faces work on one another: Discipline's speed counts for Current and Clockwork, and so does the minions' Cast Speed with Kinship.
+
+## 0.4.0
+
+- The Faces of new belts belong to builds: 36 new ones, four for each of Caster, Bow, Slam, Strike, Attributes, Life, Mana and Energy Shield, Damage over Time, Minions, and Totems, Traps and Mines. All Faces of a belt are of one build, no two of one rarity.
+- The Hollow Face of a build is always awake while the belt is worn.
+- Killing The Hollow Bearer awakens the weakest Face of the worn belt: it becomes the next rarity of its build.
+- Faces always look for their full 8 seconds: another belt, an awakened Face or the belt taken off counts only after them.
+- The belt has 40 to 120 maximum Life and 1 to 30% to all Elemental Resistances instead of 80 and 30%. A Divine Orb rolls these two and nothing else.
+- 36 new icons, coloured by rarity.
+- `/girdle bow [3]` drops a belt of a build, `/girdle awaken` raises the weakest Face.
+- Older belts keep their Faces and work as before.
+
 ## 0.3.2
 
 - Each Face on the belt starts with its rarity: `(Bright): 30% increased Action Speed`. They go from the most common rarity to the rarest.
