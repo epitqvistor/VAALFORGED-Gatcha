@@ -1,1 +1,3 @@
 * text=auto
+# The game reads these byte for byte.
+mods/vaalforged-reliquary-items/client-assets/** -text

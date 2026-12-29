@@ -115,4 +115,9 @@ For anyone who wants to make an item of their own, in the order to read it:
 
 ## Building
 
-[tools/reliquary-items](../../tools/reliquary-items)`/make_items.py` makes the client's rows, the texts and `Server/ItemRows.cs` from one list. The Blender scripts beside it render the pictures. The mod needs its client half, with the rows, texts and pictures in `client-assets/`, which is not in this repository: without it the game does not know the belt.
+[tools/reliquary-items](../../tools/reliquary-items)`/make_items.py` makes the client's rows, the texts and `Server/ItemRows.cs` from one list. The Blender scripts beside it render the pictures.
+
+- `client-assets/` is what the game loads: the rows, the texts, the belt's picture and the buff icons as `.dds`, each with its `.dds.header`.
+- `art-src/` has the same pictures as large PNG files, as they were rendered.
+
+All of these pictures are our own work, made from nothing, with no part of Path of Exile's art.
