@@ -1,20 +1,21 @@
 # Vaalforged Reliquary Items
 
-Unique items of The Hollow Reliquary league, for LocalExile 0.9.1-beta and LECE 1.8.0 or later.
+Unique items of The Hollow Reliquary league, for LocalExile 0.9.1-beta and 0.10.0-beta, and LECE 1.8.0 or later.
 
 ## Girdle of the Eight Faces
 
 Heavy Belt, requires Level 64
 
-- +80 to maximum Life
-- +30% to all Elemental Resistances
+- +(40-120) to maximum Life
+- +(1-30)% to all Elemental Resistances
 - Every 16 seconds, all its Faces look upon you
-- They look for 8 seconds, then they rest
-- one, two or three Faces, each on a line of its own behind its rarity, such as `(Bright): 30% increased Action Speed`, the rarest last. Their names are on the buff icons.
+- They look for 8 seconds, then they rest. Hollow Faces never rest
+- Slaying The Hollow Bearer awakens its weakest Face
+- one, two or three Faces, each on a line of its own behind its rarity, such as `(Bright): Strike Skills deal Splash Damage to surrounding Targets`, the rarest last. Their names are on the buff icons.
 
 *It does not choose. It only stops turning.*
 
-The belt drops unidentified. Identifying shows its Faces, which it keeps for good: a Divine Orb does not change them. All of them look upon the wearer together, for 8 seconds of every 16.
+The belt drops unidentified. Identifying shows its Faces. They can be of any builds: a caster's with a totem's, a bow's with a slam's and a minion's, or two of one build. A Divine Orb rolls only the Life and the Resistances anew.
 
 | Faces | Belts |
 |---|---|
@@ -22,16 +23,33 @@ The belt drops unidentified. Identifying shows its Faces, which it keeps for goo
 | two | 13% |
 | three | 2% |
 
-Each Face is drawn from thirty:
+Each Face is drawn from all thirty-six, which are sorted by build only to be read more easily. A Faint one weighs 700, a Bright one 235, a Radiant one 56 and a Hollow one 9: one belt in 100 has a Hollow Face.
 
-| Rarity | Faces | Weight of each |
-|---|---|---|
-| Faint | 12 | 100 |
-| Bright | 9 | 45 |
-| Radiant | 6 | 16 |
-| Hollow | 3 | 5 |
+| Build | Faint | Bright | Radiant | Hollow, always awake |
+|---|---|---|---|---|
+| Caster | 25% increased Cast Speed | Increases to Cast Speed also apply to Projectile Speed at 50% of their value | Damage with your Spells is Lucky | Additional Arrows also apply as additional Projectiles to your Spells |
+| Bow | Arrows Pierce all Targets | Bow Attacks fire an additional Arrow | Projectiles Return to you | Increases to Spell Damage also apply to your Bow Attacks |
+| Slam | 40% increased Warcry Speed | Exerted Attacks deal 60% increased Damage | Slam Skills have 50% increased Area of Effect | Leap Slam Triggers your Main Hand Slam Skill on landing, with a 0.2 second Cooldown |
+| Strike | +1 metre to Melee Strike Range | Strike Skills deal Splash Damage to surrounding Targets | Gain 3 Rage on Melee Hit | Additional Arrows also count as additional Strike Targets. Increases to Projectile Speed also apply to Strike targeting range |
+| Attributes | 1% increased Damage per 20 of your highest Attribute | 1% increased Attack and Cast Speed per 100 of your highest Attribute | 1% increased Critical Strike Chance per 10 of your highest Attribute | Your two lower Attributes are at least half of your highest Attribute |
+| Life, Mana and Energy Shield | Regenerate 3% of Life, Mana and Energy Shield per second | 1% increased Damage per 100 of the highest of your maximum Life, Mana and Energy Shield | Damage taken from Hits is reduced by 2% of the highest of your maximum Life, Mana and Energy Shield | Increases to maximum Mana also apply to Damage at 30% of their value |
+| Damage over Time | +20% to Damage over Time Multiplier | Damaging Ailments you inflict deal Damage 30% faster | +60% to Damage over Time Multiplier | Enemies you Kill spread their Damaging Ailments to nearby Enemies |
+| Minions | Minions have 40% increased maximum Life | Minions have 25% increased Attack and Cast Speed | Minions deal 80% increased Damage | Increases to Minion Damage, Attack Speed and Cast Speed also affect you |
+| Totems, Traps and Mines | 30% increased Totem Placement, Trap and Mine Throwing Speed | 60% increased Totem, Trap and Mine Damage | +1 to maximum number of Summoned Totems. Throw an additional Trap or Mine | Increases to Cast Speed also apply to Trap and Mine Throwing Speed |
 
-One belt in 100 has a Hollow Face, one in about 1,900 has three Faces with a Hollow one among them.
+**Awakening.** When you kill The Hollow Bearer with the belt on, its weakest Face becomes the next one in its row of the table that the belt does not have yet: a Faint one becomes Bright, then Radiant, then Hollow. So a belt can end with a Hollow Face in place of every one it had.
+
+**Together.** The Faces work on one another: Volley's arrow counts for Quiver and Phantoms, the Cast Speed of Incantation, Discipline or, through Kinship, your minions counts for Current and Clockwork, and Current's Projectile Speed for Phantoms.
+
+**Time.** What has begun lasts its full time. A Face awakened, another belt or the belt taken off counts only after the Faces that look now have had their 8 seconds. A Hollow Face is an icon without a time: it is there while the belt is worn, also in towns, and goes with the belt. A new area starts anew.
+
+- Meteor uses the Slam in the main hand weapon, with that gem's own supports, and never a Vaal, totem or second Leap Slam. It costs no Mana.
+- "Highest pool" is the highest of maximum Life, Mana and Energy Shield. Bulwark knows the Hits of monsters only.
+- Contagion spreads the strongest Ignite, Poison and Bleeding of an Enemy you Kill to those within 3 metres (Ignite as far as the game spreads it).
+
+## Belts from before 0.4.0
+
+They keep their Faces and work as they did, all of them for 8 seconds of every 16. They do not awaken, and new belts do not have these Faces.
 
 | Face | Rarity | While it looks upon you |
 |---|---|---|
@@ -68,21 +86,32 @@ One belt in 100 has a Hollow Face, one in about 1,900 has three Faces with a Hol
 
 \* A rule of our own, which the game does not have.
 
-- Each Face that looks is a buff icon with its name and text. In towns they rest. A belt put on wakes at once, but not before the rest of the last one is over.
+- Each Face that looks is a buff icon with its name and text. In towns only Hollow Faces of a build look. A belt put on wakes at once, but not before the rest of the last one is over.
 - The Debt and the Last Breath know Hits of monsters only, not damage over time. The Echo counts what your Hits took from Life and Energy Shield, and repeats it before the next target's resistances.
 - Minions gain nothing from Ruin, the Hourglass and the Pendulum, and a weapon with a Crucible passive tree of its own damage modifier replaces them.
 - Belts of versions 0.1.0 and 0.2.0 were for tests: they load, and do nothing.
 - As with every mod that adds items, LocalExile does not load a character that carries one after the mod is removed. Throw the belt away first.
 
-The belt drops from nothing yet: it is meant for the league's boss, which does not exist.
+The belt drops from nothing yet: it is meant for The Hollow Bearer.
 
 ## Commands
 
-- `/girdle` drops an unidentified belt at your feet; `/girdle 3` one with three Faces; `/girdle echo die` one with these.
-- `/girdle turn` wakes the Faces of the belt you wear; `/girdle turn echo die` wakes these instead, any one to three of the thirty.
-- `/girdle faces` lists their names.
+- `/girdle` drops an unidentified belt at your feet; `/girdle 3` one with three Faces; `/girdle bow 3` one with Faces of that build only; `/girdle lance volley` one with these.
+- `/girdle turn` wakes the Faces of the belt you wear; `/girdle turn quake meteor` wakes these instead, any one to three of all Faces, until the belt comes off or the next area.
+- `/girdle awaken` does what the boss's death does.
+- `/girdle faces` lists the names, build by build.
 
 The setting `testCommand` turns all of them off.
+
+## How the item is made
+
+For anyone who wants to make an item of their own, in the order to read it:
+
+1. [make_items.py](../../tools/reliquary-items/make_items.py): the list of everything the belt can do, and what is made of it. It writes the client's rows (`.datpatch.json`: base item, picture, modifiers, buffs, flavour text), the texts, and `Server/ItemRows.cs`, so that both halves always agree.
+2. [ReliquaryItemsMod.cs](Server/ReliquaryItemsMod.cs) and [Girdle.cs](Server/Girdle.cs): the server's own rows for the base, the unique and its modifiers, the roll when it is identified, the commands.
+3. [EightFaces.cs](Server/EightFaces.cs): when the effects are on, their buff icons and stats.
+4. [BuildFaces.cs](Server/BuildFaces.cs) and [OwnFaces.cs](Server/OwnFaces.cs): the effects that no single stat of the game gives.
+5. [check_descriptions.py](../../tools/reliquary-items/check_descriptions.py): run it before every install. A text for a stat that the game already has a text for must list exactly the same stats, or the client crashes when the mouse is over the item.
 
 ## Building
 

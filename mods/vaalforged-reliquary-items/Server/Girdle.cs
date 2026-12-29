@@ -35,22 +35,67 @@ internal static class Girdle
     internal static Item? Make(Player player, Random random, int count = 0, params int[] wanted)
     {
         if (Game.UniquesFor(player) is not { } uniques || uniques.Find(ItemRows.Name) is not { } girdle || uniques.Create(girdle, random) is not { } belt) return null;
-        int[] faces = Draw(random, count, wanted);
+        int[] faces = Draw(random, count, null, wanted);
         return belt with { Identified = false, Mods = [.. belt.Mods.Where(m => SlotOf(m) < faces.Length).Select(m => SlotOf(m) is >= 0 and var slot ? m with { Values = [faces[slot] + 1] } : m)] };
     }
 
-    internal static int[] Draw(Random random, int count = 0, params int[] wanted)
+    internal static readonly string[] Builds = [.. ItemRows.Faces.Skip(ItemRows.OldFaces).Select(f => f.Build).Distinct()];
+
+    /// <summary>The Faces of a belt are of any builds, each once.</summary>
+    /// <param name="build">Only Faces of this build, for the test command.</param>
+    internal static int[] Draw(Random random, int count = 0, string? build = null, params int[] wanted)
     {
         List<int> faces = [.. wanted.Distinct().Take(ItemRows.MostFaces)];
         if (count == 0) count = faces.Count > 0 ? faces.Count : random.Next(100) switch { < ThreePercent => 3, < ThreePercent + TwoPercent => 2, _ => 1 };
+        int[] pool = [.. Enumerable.Range(ItemRows.OldFaces, ItemRows.FaceCount - ItemRows.OldFaces).Where(f => build is null || ItemRows.Faces[f].Build == build)];
         while (faces.Count < Math.Min(count, ItemRows.MostFaces))
         {
-            var left = Enumerable.Range(0, ItemRows.FaceCount).Except(faces).ToArray();
+            var left = pool.Except(faces).ToArray();
             int roll = random.Next(left.Sum(f => ItemRows.Faces[f].Weight));
             faces.Add(left.First(f => (roll -= ItemRows.Faces[f].Weight) < 0));
         }
-        // The belt's lines go from the most common rarity to the rarest.
-        return [.. faces.OrderByDescending(f => ItemRows.Faces[f].Weight)];
+        return Ordered(faces);
+    }
+
+    /// <summary>The build's Faces, from the most common to the rarest.</summary>
+    internal static IEnumerable<int> OfBuild(string build) => Enumerable.Range(ItemRows.OldFaces, ItemRows.FaceCount - ItemRows.OldFaces).Where(f => ItemRows.Faces[f].Build == build);
+
+    /// <summary>The belt's lines go from the most common rarity to the rarest.</summary>
+    static int[] Ordered(IEnumerable<int> faces) => [.. faces.OrderByDescending(f => ItemRows.Faces[f].Weight)];
+
+    /// <summary>
+    /// The Faces with the weakest one awakened: the next rarity of its own build that the belt has not. One that cannot rise lets the next
+    /// weakest rise. Null when there is nothing left to awaken.
+    /// </summary>
+    internal static (int[] Faces, int From, int To)? Awakened(int[] faces)
+    {
+        if (faces.Any(f => f < ItemRows.OldFaces || f >= ItemRows.FaceCount)) return null;
+        foreach (int weakest in Ordered(faces))
+        {
+            int next = OfBuild(ItemRows.Faces[weakest].Build).FirstOrDefault(f => ItemRows.Faces[f].Weight < ItemRows.Faces[weakest].Weight && !faces.Contains(f), -1);
+            if (next >= 0) return (Ordered([.. faces.Select(f => f == weakest ? next : f)]), weakest, next);
+        }
+        return null;
+    }
+
+    /// <summary>The Keeper has fallen: the weakest Face of the belt that the player wears awakens, on the item itself. False when nothing changed.</summary>
+    internal static async Task<bool> Awaken(Player player)
+    {
+        var items = Game.ItemsOf(player);
+        if (items.Items(PlayerInventories.Belt).FirstOrDefault(i => i.Item.Identified && i.Item.TypeHash == ItemCatalog.ComputeHash32(ItemRows.Base)) is not { } worn) return false;
+        (int[] Faces, int From, int To)? done = null;
+        var after = items.Change(PlayerInventories.Belt, worn.Id, belt =>
+        {
+            done = Awakened(FacesOf(belt));
+            return done is { } step ? belt with { Mods = [.. belt.Mods.Select(m => SlotOf(m) is >= 0 and var slot && slot < step.Faces.Length ? m with { Values = [step.Faces[slot] + 1] } : m)] } : belt;
+        });
+        if (after is null || done is not { } awakened) return false;
+        Game.MarkPlayerStats(player, PlayerStatStep.Sources);
+        uint inventory = PlayerInventories.InventoryId(PlayerInventories.Belt);
+        await global::Program.Send(player, InstanceItems.InventoryChange(inventory, items.NextRevision(PlayerInventories.Belt), [after.Id], [after]), $"0x00bf the Girdle of the Eight Faces, item {after.Id}, awakened");
+        if (player.Commands is { } chat)
+            await chat.Reply($"{ItemRows.Faces[awakened.From].Name} awakens as {ItemRows.Faces[awakened.To].Name} ({ItemRows.Faces[awakened.To].Rarity}): {ItemRows.Faces[awakened.To].Text}");
+        return true;
     }
 
     /// <summary>
@@ -67,10 +112,11 @@ internal static class Girdle
 
     internal static int[] FacesOf(Item belt) => [.. belt.Mods.Where(m => SlotOf(m) >= 0).Select(m => m.Values[0] - 1)];
 
-    /// <summary>GameEvents.CurrencyCrafted: a Divine Orb rolls numbers anew, but a belt's Faces are its own for good.</summary>
+    /// <summary>GameEvents.CurrencyCrafted: a Divine Orb rolls the Life and the Resistances anew. The Faces and their time are the belt's own for good.</summary>
     internal static void Keep(CurrencyCraftedContext craft)
     {
         if (craft.Before.Mods.All(m => SlotOf(m) < 0)) return;
-        craft.Result = craft.Result with { Mods = [.. craft.Result.Mods.Select(m => SlotOf(m) >= 0 ? craft.Before.Mods.FirstOrDefault(b => b.Hash == m.Hash) ?? m : m)] };
+        ushort turning = HashOf(ItemRows.Lines.First(l => l.Stats[0].Stat == ItemRows.Every));
+        craft.Result = craft.Result with { Mods = [.. craft.Result.Mods.Select(m => SlotOf(m) >= 0 || m.Hash == turning ? craft.Before.Mods.FirstOrDefault(b => b.Hash == m.Hash) ?? m : m)] };
     }
 }
