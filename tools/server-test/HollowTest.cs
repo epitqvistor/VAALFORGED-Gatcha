@@ -2,6 +2,7 @@ using System.Reflection;
 using GameServer.Core;
 using GameServer.Core.Protocol.Instance;
 using GameServer.Modding;
+using Vaalytics.Mods.PetShopTest;
 
 /// <summary>The Hollow Reliquary without the game: its groups, whose deaths give shards, the count, and the object after the boss.</summary>
 public static class HollowTest
@@ -21,8 +22,8 @@ public static class HollowTest
         async Task Say(string line) => await commands.RunAsync("/hollow " + line).WaitAsync(TimeSpan.FromSeconds(20));
 
         // The rolls.
-        var roll = type.GetMethod("Roll", any)!; var rng = new Random(3);
-        double Average(MonsterRarity r, out int least, out int most) { int[] n = [.. Enumerable.Range(0, 20000).Select(_ => (int)roll.Invoke(null, [r, rng])!)]; (least, most) = (n.Min(), n.Max()); return n.Average(); }
+        var rng = new Random(3);
+        double Average(MonsterRarity r, out int least, out int most) { int[] n = [.. Enumerable.Range(0, 20000).Select(_ => Reliquary.Roll(r, rng, UpgradeRules.None))]; (least, most) = (n.Min(), n.Max()); return n.Average(); }
         double normal = Average(MonsterRarity.Normal, out int n0, out int n1), magic = Average(MonsterRarity.Magic, out int m0, out int m1), rare = Average(MonsterRarity.Rare, out int r0, out int r1);
         check(normal < magic && magic < rare && (n0, n1, m0, m1, r0, r1) == (0, 1, 0, 2, 4, 6), $"shards by rarity: {normal:0.00}, {magic:0.00}, {rare:0.00} on average");
         check(Average(MonsterRarity.Unique, out _, out _) == 0, "a unique monster gives none");
@@ -83,6 +84,53 @@ public static class HollowTest
             // Nobody is there when the Reliquary should appear.
             player.LeavingArea = true; await GameEvents.RunMapCompleted(player); await Task.Delay(300); check(Of<uint>("Cube") == 0, "it waits while nobody is there"); player.LeavingArea = false;
             await ((Task)type.GetMethod("ArrivedAsync", any)!.Invoke(reliquary, [player])!); check(Of<uint>("Cube") != 0, "and appears when someone comes back");
+
+            // ---- the upgrades
+            var mechanic = (Reliquary)reliquary; var dice = new Random(9);
+            int Missed() => UpgradeBook.Of(player).Missed;
+            void Tree(params string[] names) // these nodes with the ways to them
+            {
+                HashSet<int> taken = []; foreach (string name in names) taken.UnionWith(Upgrades.WayTo(taken, TreeTest.Id(name)));
+                UpgradeBook.Change(player, _ => new(4000, 6, [.. taken.Select(i => Upgrades.All[i].Id)], 0, 0));
+                if (UpgradeBook.Taken(player).Count != taken.Count) throw new InvalidOperationException("the test's tree is not sound");
+            }
+            async Task Map(int seed = 4711) { player = make(); Enter(hash, "MapWorldsStrand"); await GameEvents.RunAreaPopulated(Area() with { Seed = seed }); commands = GameEvents.RunCommandsBuilding(player, new ChatCommands { Send = (_, _) => Task.CompletedTask, Reply = t => { said = t; return Task.CompletedTask; } }); }
+            int Total() => UpgradeBook.Of(player).Total;
+            uint[] Of3(MonsterRarity r) => [.. Of<HashSet<uint>>("Alive").Where(i => player.Area.Monsters[i].Rarity == r)];
+
+            // The chance of a map.
+            mechanic.Always = false;
+            double Share(UpgradeRules rules, int missed = 0) => Enumerable.Range(0, 20000).Count(i => mechanic.Lands(Area() with { Seed = i * 7919 }, rules, missed)) / 20000.0;
+            check(Math.Abs(Share(UpgradeRules.None) - .25) < .01, "without upgrades a quarter of all maps");
+            check(Math.Abs(Share(TreeTest.Rules("The Long Fast")) - .125) < .01, "with The Long Fast an eighth"); check(Math.Abs(Share(TreeTest.Rules("Patient Guest"), 3) - .37) < .01, "Patient Guest after three maps without it: 37%");
+            Tree(); int miss = Enumerable.Range(0, 99).First(i => !mechanic.Lands(Area() with { Seed = i }, UpgradeRules.None, 0)), hit = Enumerable.Range(0, 99).First(i => mechanic.Lands(Area() with { Seed = i }, UpgradeRules.None, 0));
+            await Map(miss); check(RunNow() is null && Missed() == 1, "a map without it is counted"); await Map(miss); check(Missed() == 2, "and the next"); await Map(hit); check(RunNow() is not null && Missed() == 0, "until it appears");
+            mechanic.Always = true; await Map(miss); check(RunNow() is not null, "the setting: in every map");
+
+            // More Hollowed, and more of their shards.
+            check(Of<int>("Placed") == 60, "without upgrades sixty of them");
+            Tree("They Gather"); double more = 60 * UpgradeBook.Now(player).Hollowed; await Map(); check(Of<int>("Placed") == (int)more || Of<int>("Placed") == (int)more + 1, $"They Gather: {Of<int>("Placed")} for {more:0.0}");
+            UpgradeRules chains = TreeTest.Rules("Dragged in Chains"), ash = TreeTest.Rules("Crowned in Ash");
+            int[] rolls = [.. Enumerable.Range(0, 20000).Select(_ => Reliquary.Roll(MonsterRarity.Magic, dice, chains))]; check(rolls.Min() == 1 && rolls.Max() == 2 && Math.Abs(rolls.Average() - 1.5) < .02, "Dragged in Chains: Magic ones always give one or two");
+            rolls = [.. Enumerable.Range(0, 20000).Select(_ => Reliquary.Roll(MonsterRarity.Rare, dice, ash))]; check(rolls.Min() == 6 && rolls.Max() == 8, "Crowned in Ash: Rare ones give six to eight");
+            rolls = [.. Enumerable.Range(0, 20000).Select(_ => Reliquary.Roll(MonsterRarity.Rare, dice, TreeTest.Rules("The Buried Host")))]; check(Math.Abs(rolls.Average() - 7.5) < .05, $"The Buried Host: half as many again ({rolls.Average():0.00})");
+
+            // Every shard counts for the points, and a map keeps its tree.
+            Tree(); await Map(); await Say("reset"); int had = Total(); foreach (uint id in Of3(MonsterRarity.Rare)) await Kill(id, MonsterRarity.Rare);
+            check(Shards() > 0 && Total() == had + Shards(), $"all {Shards()} are counted for the points"); int won = Shards(); await Say("give 200"); check(Total() == had + won + 200, "those of /hollow give too"); await Say("reset"); check(Total() == had + won + 200, "/hollow reset takes none of them");
+            Tree("Crowned in Ash"); await Say("start"); foreach (uint id in Of3(MonsterRarity.Magic)) await Kill(id, MonsterRarity.Magic); check(UpgradeBook.For(player, Of<string>("Key")) == UpgradeRules.None, "changed meanwhile, this map keeps the tree it was entered with");
+            Tree("Kept Warm"); await Say("give 200"); await Map(); check(Shards() == 60, $"Kept Warm: {Shards()} come along"); Tree(); await Map(); check(Shards() == 40, "without it forty again");
+
+            // Come to Hand.
+            Tree("Come to Hand"); await Map(); UpgradeRules hand = UpgradeBook.For(player, Of<string>("Key"));
+            foreach (uint id in Of3(MonsterRarity.Normal).Concat(Of3(MonsterRarity.Magic)).Concat(Of3(MonsterRarity.Rare).Skip(4))) await Kill(id, MonsterRarity.Normal);
+            uint[] left = Of3(MonsterRarity.Rare); await Say("reset"); had = Total(); await GameEvents.RunMapCompleted(player);
+            double least = left.Length * (4 + hand.RareMore) * .3, most = left.Length * (6 + hand.RareMore) * hand.Shards * .3 + 2;
+            check(left.Length > 0 && Shards() >= (int)least && Shards() <= most && Total() == had + Shards(), $"Come to Hand: {Shards()} from {left.Length} Rare ones that still live");
+            int given = Shards(); await Kill(left[0], MonsterRarity.Rare); check(Shards() == given, "slain afterwards they give nothing more");
+            Player two = make(); two.Character.Name = "PetOther"; typeof(Player).GetProperty("Instance")!.SetValue(two, player.Instance); two.Use(player.Layout); two.Connection.PlayerSent = true;
+            await GameEvents.RunMonsterKilled(new(two, new("x", "x", 83, MonsterRarity.Rare, 100, 100) { ObjectId = left[1] })); check(Reliquary.ShardsOf(two) >= 4, "to another player without the upgrade they still do");
+            Tree(); UpgradeBook.Change(player, _ => UpgradeSave.Empty);
         }
         finally { player = first; player.Use(old); Put(instance); }
     }

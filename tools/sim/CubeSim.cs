@@ -18,6 +18,7 @@ static class CubeSim
     static void Run(double seconds) { for (int i = 0; i < seconds * 60; i++) Frame(); }
     static bool Until(string what, Func<bool> done, double seconds = 12) { for (int i = 0; i < seconds * 60; i++) { if (done()) return true; Frame(); } Check($"{what} within {seconds} s", false); return false; }
     static void Move(float x, float y) { float s = Math.Max(_h / 1080f, _w / 1920f); _overlay.Mouse = new OverlayCanvasInput((_w - 1920 * s) / 2 + x * s, (_h - 1080 * s) / 2 + y * s, 0, 0, 0, _w, _h, true, false, false, false); }
+    static void To(int place) { var (x, y) = CubeScene.At(place); Move(x, y); }
     static void Click(float x, float y) { Move(x, y); _overlay.Mouse = _overlay.Mouse with { LeftClicked = true }; _overlay.Draw(false); _overlay.Mouse = _overlay.Mouse with { LeftClicked = false }; }
     static readonly (float X, float Y) DrawB = (830, 880), ClaimB = (1090, 880), AutoB = (590, 880), Back = (690, 731), Take = (961, 731), WagerB = (1232, 731), No = (825, 597), Yes = (1097, 597), Off = (300, 900);
 
@@ -25,12 +26,13 @@ static class CubeSim
     static readonly CubeTile Gate = new("The Reliquary Wakes", "Tears the veil open: one draw from eight rare offerings", "x", "", 1, 3, 0, false), Sign = new("The Hollow Omen", "Grants two or three rewards at once", "o", "", 1, 3, 0, false), Skull = new("The Red Skull", "Takes everything and ends the Reliquary", "s", "", 1, 3, 0, false),
         Divine = new("Divine Orb", "Currency", "c", "Art/2DItems/Currency/CurrencyModValues.dds", 1, 3, 1 / 494.0, false), Chaos = new("Chaos Orb", "Currency", "c", "Art/2DItems/Currency/CurrencyRerollRare.dds", 6, 3, 1 / 31.0, false),
         Mjolner = new("Mjölner", "Unique", "u", "Art/2DItems/Weapons/OneHandWeapons/OneHandMaces/Mjolner.dds", 1, 1, 1 / 1200.0, false), Mage = new("Mageblood", "Unique", "z", "Art/2DItems/Belts/InjectorBelt.dds", 1, 0, 1 / 5130.0, true),
-        Flask = new("Blood of the Karui", "Unique", "u", "Art/2DItems/Flasks/BloodOfTheKarui.dds", 1, 4, 1 / 900.0, false), Seal = new("Lesser Drake Seal", "Lesser Seal", "m", "Art/2DItems/Seals/Mods/vaalforged-pet-shop-test/LesserDrakeSeal.dds", 1, 3, 1 / 9.0, false),
+        Flask = new("Blood of the Karui", "Unique", "u", "Art/2DItems/Flasks/BloodOfTheKarui.dds", 1, 4, 1 / 900.0, false), Seal = new("Drake Seal", "Magic Seal", "m", "Art/2DItems/Seals/Mods/vaalforged-pet-shop-test/DrakeSeal.dds", 1, 3, 1 / 9.0, false),
+        Lion = new("Lion Seal", "Rare Seal", "r", "Art/2DItems/Seals/Mods/vaalforged-pet-shop-test/LionSeal.dds", 1, 2, 1 / 56.0, true),
         Mythic = new("Triune Oath: The Stolen Crown", "Mythic Seal", "g", "Art/2DItems/Seals/Mods/vaalforged-pet-shop-test/MythicSeal.dds", 1, 1, 1 / 3000.0, true), Card = new("The Doctor", "Divination Card", "d", "Art/2DItems/Divination/InventoryIcon.dds", 1, 0, 1 / 9000.0, false),
         Lost = new("Emperor's Vigilance", "Unique", "u", "Art/2DItems/NotThere.dds", 1, 2, 1 / 700.0, false);
     static CubeTile[] Start => [Seal, Chaos, Gate, Divine, Mjolner, Flask, Card, Lost];
-    static CubeTile[] Rares => [Mage, Mythic, Mjolner with { Rare = true }, Card with { Rare = true }, Divine with { Rare = true }, Flask with { Rare = true }, Lost with { Rare = true }, Seal with { Rare = true }];
-    static CubeState _s = null!; static int _hit = 3, _rareHit, _gifts = 2; static bool _skull, _curse, _win = true, _mute; static string _refuse = "";
+    static CubeTile[] Rares => [Mage, Mythic, Mjolner with { Rare = true }, Card with { Rare = true }, Divine with { Rare = true }, Flask with { Rare = true }, Lost with { Rare = true }, Lion];
+    static CubeState _s = null!; static int _hit = 3, _rareHit, _gifts = 2, _free; static bool _skull, _curse, _win = true, _mute; static string _refuse = ""; static CubeTile[]? _deal;
     static readonly List<object> Sent = [];
     static int Wishes(int kind) => Sent.Count(m => m is CubeWish w && w.Kind == kind);
 
@@ -45,7 +47,7 @@ static class CubeSim
             _s = _s with { Turn = _s.Turn + 1, Hit = -1, Rare = [], RareHit = -1, Gifts = [], Refused = "" };
             if (wish.Kind == 1)
             {
-                _s = _s with { Shards = _s.Shards - 8, Hit = _hit };
+                _s = _s with { Shards = _s.Shards - _s.Cost, Hit = _hit, Cost = _free > 1 ? 0 : 8 }; if (_free > 0) _free--;
                 CubeTile won = _s.Offers[_hit];
                 if (_skull) { _s = _s with { Event = 6, Haul = [], HaulCount = 0 }; Ended(); }
                 else if (won.Look == "o")
@@ -56,7 +58,7 @@ static class CubeSim
                 else
                 {
                     if (won.Look == "x") { _s = _s with { Rare = Rares, RareHit = _rareHit }; won = Rares[_rareHit]; }
-                    CubeTile[] offers = [.. _s.Offers]; offers[_hit] = _curse ? Skull : Chaos with { Name = "Chaos " + _s.Turn, Count = 2 }; _curse = false;
+                    CubeTile[] offers = [.. _s.Offers]; offers[_hit] = _curse ? Skull : Chaos with { Name = "Chaos " + _s.Turn, Count = 2 }; _curse = false; offers = _deal ?? offers;
                     _s = _s with { Event = 2, Offers = offers, Haul = [.. haul.Append(won).TakeLast(40)], HaulCount = _s.HaulCount + 1 };
                 }
             }
@@ -73,8 +75,9 @@ static class CubeSim
         World.HearHollow!(new(shards, 8, true, true, 0, 0));
         _s = new(7, 1, shards, 8, wagers, offers ?? Start, haul ?? [], Math.Max(count, haul?.Length ?? 0), -1, [], -1, "", times, []);
         World.HearCube!(_s);
-        if (wait) Until("the window opens", () => Idle);
+        if (!wait) return; long at = Stopwatch.GetTimestamp(); Until("the window opens", () => Idle, 30); Opened.Add(Stopwatch.GetElapsedTime(at).TotalSeconds);
     }
+    static readonly List<double> Opened = [], Took = [];
     static int Mine() => _overlay.Textures.Count;
     static void Shut(string at, int before) { for (int i = 0; i < 4 && Place != "Closed"; i++) { World.Key(0x1B); Frame(); } Check($"{at}: closed", Place == "Closed"); Check($"{at}: {Mine() - before} textures left", Mine() == before); Check($"{at}: {World.Playing.Count} sounds left", World.Playing.Count == 0); }
 
@@ -87,7 +90,7 @@ static class CubeSim
         foreach (string part in new[] { "draw", "ways", "gold", "wager", "stills", "gaze", "omen", "smooth", "film" }.Where(p => parts.Contains(p) || !parts.Intersect(["draw", "ways", "gold", "wager", "stills", "gaze", "omen", "smooth", "film"]).Any() && p != "film"))
         {
             switch (part) { case "draw": Draws(before); break; case "ways": Ways(before); break; case "gold": Gold(before); break; case "wager": Wagers(before); break; case "stills": Stills(before); break; case "gaze": Gazes(before); break; case "omen": Omens(before); break; case "film": Film(before); break; case "smooth": Smooth(before); break; }
-            Console.WriteLine($"{part}: {clock.Elapsed.TotalSeconds:0} s");
+            Console.WriteLine($"{part}: {clock.Elapsed.TotalSeconds:0} s; the window opened in {string.Join(" ", Opened.Select(o => $"{o:0.0}"))} s"); Opened.Clear();
         }
         mod.Unload(); Check($"{overlay.Textures.Count} textures left after unloading", overlay.Textures.Count == 0);
         foreach (string l in World.Log.Where(l => l.Contains("MISSING") || l.Contains("WITHOUT") || l.Contains("unknown texture") || l.StartsWith("TOAST"))) Check(l, false);
@@ -103,21 +106,23 @@ static class CubeSim
             CubeTile[] offers = Start; if (k == 2) offers[2] = Divine;
             World.HearCube!(_s = _s with { Event = 0, Offers = offers }); Run(0.1);
             _hit = k; int shown = Scene.Haul.Length, wishes = Wishes(1);
+            float began = Scene.Time;
             for (int i = 0; i < 10; i++) { Click(DrawB.X, DrawB.Y); if (i % 3 == 0) Frame(); }
             Until($"draw {k} begins", () => Scene.Busy);
-            float brightest = -1; int at = -1; bool early = false, landed = false;
-            for (int i = 0; i < 400 && Scene.Busy; i++)
+            float brightest = -1; int at = -1, hottest = -1, pour = 0; bool early = false, landed = false;
+            for (int i = 0; i < 700 && Scene.Busy; i++)
             {
-                if (Scene.Flash(k) is > 0 and < 1 && at < 0) at = Enumerable.Range(0, 8).MaxBy(t => Scene.Light(t)) is var top && Enumerable.Range(0, 8).Count(t => Scene.Flash(t) is > 0 and < 1) == 1 ? k : top;
+                if (Scene.Pour > 0 && at < 0) at = Scene.PourAt; if (Scene.Pour > 0.15f && hottest < 0) hottest = Enumerable.Range(0, 8).MaxBy(t => Scene.Light(t));
                 if (Scene.Flying.Count > 0 && Scene.Haul.Length != shown) early = true;
                 if (Scene.Haul.Length == shown + 1) landed = true;
-                brightest = Math.Max(brightest, Scene.Light(k)); Frame();
+                brightest = Math.Max(brightest, Scene.Light(k)); Frame(); if (pour < 5 && Scene.Pour > 0.3f + 0.55f * pour) _shot($"p{k}_{pour++}");
             }
-            Check($"place {k}: the light ends there", at == k && brightest > 0.7f); Check($"place {k}: the shelf waits until it has landed", !early && landed);
+            Check($"place {k}: the gold ends there: {at}, hottest {hottest}, {brightest:0.00}", at == k && hottest == k && brightest > 0.7f); Check($"place {k}: the shelf waits until it has landed", !early && landed);
             Check($"place {k}: ten clicks, {Wishes(1) - wishes} wishes", Wishes(1) == wishes + 1);
             Check($"place {k}: its new offer", Scene.Offer(k).Name == _s.Offers[k].Name && Scene.Offer(k).Name.StartsWith("Chaos ")); Check($"place {k}: the shelf's last", Scene.Haul[^1].Name == offers[k].Name);
-            Until("idle again", () => Idle);
+            Until("idle again", () => Idle); Took.Add((double)(Scene.Time - began)); began = Scene.Time;
         }
+        Console.WriteLine($"a draw takes {Took.Average():0.00} s");
         Run(0.4); _shot("c4_shelf"); Shut("after draws", before);
     }
 
@@ -131,9 +136,16 @@ static class CubeSim
         // Auto Draw goes on until the shards are too few.
         Open(27); _hit = 1; Click(AutoB.X, AutoB.Y); Until("auto ends", () => Wishes(1) == 3 && Idle, 20); Run(0.5);
         Check($"auto: {Wishes(1)} draws of 27 shards", Wishes(1) == 3 && !(bool)F("_cubeAuto")!); Shut("auto", before);
+        // Free draws, by the upgrades.
+        Open(0); World.HearCube!(_s = _s with { Cost = 0 }); Run(0.2); _free = 3; Check("a free draw says so", (string)F("_cubeCost")! == "Free"); _shot("c9_free"); Click(AutoB.X, AutoB.Y); Until("free draws end", () => Wishes(1) == 3 && Idle, 20); Run(0.5);
+        Check($"without shards: {Wishes(1)} free draws, then none", Wishes(1) == 3 && !(bool)F("_cubeAuto")! && _s.Shards == 0 && (string)F("_cubeCost")! == "8"); Click(DrawB.X, DrawB.Y); Run(0.3); Check("the next cannot be paid", Wishes(1) == 3); Shut("free", before);
         Open(); Click(AutoB.X, AutoB.Y); Until("auto draws", () => Wishes(1) == 2, 8); Click(Off.X, Off.Y); Run(3.5); Check($"a click stops auto: {Wishes(1)}", Wishes(1) == 2 && Idle); Shut("auto stopped", before);
         Open(); _curse = true; Click(AutoB.X, AutoB.Y); Run(5); Check($"a skull among the offers stops auto: {Wishes(1)}", Wishes(1) == 1 && Idle && Scene.Offer(1).Look == "s");
-        Move(960, 234); Run(0.3); Check("the skull's words", Tip() == "The Red Skull|Takes everything and ends the Reliquary"); _shot("c5_skull_tile"); Shut("skull tile", before);
+        To(1); Run(0.3); Check("the skull's words", Tip() == "The Red Skull|Takes everything and ends the Reliquary"); _shot("c5_skull_tile"); Shut("skull tile", before);
+        CubeTile[] cursed = Start; cursed[6] = Skull; Open(offers: cursed); _curse = true; Click(AutoB.X, AutoB.Y); Run(5); Check($"one more Skull stops auto too: {Wishes(1)}", Wishes(1) == 1 && Idle && Scene.Offer(1).Look == "s" && Scene.Offer(6).Look == "s"); Shut("two skulls", before);
+        // Dead Man's Hand: the whole board is dealt anew after a draw, with one more Skull.
+        Open(); _deal = [Skull, Card, Gate, Skull, Card with { Name = "The Nurse", Tier = 2 }, Card with { Name = "Rain of Chaos", Tier = 4, Count = 3 }, Skull, Card with { Name = "House of Mirrors" }]; Click(DrawB.X, DrawB.Y); Until("the hand is dealt", () => Wishes(1) == 1 && Idle, 12); Run(1);
+        Check("all eight tiles are the new ones", Enumerable.Range(0, 8).All(i => Scene.Offer(i) == _deal[i])); _shot("c10_hand"); _deal = null; Shut("the hand", before);
         // No answer, a refusal, an answer that comes too late.
         Open(); _mute = true; Click(DrawB.X, DrawB.Y); Run(2.5); Check("still waiting", (float)F("_cubeWait")! > 0 && !Sent.OfType<CubeAsk>().Any()); Run(0.8); Check("asks after 3 s", Sent.OfType<CubeAsk>().Count() == 1 && (float)F("_cubeWait")! == 0);
         _mute = false; Click(DrawB.X, DrawB.Y); Until("draws again", () => Scene.Busy, 1); Until("idle", () => Idle);
@@ -162,19 +174,19 @@ static class CubeSim
         for (int i = 0; i < 1200 && Scene.Busy; i++)
         {
             if (clips[^1] != Scene.Clip) { clips.Add(Scene.Clip); Console.WriteLine($"  {Scene.Clip} at {i / 60f:0.0} s"); }
-            if (Scene.Clip == "rift" && Enumerable.Range(0, 8).All(t => Scene.Offer(t).Name == Rares[t].Name)) { eight = true; if (Scene.Flash(6) is > 0 and < 1) lit = 6; }
-            if (i is 110 or 170 or 215 or 245 or 300 or 350 or 420) _shot($"g{i}");
+            if (Scene.Clip == "rift" && Enumerable.Range(0, 8).All(t => Scene.Offer(t).Name == Rares[t].Name)) { eight = true; if (Scene.Pour > 0) lit = Scene.PourAt; }
+            if (i is 110 or 330 or 420 or 480 or 560 or 640 or 720 or 800 or 860) _shot($"g{i}");
             Frame();
         }
         Check("clips: " + string.Join(" ", clips), string.Join(" ", clips) == "idle rift_open rift rift_close idle"); Check("the eight rare ones", eight); Check("the light ends on the rare one", lit == 6);
         Check($"one wish: {Wishes(1)}", Wishes(1) == 1); Check("the shelf's last", Scene.Haul[^1].Name == Rares[6].Name); Check("the old seven and a new one", Enumerable.Range(0, 8).All(t => Scene.Offer(t).Name == _s.Offers[t].Name) && Scene.Offer(0).Name == Seal.Name);
         Run(0.4); Shut("after gold", before);
         // The Red Skull takes it all.
-        CubeTile[] offers = Start; offers[5] = Skull; Open(offers: offers, haul: [Chaos, Divine, Mage, Seal, Flask]); _hit = 5; _skull = true; Click(DrawB.X, DrawB.Y); Until("the skull's clip", () => Scene.Clip == "doom", 4);
+        CubeTile[] offers = Start; offers[5] = Skull; Open(offers: offers, haul: [Chaos, Divine, Mage, Seal, Flask]); _hit = 5; _skull = true; Click(DrawB.X, DrawB.Y); Until("the skull's clip", () => Scene.Clip == "doom", 9);
         for (int i = 0; i < 160 && Place == "Cube"; i++) { if (i is 0 or 30 or 55 or 70 or 85 or 100 or 130) _shot($"s{i:000}"); Frame(); }
         Check("the shelf is empty", Scene.Haul.Length == 0); Run(0.5); _shot("s300"); Until("the skull's window closes", () => Place == "Closed", 5); Check($"one wish, no claim: {Sent.Count}", Sent.Count == 1);
         Check("the counter does not wait", !((HollowState)F("_hollow")!).Waiting); Check($"{Mine() - before} textures left after the skull", Mine() == before); Run(0.5); World.Playing.Clear(); // its last sound rings out over the game
-        foreach (string clip in new[] { "rift_open", "rift", "rift_close" }) { Open(haul: [Chaos]); _hit = 2; Click(DrawB.X, DrawB.Y); Until(clip, () => Scene.Clip == clip, 12); Run(0.2); Shut("closed during " + clip, before); }
+        foreach (string clip in new[] { "rift_open", "rift", "rift_close" }) { Open(haul: [Chaos]); _hit = 2; Click(DrawB.X, DrawB.Y); Until(clip, () => Scene.Clip == clip, 20); Run(0.2); Shut("closed during " + clip, before); }
         Open(offers: offers, haul: [Chaos]); _hit = 5; _skull = true; Click(DrawB.X, DrawB.Y); Until("doom", () => Scene.Clip == "doom", 12); Run(0.3); Shut("closed during doom", before);
     }
 
@@ -191,6 +203,7 @@ static class CubeSim
             Check($"doubled {n}", Scene.Haul[0].Count == 6 << n && Scene.Haul[1].Count == 1 << n && Wishes(2) == n);
         }
         Run(0.3); Check("no third wager", (string)F("_cubeNote2")! == "The Reliquary will not wager again."); Click(WagerB.X, WagerB.Y); Run(0.2); Click(Yes.X, Yes.Y); Run(0.4); Check($"nor is one sent: {Wishes(2)}", Wishes(2) == 2); _shot("w6_no_more");
+        World.HearCube!(_s = _s with { Event = 0, MostWagers = 3 }); Run(0.3); Check("One More Time: a third is offered", (string)F("_cubeNote2")! == "Claiming, or losing a wager, ends the Reliquary."); Click(WagerB.X, WagerB.Y); Run(0.3); Check("and can be asked for", (bool)F("_cubeAsking")!); Click(No.X, No.Y); Run(0.4);
         Click(Take.X, Take.Y); Until("the end", () => Scene.Clip == "end", 4); Check($"claimed at its start: {Wishes(3)}", Wishes(3) == 1);
         for (int i = 0; i < 225; i++) { if (i is 60 or 150 or 180 or 205) _shot($"e{i}"); Frame(); }
         Until("the window fades", () => (float)F("_cubeShown")! < 0.7f, 3); _shot("e300_fade"); Check("the rewards wait for the end", Wishes(4) == 0); Until("the end closes", () => Place == "Closed", 3); Check($"then they fall: {Wishes(4)}", Wishes(4) == 1 && Sent[^1] is CubeWish { Kind: 4 }); Check($"one claim: {Wishes(3)}", Wishes(3) == 1); Check($"{Mine() - before} textures left after the end", Mine() == before);
@@ -207,22 +220,25 @@ static class CubeSim
 
     static void Stills(int before)
     {
+        // A Seal among the tiles, and the light that stops on it.
+        Open(); Check("a Seal's tile glows up", Enumerable.Range(0, 60).Any(_ => { Frame(); return Scene.Glow(0) > 0.5f; })); Check("no other does", Scene.Glow(1) == 0); _shot("n0_comes"); Until("idle", () => Idle); Run(1.6);
+        _hit = 0; Click(DrawB.X, DrawB.Y); Until("the veil lights up", () => Scene.Beam > 0.5f, 9); for (int i = 0; i < 5; i++) { _shot($"n{i + 1}_seal"); Run(0.13); } Until("idle", () => Idle); Shut("a Seal", before); _hit = 4;
         Open(); Run(0.5); _shot("c0_still"); Check("no line without a haul", (string)F("_cubeLine")! == "");
-        (string Text, float X, float Y)[] tips = [("Lesser Drake Seal|Lesser Seal|1 in 9 draws", 794, 234), ("Chaos Orb|Currency|Stack: 6|1 in 31 draws", 960, 234), ("The Reliquary Wakes|Tears the veil open: one draw from eight rare offerings", 1126, 234), ("Divine Orb|Currency|1 in 494 draws", 1126, 400), ("Mjölner|Unique|1 in 1,200 draws", 1126, 566), ("The Doctor|Divination Card, tier 0|1 in 9,000 draws", 794, 566)];
-        foreach (var t in tips) { Move(t.X, t.Y); Run(0.2); Check($"\"{Tip()}\" is not \"{t.Text}\"", Tip() == t.Text); }
-        Move(1126, 566); Run(0.2); _shot("c1_hover"); foreach (var (name, at) in new[] { ("draw", DrawB), ("auto", AutoB) }) { Move(at.X, at.Y); Run(0.3); _shot("c2_" + name); }
-        Shut("stills", before); Open(haul: [Mage, Mythic, Flask, Card, Chaos, Divine, Seal, Mjolner, Lost, Chaos]); Move(616, 727); Run(0.3); Check("a rare one: " + Tip(), Tip() == "Triune Oath: The Stolen Crown|Mythic Seal|1 in 3,000 offerings"); Check("the line", (string)F("_cubeLine")! == "Unclaimed rewards are lost with the map."); _shot("c3_haul");
-        Move(ClaimB.X, ClaimB.Y); Run(0.3); _shot("c3b_claim"); Move(Off.X, Off.Y); _hit = 4; Click(DrawB.X, DrawB.Y); Until("drawing", () => Scene.Busy, 2); Run(0.45); _shot("d1_light"); Run(0.5); _shot("d2_light"); Until("the hit", () => Scene.Flash(4) is > 0 and < 1, 3); Run(0.1); _shot("d3_hit"); Run(0.2); _shot("d4_flies"); Run(0.25); _shot("d5_lands"); Shut("drawing", before);
+        (string Text, int At)[] tips = [("Drake Seal|Magic Seal|1 in 9 draws", 0), ("Chaos Orb|Currency|Stack: 6|1 in 31 draws", 1), ("The Reliquary Wakes|Tears the veil open: one draw from eight rare offerings", 2), ("Divine Orb|Currency|1 in 494 draws", 3), ("Mjölner|Unique|1 in 1,200 draws", 4), ("The Doctor|Divination Card, tier 0|1 in 9,000 draws", 6)];
+        foreach (var t in tips) { To(t.At); Run(0.2); Check($"\"{Tip()}\" is not \"{t.Text}\"", Tip() == t.Text); }
+        To(4); Run(0.2); _shot("c1_hover"); foreach (var (name, at) in new[] { ("draw", DrawB), ("auto", AutoB) }) { Move(at.X, at.Y); Run(0.3); _shot("c2_" + name); }
+        Shut("stills", before); Open(haul: [Mage, Mythic, Flask, Card, Chaos, Divine, Seal, Mjolner, Lost, Chaos]); { var (rx, ry) = CubeScene.OnRack(0); Move(rx, ry); } Run(0.3); Check("a rare one: " + Tip(), Tip() == "Triune Oath: The Stolen Crown|Mythic Seal|1 in 3,000 offerings"); Check("the line", (string)F("_cubeLine")! == "Unclaimed rewards are lost with the map."); _shot("c3_haul");
+        Move(ClaimB.X, ClaimB.Y); Run(0.3); _shot("c3b_claim"); Move(Off.X, Off.Y); _hit = 4; Click(DrawB.X, DrawB.Y); Until("drawing", () => Scene.Busy, 2); Run(0.4); _shot("d0_turns"); Run(0.6); _shot("d1_light"); Run(0.4); _shot("d2_light"); Run(0.6); _shot("d2b_light"); Until("the hit", () => Scene.Pour > 0.3f, 8); Run(0.25); _shot("d3_hit"); Run(0.3); _shot("d4_rises"); Until("it flies", () => Scene.Flying.Count > 0, 2); Run(0.35); _shot("d4_flies"); Until("it lands", () => Scene.Flying.Count == 0, 2); Run(0.1); _shot("d5_lands"); Run(1.2); _shot("d6_new"); Shut("drawing", before);
     }
 
     /// <summary>The Thornbound Bride multiplies: her keeper looks in, the rewards burn and carry x3, and nobody has to wait for it.</summary>
     static void Gazes(int before)
     {
-        Open(); Run(1.6); Check("without her nobody looks in", Scene.Gaze < 0 && F("_smoke") is null && !((System.Collections.IDictionary)F("_sheets")!).Contains("flame")); Shut("without her", before);
+        Open(); Run(1.6); Check("without her nobody looks in", Scene.Gaze < 0 && F("_smoke") is null && !((System.Collections.IDictionary)F("_sheets")!).Contains("eyes")); Shut("without her", before);
         CubeTile[] offers = Start; offers[6] = Skull; Open(offers: offers, haul: [Seal, Chaos, Divine], times: 3); Until("she stirs", () => Scene.Gaze >= 0, 2);
-        foreach (double at in new[] { .3, .5, .62, .8, 1.15, 1.3, 1.6, 2.6 }) { Until($"{at} s", () => Scene.Gaze >= at, 3); _shot($"g{at * 100:000}"); }
+        foreach (double at in new[] { .3, .5, .62, .8, 1.15, 1.3, 1.6, 2.0, 2.3, 3.2 }) { Until($"{at} s", () => Scene.Gaze >= at, 3); _shot($"g{at * 100:000}"); }
         Check("each reward burns, the golden tile and the skull do not", Enumerable.Range(0, 8).All(i => Scene.Burns(i) > 0.9f == i is not (2 or 6))); Check("the smoke is not late: " + ((Movie)F("_smoke")!).Skipped, ((Movie)F("_smoke")!).Skipped <= 2);
-        _hit = 4; Click(DrawB.X, DrawB.Y); Until("the burst", () => Scene.Flash(4) is > 0 and < 1, 4); foreach (int i in Enumerable.Range(0, 7)) { Run(0.09); _shot($"h{i}"); } Until("idle", () => Idle); Run(0.5); Check("the new offer burns as well", Scene.Burns(4) > 0.9f); _shot("h8");
+        _hit = 4; Click(DrawB.X, DrawB.Y); Until("the burst", () => Scene.Pour > 0.5f, 9); foreach (int i in Enumerable.Range(0, 7)) { Run(0.09); _shot($"h{i}"); } Until("idle", () => Idle); Run(1.3); Check($"the new offer burns as well: {Scene.Burns(4)}", Scene.Burns(4) > 0.9f); _shot("h8");
         Click(ClaimB.X, ClaimB.Y); Run(0.5); _shot("i_haul"); World.Key(0x1B); Run(0.4); Shut("with her", before);
         Open(times: 2); Click(DrawB.X, DrawB.Y); Until("a draw at once, while she comes", () => Scene.Busy && Scene.Gaze is >= 0 and < 1, 2); Until("idle", () => Idle); Check("she is there afterwards", Scene.Gaze > 1.5f); Run(0.3); _shot("j_two"); Shut("doubled", before);
         Open(times: 3, wait: false); Run(0.05); World.Left!("x"); Frame(); Check("left while loading", Place == "Closed" && Mine() == before); Run(0.5); Check("nothing comes later", Mine() == before);
@@ -245,14 +261,14 @@ static class CubeSim
             CubeTile[] offers = Start; offers[7] = Sign; _gifts = n; _hit = 7; string at = $"{n} gifts, x{times}, {held} held";
             Open(offers: offers, haul: [.. Enumerable.Repeat(Chaos, Math.Min(held, 40))], count: held, times: times); Run(times > 1 ? 2.5 : 0.4); if (held == 0) { var (tx, ty) = CubeScene.At(7); Move(tx, ty); Run(0.3); Check("its text: " + Tip(), Tip().StartsWith("The Hollow Omen|")); _shot("a_sign"); }
             Check(at + ": the sign itself is not multiplied", Scene.Burns(7) == 0); int shown = Scene.Haul.Length;
-            Click(DrawB.X, DrawB.Y); Until("the sign breaks", () => Scene.Flash(7) is > 0 and < 1, 4); int most = 0, flying = 0; List<int> landed = []; float open = 0; double t = 0; int pic = 0;
+            Click(DrawB.X, DrawB.Y); Until("the sign breaks", () => Scene.Flash(7) is > 0 and < 1, 9); int most = 0, flying = 0; List<int> landed = []; float open = 0; double t = 0; int pic = 0;
             while (Scene.Busy && t < 6) { most = Math.Max(most, Scene.Cards.Count(c => c.In > 0)); flying = Math.Max(flying, Scene.Flying.Count); open = Math.Max(open, Scene.Slit); if (landed.LastOrDefault(shown == 0 ? -1 : held) != Scene.HaulCount) landed.Add(Scene.HaulCount); if (held < 2 && (int)(t * 60) % 9 == 0) _shot($"{(held == 0 ? "b" : "c")}{pic++:00}"); Frame(8); t += 1 / 60.0; }
             Check($"{at}: {most} cards, torn {open:0.0} s, {t:0.0} s in all", most == n && open > 1.5 && t is > 2 and < 4.5); Check($"{at}: they land one by one: {string.Join(' ', landed)}", landed.Where(c => c > held).SequenceEqual(Enumerable.Range(held + 1, n)));
             Check($"{at}: nothing is left of it", Scene.Cards.Count == 0 && Scene.Slit < 0 && Scene.Flying.Count == 0 && Scene.Offer(7).Name.StartsWith("Divine") && Scene.HaulCount == _s.HaulCount); Check($"{at}: the tear is not late: {((Movie)F("_slit")!).Skipped}", ((Movie)F("_slit")!).Skipped <= 2);
             Shut(at, before);
         }
         CubeTile[] signs = Start; signs[4] = Sign; _gifts = 3; _hit = 4; Open(offers: signs); Click(AutoB.X, AutoB.Y); Until("two draws by themselves, over the sign", () => _s.Turn >= 9 && !Scene.Busy, 12); Check("auto goes on", Wishes(1) >= 2); Click(AutoB.X, AutoB.Y); Until("idle", () => Idle); Shut("auto", before);
-        signs = Start; signs[1] = Sign; _hit = 1; Open(offers: signs); Click(DrawB.X, DrawB.Y); Until("torn", () => Scene.Slit > 0.6f, 5); World.Left!("x"); Frame(); Check("left while it is torn", Place == "Closed" && Mine() == before);
+        signs = Start; signs[1] = Sign; _hit = 1; Open(offers: signs); Click(DrawB.X, DrawB.Y); Until("torn", () => Scene.Slit > 0.6f, 10); World.Left!("x"); Frame(); Check("left while it is torn", Place == "Closed" && Mine() == before);
     }
 
     static int Skips() => (int)F("_cubeSkipped")! + (((Movie?)F("_cubeMovie"))?.Skipped ?? 0);

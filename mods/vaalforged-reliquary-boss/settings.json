@@ -1,0 +1,13 @@
+{
+  "version": 1,
+  "settings": {
+    "lifeMillions": {
+      "type": "number",
+      "default": 60,
+      "min": 1,
+      "max": 2000,
+      "label": "Life in millions",
+      "description": "The Hollow Bearer's life. It goes in steps of 5%, each held for a moment, whatever the damage."
+    }
+  }
+}

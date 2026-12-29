@@ -6,14 +6,81 @@ namespace Vaalytics.Mods.PetShopTest.Client;
 /// </summary>
 sealed class CubeScene(Random random)
 {
-    internal const float MidX = 960, MidY = 400, Gap = 166, ShelfX = 573, ShelfY = 684, Cell = 86;
-    internal const int Places = 8, OnShelf = 9, MostSparks = 260, FlakesEach = 64, Turns = 144;
-    /// <summary>The eight tiles around the cube in the order in which the light runs.</summary>
-    static readonly (int X, int Y)[] Ring = [(-1, -1), (0, -1), (1, -1), (1, 0), (1, 1), (0, 1), (-1, 1), (-1, 0)];
+    internal const int Places = 8, OnShelf = 9, MostSparks = 260, FlakesEach = 64;
+
+    // ---- the board: a forged plate seen a little from below, with eight sockets round the cube. Its picture is 1150 points wide in a window of 2560.
+    internal const int BoardPoints = 1150;
+    internal const float Point = 0.75f, Board0X = 705 * Point, BoardWide = BoardPoints * Point, MidX = 960, MidY = 462 * Point, FromMid = 0.8f;
+    internal static readonly float Board0Y = (462 - MathF.Round(OnBoard(0, 0, 0.1f).Y)) * Point;
+    internal const float Rack0X = 705 * Point, Rack0Y = 853 * Point, RackHigh = 230 * Point;
+    /// <summary>Where a point of the plate, given in its own measures, is in its picture.</summary>
+    static (float X, float Y) OnBoard(float x, float y, float z)
+    {
+        const float sin = 0.2249511f, cos = 0.9743701f, far = 7.5f;
+        float k = far / (3 * (far - (y * sin + z * cos)));
+        return ((0.5f + x * k) * BoardPoints, (0.5f - (y * cos - z * sin) * k) * BoardPoints);
+    }
+    static float Angle(int place) => MathF.PI / 2 - place * MathF.PI / 4;
+    static (float X, float Y) Socket(int place) => (FromMid * MathF.Cos(Angle(place)), FromMid * MathF.Sin(Angle(place)));
+    static float Wide(int place) => place % 2 == 0 ? 0.240f : 0.200f;
+    static (float X, float Y) InWindow((float X, float Y) p) => (Board0X + p.X * Point, Board0Y + p.Y * Point);
+    /// <summary>The middle of a socket as it is seen: of its golden rim, not of its floor. Place 0 is above the cube, the others follow like the hours.</summary>
+    internal static (float X, float Y) At(int place) { var (x, y) = Socket(place); return InWindow(OnBoard(x, y, 0.165f)); }
+    /// <summary>Where the picture of a socket's light has its middle: a whole point of the board, as tools/pack_plate.py cut it out.</summary>
+    internal static (float X, float Y) LightAt(int place) { var (x, y) = Socket(place); var p = OnBoard(x, y, 0.06f); return InWindow((MathF.Round(p.X), MathF.Round(p.Y))); }
+    internal static float Radius(int place) { var (x, y) = Socket(place); return (OnBoard(x + Wide(place), y, 0.06f).X - OnBoard(x, y, 0.06f).X) * Point; }
+    /// <summary>The middle of a place on the rack.</summary>
+    internal static (float X, float Y) OnRack(float cell) { var (x, y) = OnBoard((cell - 4) * 0.297f, 0, 0.145f); return (Rack0X + x * Point, Rack0Y + (y - BoardPoints / 2 + BoardPoints / 10) * Point); }
+
+    // ---- the gold: it runs from the cube into a socket's rim, round it on both sides at once, and over to the next
+    /// <summary>One run of the gold: the first socket, how many it goes through, how long that takes, and how fast it cools. T is the time since it left the cube.</summary>
+    internal sealed class Stream(int from, int rings, float time, float cools)
+    {
+        internal const float Way = 0.20f; // from the cube to the first rim
+        internal readonly int From = from, Rings = rings; internal readonly float Time = time, Cools = cools;
+        internal float T, Gone = 99, Red; internal float Fade = 1.15f;
+        /// <summary>When it reaches a point, counted in sockets, and the other way round.</summary>
+        internal float When(float s) => Way + Time * (1 - MathF.Pow(1 - Math.Clamp(s / Rings, 0, 1), 1 / 2.4f));
+        internal float Place(float t) => Rings * (1 - MathF.Pow(1 - Math.Clamp((t - Way) / Time, 0, 1), 2.4f));
+        /// <summary>How hot the metal is so long after it came. In the last rim it stays hot until it has flowed off.</summary>
+        internal float Heat(float age, bool last)
+        {
+            if (age <= -0.012f) return 0;
+            float come = Smooth(-0.012f, 0.03f, age), h = come * MathF.Exp(-Math.Max(age, 0) / Cools);
+            return last ? Math.Max(h, come * 0.72f * Still) : h;
+        }
+        internal float Still => 1 - Even(Gone, Gone + Fade, T);
+        internal float End => Way + Time;
+    }
+    internal Stream? Gold { get; private set; }
+    /// <summary>The gold that pours into a socket: which, and how far it is, in seconds of its clip; below 0 there is none.</summary>
+    internal int PourAt { get; private set; } = -1;
+    internal float Pour { get; private set; } = -1;
+    /// <summary>How much faster than it was made the pour is shown: whole numbers, so that every step on the screen is as large as the last.</summary>
+    internal static float PourPace(bool quick) => quick ? 3 : 2;
+    internal float PourSpeed { get; private set; } = 1;
+    internal const float PourLong = 3.1f; // its last pictures melt into the empty socket, before the next draw can begin
+    /// <summary>How far the lamps have gone down for a draw, how much brighter than then the cube glows, and how far it has turned (0 and 1 are the same).</summary>
+    internal float Dim { get; private set; }
+    internal float Ember => Math.Min(1, _glows + _flares);
+    internal float Turning { get; private set; }
+    float _glows, _flares, _throws;
+    /// <summary>How far the reward has risen out of the pouring gold.</summary>
+    internal float Lift => Pour < 0 ? 0 : Even(0.55f, 1.35f, Pour);
+    internal static float Even(float a, float b, float x) { x = Math.Clamp((x - a) / (b - a), 0, 1); return x * x * x * (x * (6 * x - 15) + 10); }
 
     internal struct Spark { internal float X, Y, Vx, Vy, Life, Age, Size, Fall; internal bool Warm; }
     internal struct Flake { internal float X, Y, ToX, ToY, Wait, Life, Age, Turn, Spin, Size, Swing, Up; internal int Kind; internal bool Hot; }
-    internal sealed record Flight(CubeTile Tile, float FromX, float FromY, float ToX, float ToY) { internal float T; }
+    internal sealed record Flight(CubeTile Tile, float FromX, float FromY, float ToX, float ToY, float Room, float Time)
+    {
+        internal float T;
+        /// <summary>Where it is: out over the board's edge first, then down on the rack.</summary>
+        internal (float X, float Y, float Gone) Where(float t)
+        {
+            float q = Even(0, 1, t), p = 1 - q, overX = FromX + (FromX - MidX) * 0.32f + (ToX - FromX) * 0.12f, overY = FromY + (ToY - FromY) * 0.72f;
+            return (FromX * p * p + 2 * overX * q * p + ToX * q * q, FromY * p * p + 2 * overY * q * p + ToY * q * q, q);
+        }
+    }
     internal struct Petal { internal float X, Y, Vx, Vy, Life, Age, Size, Turn, Spin, Sway; internal int Kind; }
     /// <summary>A gift of the Hollow Omen beside the tiles: how far it has come in, its burst, and whether its reward has left it.</summary>
     internal sealed class Card(CubeTile tile, float x, float y) { internal readonly CubeTile Tile = tile; internal readonly float X = x, Y = y; internal float In, Flash = 1, Gone; internal bool Taken; }
@@ -28,10 +95,9 @@ sealed class CubeScene(Random random)
     readonly Spark[] _sparks = new Spark[MostSparks];
     readonly Petal[] _petals = new Petal[90];
     readonly Flake[] _flakes = new Flake[OnShelf * FlakesEach];
-    readonly List<(float X, float Y)> _tail = [];
     IEnumerator<float>? _script;
     Action<string, float> _sound = (_, _) => { };
-    float _wait, _step, _ember;
+    float _wait, _ember;
     bool _holds;
 
     internal bool Busy => _script is not null;
@@ -41,14 +107,7 @@ sealed class CubeScene(Random random)
     internal string Clip { get; private set; } = "idle";
     internal string? Next { get; private set; }
     internal float Time { get; private set; }
-    /// <summary>The cube: how far it has turned and opened, and how brightly it glows.</summary>
-    internal float Turned { get; private set; }
     internal float Heat { get; private set; } = 0.1f;
-    internal int CubeFrame => (int)MathF.Round(Turned * 2) % Turns;
-    /// <summary>How far the light's way is a circle rather than a square.</summary>
-    float _round;
-    internal IReadOnlyList<(float X, float Y)> Tail => _tail;
-    internal float TailLight { get; private set; }
     internal (float X, float Y, float Size, float Alpha) Ball { get; private set; }
     internal float Beam { get; private set; }
     internal float Pop { get; private set; }
@@ -92,6 +151,7 @@ sealed class CubeScene(Random random)
 
     internal CubeTile Offer(int place) => _spots[place].Offer;
     internal float In(int place) => _spots[place].In;
+    /// <summary>How hot the rim of a socket is, all in all.</summary>
     internal float Light(int place) => _spots[place].Light;
     internal float Flash(int place) => _spots[place].Flash;
     internal float Glow(int place) => _spots[place].Glow;
@@ -102,8 +162,9 @@ sealed class CubeScene(Random random)
     /// <summary>Rewards are multiplied; the golden tile and the signs are none.</summary>
     internal bool Many(CubeTile tile) => Times > 1 && tile.Look is not ("x" or "s" or "o");
     internal bool Taken(int place) => _spots[place].Taken;
-    internal static (float X, float Y) At(int place) => (MidX + Ring[place].X * Gap, MidY + Ring[place].Y * Gap);
-    internal static bool Hot(CubeTile t) => t.Tier < 2 || t.Look == "x";
+    internal static bool Hot(CubeTile t) => t.Tier < 2 || t.Look == "x" || Seal(t);
+    /// <summary>A Seal or a Codicil: seldom there, and greeted like nothing else.</summary>
+    internal static bool Seal(CubeTile t) => t.Kind == "Codicil" || t.Kind.EndsWith(" Seal", StringComparison.Ordinal);
 
     /// <summary>Shows a state as it is, without any play.</summary>
     internal void Show(CubeState s)
@@ -164,6 +225,10 @@ sealed class CubeScene(Random random)
         _sound = sound;
         seconds = Math.Clamp(seconds, 0, 0.25f);
         Time += seconds;
+        _flares *= MathF.Exp(-seconds / 0.17f);
+        if (!Busy && Dim > 0 && (_rests += seconds) > 0.35f) { Dim = Math.Max(0, Dim - seconds * 1.2f); _glows = Math.Max(0, _glows - seconds); } // Auto Draw leaves the lamps down
+        if (Busy) _rests = 0;
+        StepGold(seconds);
         Panel = Math.Clamp(Panel + (PanelOpen ? seconds : -seconds) / 0.22f, 0, 1);
         Doubled += seconds;
         StepSparks(seconds); StepHer(seconds);
@@ -182,11 +247,48 @@ sealed class CubeScene(Random random)
     }
 
     const float Clips = -1; // yielded after the clip was changed
+    float _rests;
+
+    void StepGold(float seconds)
+    {
+        if (Pour >= 0 && (Pour += seconds * PourSpeed) >= PourLong) (Pour, PourAt) = (-1, -1);
+        if (Pour is > 0.25f and < 1.3f && PourAt >= 0)
+            for (_throws += seconds * PourSpeed * 80; _throws > 1; _throws--)
+            {
+                var (x, y) = At(PourAt); float r = Radius(PourAt) * 0.85f;
+                Emit(new() { X = x + Any(-r, r), Y = y + Any(-r, r) * 0.8f, Vx = Any(-60, 60), Vy = Any(-150, -40), Life = Any(0.5f, 1.4f), Size = Any(0.7f, 1.3f), Fall = 105, Warm = true });
+            }
+        if (Gold is not { } gold) return;
+        gold.T += seconds;
+        for (int i = 0; i < Places; i++) _spots[i].Light = 0;
+        for (int st = 0; st < gold.Rings; st++)
+        {
+            float all = 0; for (int q = 0; q < 12; q++) all += gold.Heat(gold.T - gold.When(st + 0.2f + 0.8f * q / 11), st == gold.Rings - 1);
+            Spot s = _spots[(gold.From + st) % Places]; s.Light = Math.Min(1.4f, s.Light + all / 12);
+        }
+        if (gold.T > gold.End + 4 && gold.Still <= 0 || gold.T > Math.Max(gold.Gone, gold.End) + gold.Fade + 3) { Gold = null; for (int i = 0; i < Places; i++) _spots[i].Light = 0; return; }
+        // Its head throws sparks.
+        if (gold.T > Stream.Way && gold.T < gold.End)
+            for (_throws += seconds * 45; _throws > 1; _throws--)
+            {
+                float at = gold.Place(gold.T); int st = Math.Min((int)at, gold.Rings - 1), k = (gold.From + st) % Places; float along = Math.Clamp((at - st - 0.16f) / 0.84f, 0, 1);
+                var (into, over) = Doors(k, st == 0); float a = random.Next(2) == 0 ? into + over * along : into - (MathF.Tau - over) * along, r = Wide(k) + 0.049f; var (cx, cy) = Socket(k);
+                var (x, y) = InWindow(OnBoard(cx + r * MathF.Cos(a), cy + r * MathF.Sin(a), 0.12f));
+                Emit(new() { X = x, Y = y, Vx = Any(-60, 60), Vy = Any(-90, 10), Life = Any(0.35f, 0.9f), Size = Any(0.6f, 1.1f), Fall = 105, Warm = true });
+            }
+    }
+
+    /// <summary>Where the gold comes into a rim, as an angle, and how far round from there, against the clock, it leaves it.</summary>
+    internal static (float Into, float Over) Doors(int place, bool first)
+    {
+        var c = Socket(place); var a = first ? (X: 0f, Y: 0f) : Socket((place + 7) % Places); var b = Socket((place + 1) % Places);
+        float into = MathF.Atan2(a.Y - c.Y, a.X - c.X), over = MathF.Atan2(b.Y - c.Y, b.X - c.X) - into;
+        return (into, over < 0 ? over + MathF.Tau : over);
+    }
 
     void Go(float seconds)
     {
         if (seconds <= 0) return;
-        _step = seconds;
         foreach (Change c in _changes.ToArray())
         {
             if (c.Wait > 0) { c.Wait -= seconds; if (c.Wait > 0) continue; c.T = -c.Wait; } else c.T += seconds;
@@ -205,13 +307,20 @@ sealed class CubeScene(Random random)
         Tween(time, k => { if (mine == 0) _newest[name] = mine = _newest.GetValueOrDefault(name) + 1; if (_newest[name] == mine) tell(k); }, wait);
     }
     readonly Dictionary<string, int> _newest = [];
-    void Turn(float from, float to, float time) => Tween(time, k => Turned = from + (to - from) * k);
+    /// <summary>The cube goes once through its three turns.</summary>
+    void Twist(float time, float wait = 0) => Tween(time, k => Turning = k >= 1 ? 0 : k, wait);
+    void Lamps(float to, float time, float wait = 0) { float from = -1; Tween(time, k => { if (from < 0) from = Dim; Dim = from + (to - from) * Even(0, 1, k); }, wait); }
+    void Glows(float to, float time, float wait = 0) { float from = -1; Tween(time, k => { if (from < 0) from = _glows; _glows = from + (to - from) * Even(0, 1, k); }, wait); }
 
-    void Put(int place, CubeTile offer)
+    void Put(int place, CubeTile offer, bool slow = false)
     {
         Spot s = _spots[place];
         (s.Offer, s.Taken, s.In) = (offer, false, 0);
-        Tween(0.38f, k => s.In = k);
+        Tween(slow ? 0.45f : 0.38f, k => s.In = k);
+        if (!Seal(offer)) return;
+        // It is seen that a Seal has come: its tile glows up and throws sparks.
+        Tween(1.5f, k => s.Glow = k < 0.18f ? k / 0.18f : MathF.Pow((1 - k) / 0.82f, 2), 0.12f);
+        var (x, y) = At(place); After(0.3f, () => Burst(x, y, 30, 330, true, 90));
     }
 
     // ---- the plays
@@ -223,54 +332,53 @@ sealed class CubeScene(Random random)
         if (gate) Next = "rift_open"; Cards = [];
         foreach (float w in Run(k, quick)) yield return w;
         if (s.Gifts.Length > 0) foreach (float w in Omen(k, s, quick)) yield return w;
-        else if (!gate)
-        {
-            Stop(k); Turn(34, 50, 0.533f); Tween(0.533f, t => Heat = 0.5f + 0.5f * t); Feed(k);
-            Fly(k, s);
-            yield return 0.533f;
-            Put(k, s.Offers[k]);
-            float rest = quick ? 0.42f : 0.733f;
-            Turn(50, 72, rest); Tween(rest, t => Heat = 1 - 0.9f * t);
-            yield return rest;
-        }
+        else if (!gate) foreach (float w in Poured(k, s, quick, s.Offers[k])) yield return w;
         else foreach (float w in Golden(k, s)) yield return w;
-        Turned = 0; Heat = 0.1f;
+        Heat = 0.1f;
         Show(s);
     }
 
-    /// <summary>The cube turns while the light runs round the tiles and stops on one.</summary>
-    IEnumerable<float> Run(int place, bool quick, int laps = 0)
+    /// <summary>The cube turns and opens, and molten gold runs out of it from socket to socket, slower and slower, until it stays in one.</summary>
+    IEnumerable<float> Run(int place, bool quick, bool again = false)
     {
-        float t = quick ? 0.72f : 1;
-        _sound(quick ? "turning_fast" : "turning", 1);
-        Turn(0, 34, 1.133f * t);
-        if (laps == 0) Tween(1.133f * t, k => Heat = 0.15f + 0.35f * k); else laps = 3;
-        int from = random.Next(Places), way = (laps == 0 ? quick ? 3 : 2 : laps) * Places + ((place - from) % Places + Places) % Places;
-        float before = -1;
-        _tail.Clear(); TailLight = 1;
-        Tween(1.25f * t, k =>
-        {
-            float at = from + way * (1 - MathF.Pow(1 - k, 2.35f)), last = before < 0 ? at : before;
-            _round = 0.8f * Smooth(1, 0.72f, k);
-            int points = Math.Max(1, (int)MathF.Round(_step * 480)), keep = (int)(20 + 130 * (1 - k));
-            for (int i = 1; i <= points; i++) _tail.Add(Way(last + (at - last) * i / points));
-            before = at;
-            if (_tail.Count > keep) _tail.RemoveRange(0, _tail.Count - keep);
-            for (int i = 0; i < Places; i++) _spots[i].Light = Math.Max(0, 1 - Math.Abs(((at - i) % Places + 12) % Places - 4) * 1.15f) * (0.3f + 0.5f * k);
-        });
-        yield return 1.25f * t;
-        for (int i = 0; i < Places; i++) if (i != place) _spots[i].Light = 0;
-        Tween(0.24f, k => { TailLight = 1 - k; _tail.RemoveRange(0, Math.Min(_tail.Count, (int)MathF.Round(_step * 120))); if (k >= 1) _tail.Clear(); });
+        float turn = quick ? 0.04f : 0.06f, spill = quick ? 0.20f : 0.58f; int rings = quick ? 5 : 9;
+        Gold = null; (Pour, PourAt) = (-1, -1);
+        _sound(quick ? "run_fast" : again ? "run_again" : "run", 1);
+        Lamps(1, quick ? 0.18f : 0.35f); Twist(quick ? 0.55f : 0.85f, turn);
+        Glows(0.37f, quick ? 0.2f : 0.5f, turn); Glows(0, quick ? 0.4f : 0.8f, spill + 0.1f);
+        Tween(spill, k => Heat = 0.15f + 0.35f * k);
+        yield return spill;
+        Gold = new(((place - (rings - 1)) % Places + Places) % Places, rings, quick ? 0.72f : again ? 1.5f : 1.9f, quick ? 0.20f : 0.30f);
+        yield return Gold.End - 0.07f;
     }
 
-    /// <summary>The light's place: from tile to tile, in a curve while it is fast.</summary>
-    (float X, float Y) Way(float u)
+    /// <summary>The cube flares up and its gold pours into the socket. It lifts the reward out, which goes to the rack; then the gold cools and sinks away.</summary>
+    IEnumerable<float> Poured(int place, CubeState s, bool quick, CubeTile? next)
     {
-        u = (u % Places + Places) % Places;
-        int i = Math.Min((int)u, Places - 1); float k = u - i;
-        var (a, b) = (Ring[i], Ring[(i + 1) % Places]);
-        float x = a.X + (b.X - a.X) * k, y = a.Y + (b.Y - a.Y) * k, m = 1.16f / MathF.Sqrt(x * x + y * y);
-        return (MidX + (x + (x * m - x) * _round) * Gap, MidY + (y + (y * m - y) * _round) * Gap);
+        Spot spot = _spots[place]; bool hot = Hot(spot.Offer); var (x, y) = At(place);
+        (PourAt, Pour, PourSpeed) = (place, 0, PourPace(quick));
+        float speed = PourSpeed, flight = quick ? 0.36f : 0.46f;
+        Gold!.Gone = Gold.T + 0.35f / speed; Gold.Fade = 1.15f / speed;
+        _sound(quick ? "pour_fast" : "pour", 1);
+        Tween(0.3f / speed, k => Heat = 0.5f + 0.5f * k);
+        After(0.05f / speed, () => _flares = quick ? 0.6f : 0.95f);
+        After(0.42f / speed, () =>
+        {
+            _sound(hot ? "hit_rare" : "hit", hot ? 0.8f : 0.55f);
+            if (hot) Burst(x, y, 40, 420, true, 120);
+            if (!Seal(spot.Offer)) return;
+            // The gold has found a Seal: the veil lights up behind the whole board, and a second shower of sparks goes up.
+            Flare(0.55f, 0.3f); Tween(1.3f, k => Beam = 0.75f * MathF.Pow(1 - k, 1.6f)); After(0.16f, () => Burst(x, y, 90, 860, true, 60));
+        });
+        yield return 1.6f / speed;
+        Fly(place, s, flight);
+        yield return flight;
+        Tween(0.8f / speed, k => Heat = 1 - 0.9f * k);
+        if (!quick && next is not null) Lamps(0, 0.6f);
+        yield return Math.Max(0, 3.0f - 1.6f) / speed - flight;
+        if (next is null) yield break;
+        Put(place, next, slow: !quick);
+        yield return 0.12f;
     }
 
     void Stop(int place, string? sound = null)
@@ -280,7 +388,8 @@ sealed class CubeScene(Random random)
         _sound(sound ?? (hot ? "hit_rare" : "hit"), 1);
         var (x, y) = At(place);
         Burst(x, y, hot ? 64 : 26, hot ? 620 : 380, hot, 240);
-        s.Light = 0; s.Flash = 0.001f; s.Kindles = false;
+        s.Flash = 0.001f; s.Kindles = false;
+        if (Gold is { } gold) (gold.Gone, gold.Fade) = (gold.T + 0.25f, 0.9f);
         Tween(0.6f, k => s.Flash = k);
     }
 
@@ -296,19 +405,20 @@ sealed class CubeScene(Random random)
     }
 
     /// <summary>The reward leaves its tile for the shelf, which shows it once it has landed.</summary>
-    void Fly(int place, CubeState s)
+    void Fly(int place, CubeState s, float time)
     {
         var (x, y) = At(place);
         _spots[place].Taken = true;
-        Fly(_spots[place].Offer, x, y, s.Haul, s.HaulCount);
+        Fly(_spots[place].Offer, x, y - 10, s.Haul, s.HaulCount, time, Radius(place));
     }
 
-    void Fly(CubeTile tile, float x, float y, CubeTile[] haul, int count)
+    void Fly(CubeTile tile, float x, float y, CubeTile[] haul, int count, float time = 0.47f, float room = 66)
     {
-        Flight f = new(tile, x, y, ShelfX + Math.Min(Haul.Length + Flying.Count, OnShelf - 1) * Cell + Cell / 2, 725);
+        var (toX, toY) = OnRack(Math.Min(Haul.Length + Flying.Count, OnShelf - 1));
+        Flight f = new(tile, x, y, toX, toY, room, time);
         Flying.Add(f);
         bool hot = Hot(f.Tile);
-        Tween(0.47f, k =>
+        Tween(time, k =>
         {
             f.T = k;
             if (k < 1) return;
@@ -317,7 +427,7 @@ sealed class CubeScene(Random random)
             (Haul, HaulCount, Landed) = (haul, count, 0);
             Only("landed", 0.56f, t => Landed = t);
             if (full) { Slide = 1; Only("slide", 0.26f, t => Slide = MathF.Pow(1 - t, 2)); }
-            After(0.17f, () => { _sound(hot ? "land_rare" : "land", 1); Splash(f.ToX, 750, hot); Only("wisp", 0.8f, t => Wisp = (f.ToX, t)); });
+            _sound(hot ? "land_rare" : "land", 1); Splash(f.ToX, f.ToY + 26, hot); Only("wisp", 0.8f, t => Wisp = (f.ToX, t));
         });
     }
 
@@ -331,7 +441,7 @@ sealed class CubeScene(Random random)
         Clip = "rift_open"; Next = "rift"; yield return Clips;
         _sound("rift", 1);
         Tween(0.7f, q => Ball = (x + (tx - x) * Out(q), y + (ty - y) * Out(q), 20 + 34 * Out(q), Math.Min(1, q * 2)));
-        Turn(34, 50, 0.9f); Tween(0.98f, q => Heat = 0.5f + 0.5f * q);
+        Twist(1.2f); Tween(0.98f, q => Heat = 0.5f + 0.5f * q);
         yield return 0.98f;
         Clip = "rift"; Next = "rift_close"; yield return Clips;
         Tween(0.62f, q => Ball = (tx + MathF.Sin(q * MathF.Tau) * 18, ty + MathF.Cos(q * MathF.Tau) * 12 - 12, 54 + MathF.Sin(q * 2 * MathF.Tau) * 5, 1));
@@ -343,15 +453,13 @@ sealed class CubeScene(Random random)
         Tween(0.9f, q => Beam = MathF.Pow(1 - q, 1.5f)); Flare(0.62f, 1);
         for (int i = 0; i < Places; i++) { Spot p = _spots[i]; Put(i, s.Rare[i]); Tween(0.7f + i * 0.06f, q => p.Glow = MathF.Pow(1 - q, 2)); }
         yield return 0.95f;
-        Turn(50, 72, 0.6f);
-        yield return 0.64f;
-        foreach (float w in Run(s.RareHit, false, 3)) yield return w;
-        Stop(s.RareHit, "rift_hit"); Feed(s.RareHit); Turn(34, 50, 0.533f); Tween(0.7f, q => Beam = 0.7f * MathF.Pow(1 - q, 1.5f));
-        Fly(s.RareHit, s);
-        yield return 0.73f;
+        yield return 0.3f;
+        foreach (float w in Run(s.RareHit, false, again: true)) yield return w;
+        Tween(0.9f, q => Beam = 0.55f * MathF.Pow(1 - q, 1.5f), 0.4f);
+        foreach (float w in Poured(s.RareHit, s, false, null)) yield return w;
         Clip = "rift_close"; Next = "idle"; yield return Clips;
         _sound("rift_close", 1);
-        Turn(50, 72, 0.72f); Tween(0.72f, q => Heat = 1 - 0.9f * q);
+        Lamps(0, 0.9f); Tween(0.72f, q => Heat = 1 - 0.9f * q);
         yield return 0.72f;
         Clip = "idle"; Next = null; yield return Clips;
         for (int i = 0; i < Places; i++) Put(i, i == k ? s.Offers[k] : kept[i]);
@@ -363,11 +471,11 @@ sealed class CubeScene(Random random)
     {
         const float torn = 0.30f, shown = 0.68f, apart = 0.21f;
         Stop(place, "omen"); _spots[place].Taken = true; Feed(place);
-        Turn(34, 50, 0.533f); Tween(0.533f, t => Heat = 0.5f + 0.5f * t);
+        Twist(1.1f); Tween(0.533f, t => Heat = 0.5f + 0.5f * t);
         Tween(1.8f, k => Slit = k < 1 ? 1.8f * k : -1, torn);
         After(torn + 0.16f, () => { Burst(MidX, MidY, 70, 900, true, 60); Flare(0.5f, 0.55f); });
         int n = s.Gifts.Length;
-        (float X, float Y)[] at = [(MidX + 2 * Gap + 14, MidY - Gap - 12), (MidX - 2 * Gap - 14, MidY - Gap - 12), (MidX, MidY)];
+        (float X, float Y)[] at = [(MidX + 470, MidY - 24), (MidX - 470, MidY - 24), (MidX, MidY)];
         Card[] cards = [.. s.Gifts.Select((g, i) => new Card(g, at[i].X, at[i].Y))];
         Cards = cards;
         float burst = shown + (quick ? 0.55f : 0.85f);
@@ -388,7 +496,7 @@ sealed class CubeScene(Random random)
         yield return burst + (n - 1) * apart + 0.62f;
         Put(place, s.Offers[place]);
         float rest = quick ? 0.42f : 0.733f;
-        Turn(50, 72, rest); Tween(rest, t => Heat = 1 - 0.9f * t);
+        if (!quick) Lamps(0, 0.9f); Tween(rest, t => Heat = 1 - 0.9f * t);
         yield return rest;
         Cards = []; Slit = -1;
     }
@@ -398,7 +506,7 @@ sealed class CubeScene(Random random)
     {
         Next = "doom";
         foreach (float w in Run(s.Hit, quick)) yield return w;
-        float heat = Heat;
+        float heat = Heat; if (Gold is { } gold) { (gold.Gone, gold.Fade) = (gold.T + 0.7f, 0.5f); Tween(0.4f, k => gold.Red = k); }
         Tween(0.33f, k => Dark = 0.62f * Out(k)); Tween(0.3f, k => Heat = heat * (1 - k));
         yield return 0.4f;
         Clip = "doom"; Next = null; yield return Clips;
@@ -517,7 +625,7 @@ sealed class CubeScene(Random random)
                 float a = Any(0, MathF.Tau), r = 28 * MathF.Sqrt(random.NextSingle());
                 _flakes[cell * FlakesEach + j] = new()
                 {
-                    X = ShelfX + cell * Cell + Cell / 2 + MathF.Cos(a) * r, Y = 726 + MathF.Sin(a) * r, ToX = MidX + Any(-26, 26), ToY = 448 + Any(-26, 22), Wait = BurnsAt(cell) + Any(0.1f, 0.34f), Life = Any(0.36f, 0.56f),
+                    X = OnRack(cell).X + MathF.Cos(a) * r, Y = OnRack(cell).Y + MathF.Sin(a) * r, ToX = MidX + Any(-26, 26), ToY = 448 + Any(-26, 22), Wait = BurnsAt(cell) + Any(0.1f, 0.34f), Life = Any(0.36f, 0.56f),
                     Turn = Any(0, MathF.Tau), Spin = Any(-9, 9), Size = Any(3, 10.5f), Swing = Any(6, 34), Up = Any(-10, 60), Kind = j % 5, Hot = j % 5 == 0,
                 };
             }

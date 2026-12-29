@@ -66,13 +66,18 @@ public sealed partial class PetShopTestClientMod
 
     void OpenPact()
     {
+        if (!_art.Ready)
+        {
+            _context!.Game.Toasts.Show("Pact Page", _art.Problem is null ? "The page is still being prepared. Try again in a moment." : "The page's pictures could not be read from the game. The client's log says why.", ToastSeverity.Warning);
+            return;
+        }
         StopMovie();
         _place = Place.Pact; _word = false;
         _pan = _glide = _panBefore = (0, 0); _grab = null; _dragging = _centring = false;
         for (int a = 0; a < Arms; a++) _reach[a] = PetOf(a) is >= 0 and int pet ? _pact[pet] : 0;
         for (int a = 0; a < Arms; a++) for (int k = 0; k < Nodes.Length; k++) _burst[a, k] = 9;
         _sealPlace = -1;
-        _crowned = false; _crownQuiet = true;
+        Array.Clear(_crowned); _crownQuiet = true;
         AskSeals();
         PactSound("open", 0.5f);
     }
@@ -93,7 +98,19 @@ public sealed partial class PetShopTestClientMod
         ChooseSlot(slot);
     }
 
-    void PactSound(string name, float volume = 0.7f) => _context?.Game.Audio.PlaySoundFile($"{Sounds}pact_{name}.ogg", volume);
+    void PactSound(string name, float volume = 0.7f) => PlayPage("pact_" + name, volume);
+
+    /// <summary>The page's sounds are those of the game's own passive tree, played from the game; the one of the Mythic Seals and all others are files of the mod.</summary>
+    int PlayPage(string name, float volume)
+    {
+        const string ui = "event:/Sound Effects/UI/", tree = ui + "PassiveTree/";
+        string? game = name switch
+        {
+            "pact_open" => ui + "TreeExpand/ExpandLarge.ogg", "pact_small" => ui + "Allocate_passive.ogg", "pact_notable" => tree + "MasteryAllocate/PassiveTreeMasteryAllocateChaos.ogg",
+            "pact_main" => tree + "PassiveTreeKeystone.ogg", "pact_back" => tree + "PassiveRespecApply.ogg", _ => null,
+        };
+        return game is null ? _context!.Game.Audio.PlaySoundFile($"{Sounds}{name}.ogg", volume) : _context!.Game.Audio.PlayEvent(game, volume);
+    }
 
     /// <summary>A click takes every passive up to this one, as far as the points go; on a taken passive it gives this one and those after it back.</summary>
     void ClickPassive(int pet, int node)
@@ -370,7 +387,7 @@ public sealed partial class PetShopTestClientMod
                 bool lit = reach >= k + 1;
                 fit.Image(Picture("pact_p" + pet), PanelX, PanelY + y, w, high, 1, 0xFFFFFF, 0, 105 / h, 1, 110 / h);
                 float wax = Named(k) ? 58 : 30, text = PanelX + 24 + wax + 8;
-                fit.Image(Picture("seal_r" + seal.Kind), PanelX + 22, PanelY + y + (Named(k) ? 6 : -1), wax, wax, 1, lit ? 0xFFFFFF : 0x808080u);
+                fit.Image(Picture("seal_r" + WaxOf(seal)), PanelX + 22, PanelY + y + (Named(k) ? 6 : -1), wax, wax, 1, lit ? 0xFFFFFF : 0x808080u);
                 Write(fit, seal.Name, text, PanelY + y + (Named(k) ? 8 : -1), lit ? ColourOf(seal) : 0x5F747D, 1, PanelX + w - 20 - text, 19);
                 if (Named(k)) Write(fit, seal.Base, text, PanelY + y + 34, 0x5F747D, 1, PanelX + w - 20 - text, 18);
             }

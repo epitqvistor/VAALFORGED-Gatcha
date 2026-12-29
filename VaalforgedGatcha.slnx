@@ -7,9 +7,12 @@
   <Project Path="mods/vaalforged-reliquary-hall/Client/ReliquaryHall.Client.csproj" />
   <Project Path="mods/vaalforged-reliquary-items/Server/vaalforged-reliquary-items.csproj" />
   <Project Path="mods/vaalforged-reliquary-items/Client/ReliquaryItems.Client.csproj" />
+  <Project Path="mods/vaalforged-reliquary-boss/Server/vaalforged-reliquary-boss.csproj" />
+  <Project Path="mods/vaalforged-reliquary-boss/Client/ReliquaryBoss.Client.csproj" />
   <Project Path="tools/sim/Sim.csproj" />
   <Project Path="tools/server-test/ServerTest.csproj" />
   <Project Path="tools/items-test/ItemsTest.csproj" />
+  <Project Path="tools/boss-test/BossTest.csproj" />
   <Project Path="tools/decoder-test/Tests.csproj" />
   <Project Path="tools/login-test/LoginTest.csproj" />
 </Solution>

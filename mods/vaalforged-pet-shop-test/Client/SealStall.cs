@@ -17,7 +17,7 @@ public sealed partial class PetShopTestClientMod
     static readonly string[] TierNames = ["Magic Seal", "Rare Seal", "Mythical Seal"],
         StallIcons = ["Art/2DItems/Currency/CurrencyRerollRare.dds", "Art/2DItems/Currency/CurrencyModValues.dds"],
         StallPictures = ["stall_shade", "stall_bar", "stall_bar_hover", "stall_icon", "stall_div", "cube_title", "pact_glow", "dot", "seal_text", "plan_text", "stall_letter0", "stall_letter1", "stall_letter2", "stall_leave", "stall_leave_hover",
-            "stall_cell", "stall_again", "stall_again_hover", "stall_band", "stall_on", "stall_purse", "stall_packet0", "stall_packet1", "stall_packet2", "seal_tip", "seal_rule", "seal_h1", "seal_h2", "seal_h4", "seal_h5", "stall_seal1", "stall_seal2", "stall_seal3", "stall_seal4"];
+            "stall_cell", "stall_again", "stall_again_hover", "stall_band", "stall_on", "stall_purse", "stall_packet0", "stall_packet1", "stall_packet2", "seal_tip", "seal_rule", "seal_h1", "seal_h2", "seal_h4", "seal_h5", "stall_seal1", "stall_seal2", "stall_seal3", "stall_seal4", "stall_seal6", "stall_seal7"];
     static readonly uint[] TierColour = [0xFF8888, 0x77FFFF, 0x69C4F0], TierLight = [0xF0966E, 0x5ABEE6, 0x3C8CFF];
     static readonly string[] Sayings =
     [
@@ -25,7 +25,7 @@ public sealed partial class PetShopTestClientMod
         "Each of these was sworn by something that no longer has a voice. Choose, Exile.",
         "I kept what they left behind. Pay, and I will let one of them speak again.",
     ];
-    static readonly Box BarSeals = new(330, 470, 660, 76), BarLeave = new(330, 556, 660, 76), StallLeave = new(40, 102, 134, 60), StallAgain = new(790, 904, 340, 64);
+    static readonly Box BarSeals = new(330, 430, 660, 76), BarUpgrades = new(330, 516, 660, 76), BarLeave = new(330, 602, 660, 76), StallLeave = new(40, 102, 134, 60), StallAgain = new(790, 904, 340, 64);
 
     ShopState? _stall;
     string _saying = "";
@@ -43,12 +43,12 @@ public sealed partial class PetShopTestClientMod
     readonly List<int> _stallSounds = [];
 
     static bool IsSound(ShopState? s) => s is { Event: >= 0 and <= 3, Chaos: >= 0, Divine: >= 0, Costs.Length: 3, Shelf.Length: >= 1 and <= 7, Sold: >= 0, Refresh: > 0, Refused: not null } && s.Costs.All(c => c > 0) && s.Shelf.All(t => t is >= 0 and <= 2)
-        && s.Place >= 0 && s.Place < s.Shelf.Length && (s.Event != 2 || s.Bought is { Name: not null, Base: not null, Lines: not null, Kind: >= 1 and <= 4, Rarity: >= 0 and <= 3 });
+        && s.Place >= 0 && s.Place < s.Shelf.Length && (s.Event != 2 || s.Bought is { Name: not null, Base: not null, Lines: not null, Kind: >= Lesser and <= Flame, Rarity: >= 0 and <= 3 });
 
     void OnStall(ShopState state)
     {
         if (_context is not { } context || !IsSound(state)) return;
-        if (_place is not (Place.Talk or Place.Stall))
+        if (_place is not (Place.Talk or Place.Stall or Place.Tree))
         {
             if (state.Event != 1 || !CanDraw(context)) return;
             if (_place != Place.Closed) Close();
@@ -83,6 +83,7 @@ public sealed partial class PetShopTestClientMod
     {
         if (_stall is null) return;
         _stall = null; _won = null;
+        CloseTree();
         DropMovie(ref _talkMovie);
         _cubeEnding.AddRange(new Task?[] { _talkPack, _stallLoad }.OfType<Task>().Where(t => !t.IsCompleted));
         _talkPack = null; _stallLoad = null;
@@ -94,7 +95,7 @@ public sealed partial class PetShopTestClientMod
         _stallSounds.Clear();
     }
 
-    void PlayStall(string name, float volume) => _stallSounds.Add(_context!.Game.Audio.PlaySoundFile($"{Sounds}{name}.ogg", volume));
+    void PlayStall(string name, float volume) => _stallSounds.Add(PlayPage(name, volume));
 
     void Say(string note) { _stallNote = note; _stallNoteFor = 4; PlayStall("pact_back", 0.6f); }
 
@@ -151,6 +152,8 @@ public sealed partial class PetShopTestClientMod
         _talkMovie?.Step(seconds, rgba => _talkCube = context.Game.Overlay.CreateOrUpdateTexture((uint)_talkMovie.Width, (uint)_talkMovie.Height / 2, rgba.AsSpan(0, rgba.Length / 2), _talkCube));
         if (_talkMovie?.Error is { } broken) { Fail(broken); return; }
 
+        StepTree(context, seconds);
+        if (_failed) return;
         _talkTime += seconds;
         _talkShown = Math.Min(1, _talkShown + seconds / 0.5f);
         _stallShown = Math.Clamp(_stallShown + (_place == Place.Stall && _stallBack.IsValid ? seconds : -seconds) / 0.3f, 0, 1);
@@ -188,6 +191,13 @@ public sealed partial class PetShopTestClientMod
         float mx = (mouse.MouseX - fit.Left) / fit.Scale, my = (mouse.MouseY - fit.Top) / fit.Scale;
         bool Over(Box b) => mouse.IsHovered && b.Has(mx, my);
         Action? click = null;
+        if (_treeShown > 0 || _place == Place.Tree) // the talk goes dark and the tree comes out of it
+        {
+            if (_treeShown >= 0.5f) click = DrawTree(ui, mouse, width, height); else DrawTalk(ui, fit, _ => false, width, height);
+            float dark = 1 - MathF.Abs(2 * _treeShown - 1);
+            if (dark > 0.004f) ui.CanvasRect(0, 0, width, height, (uint)(dark * 255) << 24, true);
+            return _treeShown >= 1 ? click : null;
+        }
         if (_stallShown < 1) click = DrawTalk(ui, fit, Over, width, height);
         return _stallShown > 0 ? DrawShelf(ui, fit, stall, Over, width, height) : click;
     }
@@ -220,7 +230,9 @@ public sealed partial class PetShopTestClientMod
             Caps(fit, text, mid, b.Y + 12, lit > 0.5f ? 0xFFFFFFu : Cream, centred: true);
         }
         Bar(BarSeals, "Pact Seals", true, 0.45f, () => { _place = Place.Stall; PlayStall("flip0", 0.7f); });
+        Bar(BarUpgrades, "Upgrades", false, 0.51f, OpenTree);
         Bar(BarLeave, "Goodbye", false, 0.57f, Close);
+        if (_stallNoteFor > 0 && _place == Place.Talk) Middle(fit, _stallNote, BarLeave.X + BarLeave.W / 2, 708, 21, Red, Math.Min(1, _stallNoteFor * 2));
 
         // Who speaks, and what.
         float said = Ease((_talkTime - 0.5f) / 0.5f);
@@ -378,7 +390,7 @@ public sealed partial class PetShopTestClientMod
         }
 
         float seal = 380 * (0.55f + 0.45f * rise);
-        fit.Image(Picture("stall_seal" + Math.Clamp(won.Kind, 1, 4)), x - seal / 2, y - seal / 2 + 40 * (1 - rise) + 4 * MathF.Sin(_time * 1.2f), seal, seal, Math.Min(1, rise * 1.6f));
+        fit.Image(Picture("stall_seal" + WaxOf(won)), x - seal / 2, y - seal / 2 + 40 * (1 - rise) + 4 * MathF.Sin(_time * 1.2f), seal, seal, Math.Min(1, rise * 1.6f));
         Motes(fit, new(x - 330, y - 330, 660, 660), 50, 90, rise, light);
         if (t < Risen) return;
         DrawSealTip(fit, won, x + 230, x + 230, cy, "", "");

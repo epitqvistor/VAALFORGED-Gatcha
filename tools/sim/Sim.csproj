@@ -3,5 +3,5 @@
   <PropertyGroup><OutputType>Exe</OutputType><TargetFramework>net10.0</TargetFramework><Nullable>enable</Nullable><ImplicitUsings>enable</ImplicitUsings><AllowUnsafeBlocks>true</AllowUnsafeBlocks>
   <_Ws>$([MSBuild]::GetDirectoryNameOfFileAbove('$(MSBuildThisFileDirectory)', 'VAALYTICS_WORKSPACE'))</_Ws>
   <NativeModsRoot Condition="'$(NativeModsRoot)' == ''">$(_Ws)\LocalExile-ClientExtender</NativeModsRoot></PropertyGroup>
-  <ItemGroup><Compile Include="..\..\mods\vaalforged-pet-shop-test\Client\*.cs;..\..\mods\vaalforged-pet-shop-test\PetContract.cs" /><ProjectReference Include="$(NativeModsRoot)\src\LocalExile.Client.Sdk\LocalExile.Client.Sdk.csproj" /></ItemGroup>
+  <ItemGroup><Compile Include="..\..\mods\vaalforged-pet-shop-test\Client\*.cs;..\..\mods\vaalforged-pet-shop-test\*.cs" /><ProjectReference Include="$(NativeModsRoot)\src\LocalExile.Client.Sdk\LocalExile.Client.Sdk.csproj" /></ItemGroup>
 </Project>

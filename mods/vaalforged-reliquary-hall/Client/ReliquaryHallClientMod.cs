@@ -32,6 +32,7 @@ public sealed class ReliquaryHallClientMod : IClientMod
         context.TrackDisposable(_button);
         context.Game.Frame += OnFrame;
         _voices = new HallVoices(context);
+        _voices.Ask(); // the mod may be loaded in the hall
         context.Logger.Info($"{Owner} loaded (SDK {context.SdkVersion}).");
     }
 

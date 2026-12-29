@@ -11,7 +11,7 @@ namespace Vaalytics.Mods.PetShopTest;
 /// LocalExile-Mods bridges (siphon-orb NativeBridgeProtocol, Apache-2.0): it is answered unless a GatewayBridgeBus is present,
 /// and never consumed, so every mod sees it.
 /// </summary>
-internal sealed class PetBridge(Func<Player, PetsWorn, Task> onWorn, Func<Player, Task> onAsk, Action<Player, PetsPlans> onPlans, Func<Player, object, Task> onSeals, Func<Player, object, Task> onCube, Func<Player, object, Task> onShop, Action<string> log)
+internal sealed class PetBridge(Func<Player, PetsWorn, Task> onWorn, Func<Player, Task> onAsk, Action<Player, PetsPlans> onPlans, Func<Player, object, Task> onSeals, Func<Player, object, Task> onCube, Func<Player, object, Task> onShop, Func<Player, object, Task> onUpgrades, Action<string> log)
 {
     const string SystemChannel = "__host";
     const string GatewayBusDomainKey = "LocalExile.NativeMods.GatewayBus.v1";
@@ -38,6 +38,7 @@ internal sealed class PetBridge(Func<Player, PetsWorn, Task> onWorn, Func<Player
         else if (ReadSeals(type, json) is { } wish) await onSeals(player, wish);
         else if (ReadCube(type, json) is { } cube) await onCube(player, cube);
         else if (ReadShop(type, json) is { } trade) await onShop(player, trade);
+        else if (ReadUpgrades(type, json) is { } upgrade) await onUpgrades(player, upgrade);
         return true;
     }
 
@@ -106,6 +107,23 @@ internal sealed class PetBridge(Func<Player, PetsWorn, Task> onWorn, Func<Player
         catch (JsonException) { return null; }
     }
 
+    /// <summary>A sound <see cref="UpgradesAsk"/>, <see cref="UpgradesTake"/> or <see cref="UpgradesRebirth"/>, else null. Whether the nodes may be taken is the desk's to say.</summary>
+    internal static object? ReadUpgrades(string type, string json)
+    {
+        if (type == nameof(UpgradesAsk)) return new UpgradesAsk();
+        if (type is not (nameof(UpgradesTake) or nameof(UpgradesRebirth))) return null;
+        try
+        {
+            using JsonDocument document = JsonDocument.Parse(json);
+            if (document.RootElement.ValueKind != JsonValueKind.Object) return null;
+            JsonElement value = document.RootElement.EnumerateObject().FirstOrDefault(p => p.Name.Equals(type == nameof(UpgradesTake) ? nameof(UpgradesTake.Taken) : nameof(UpgradesRebirth.Reborn), StringComparison.OrdinalIgnoreCase)).Value;
+            if (type == nameof(UpgradesRebirth)) return value.ValueKind == JsonValueKind.Number && value.TryGetInt32(out int reborn) && reborn >= 0 ? new UpgradesRebirth(reborn) : null;
+            return value.ValueKind == JsonValueKind.Array && value.GetArrayLength() <= Upgrades.All.Length && value.EnumerateArray().All(id => id.ValueKind == JsonValueKind.String)
+                ? new UpgradesTake([.. value.EnumerateArray().Select(id => id.GetString()!).Distinct()]) : null;
+        }
+        catch (Exception e) when (e is JsonException or InvalidOperationException) { return null; } // the second one: text that is no Unicode
+    }
+
     static int[]? Numbers(JsonElement message, string name)
     {
         if (message.ValueKind != JsonValueKind.Object) return null;
@@ -140,6 +158,15 @@ internal sealed class PetBridge(Func<Player, PetsWorn, Task> onWorn, Func<Player
     public Task TellAsync(Player player, ShopState shop) => SendAsync(player, Companions.Channel, nameof(ShopState), Write(shop), "seal shop");
 
     public Task TellAsync(Player player, ShopShut _) => SendAsync(player, Companions.Channel, nameof(ShopShut), "{}", "seal shop");
+
+    public Task TellAsync(Player player, UpgradesState upgrades) => SendAsync(player, Companions.Channel, nameof(UpgradesState), Write(upgrades), "upgrades");
+
+    internal static string Write(UpgradesState upgrades) => UpgradeSave.Json(w =>
+    {
+        w.WriteNumber("event", upgrades.Event); w.WriteNumber("total", upgrades.Total); w.WriteNumber("reborn", upgrades.Reborn);
+        w.WriteStartArray("taken"); foreach (string id in upgrades.Taken) w.WriteStringValue(id); w.WriteEndArray();
+        w.WriteString("refused", upgrades.Refused); w.WriteNumber("gathered", upgrades.Gathered); w.WriteNumber("stones", upgrades.Stones);
+    });
 
     internal static string Write(ShopState shop)
     {
@@ -185,7 +212,7 @@ internal sealed class PetBridge(Func<Player, PetsWorn, Task> onWorn, Func<Player
                 w.WriteEndArray();
             }
             w.WriteStartObject();
-            w.WriteNumber("turn", cube.Turn); w.WriteNumber("event", cube.Event); w.WriteNumber("shards", cube.Shards); w.WriteNumber("cost", cube.Cost); w.WriteNumber("wagers", cube.Wagers);
+            w.WriteNumber("turn", cube.Turn); w.WriteNumber("event", cube.Event); w.WriteNumber("shards", cube.Shards); w.WriteNumber("cost", cube.Cost); w.WriteNumber("wagers", cube.Wagers); w.WriteNumber("mostWagers", cube.MostWagers);
             Tiles("offers", cube.Offers); Tiles("haul", cube.Haul); w.WriteNumber("haulCount", cube.HaulCount);
             w.WriteNumber("hit", cube.Hit); Tiles("rare", cube.Rare); w.WriteNumber("rareHit", cube.RareHit); w.WriteString("refused", cube.Refused); w.WriteNumber("times", cube.Times); Tiles("gifts", cube.Gifts);
             w.WriteEndObject();
@@ -196,7 +223,7 @@ internal sealed class PetBridge(Func<Player, PetsWorn, Task> onWorn, Func<Player
     internal static string Write(HollowState hollow)
     {
         static string Say(bool yes) => yes ? "true" : "false";
-        return $$"""{"shards":{{hollow.Shards}},"cost":{{hollow.Cost}},"shown":{{Say(hollow.Shown)}},"waiting":{{Say(hollow.Waiting)}},"gain":{{hollow.Gain}},"from":{{hollow.From}}}""";
+        return $$"""{"shards":{{hollow.Shards}},"cost":{{hollow.Cost}},"shown":{{Say(hollow.Shown)}},"waiting":{{Say(hollow.Waiting)}},"gain":{{hollow.Gain}},"from":{{hollow.From}},"free":{{hollow.Free}}}""";
     }
 
     internal static string Write(SealsState seals)

@@ -4,7 +4,7 @@ using GameServer.Modding;
 
 namespace Vaalytics.Mods.PetShopTest;
 
-/// <summary>From settings.json: what an unopened Seal costs, and how often a rare one holds something better than a Lesser Seal.</summary>
+/// <summary>From settings.json: what an unopened Seal costs, and how often a rare one holds something else than a Lion Seal.</summary>
 internal sealed record ShopSettings(double MagicPrice = 10, double RarePrice = 30, double MythicPrice = 5, double RefreshPrice = 2, double TwinOath = 0.12, double Codicil = 0.08);
 
 /// <summary>
@@ -18,7 +18,6 @@ internal sealed class SealShop(ShopSettings settings, Func<Player, string> keyOf
     internal const string Decoration = "Metadata/Items/Hideout/Mods/vaalforged-pet-shop-test/HollowReliquary";
     internal static readonly uint DecorationHash = ItemCatalog.ComputeHash32(Decoration), Chaos = ItemCatalog.ComputeHash32("Metadata/Items/Currency/CurrencyRerollRare"),
         Divine = ItemCatalog.ComputeHash32("Metadata/Items/Currency/CurrencyModValues");
-    static readonly uint Transmutation = ItemCatalog.ComputeHash32("Metadata/Items/Currency/CurrencyUpgradeToMagic"), Alchemy = ItemCatalog.ComputeHash32("Metadata/Items/Currency/CurrencyUpgradeToRare");
     /// <summary>From how far it is used, as the client walks up to it, and how far from it one may still buy, in cells.</summary>
     const int Near = 20, Reach = 60;
     /// <summary>The tier of each place on the shelf.</summary>
@@ -102,6 +101,9 @@ internal sealed class SealShop(ShopSettings settings, Func<Player, string> keyOf
         await tell(player, State(player, refused.Length > 0 ? 0 : bought is null ? 3 : 2, place, bought, refused));
     });
 
+    /// <summary>Why the player may do nothing at the Reliquary they speak with, or an empty text; null when they speak with none.</summary>
+    internal string? Barred(Player player) => _open.TryGetValue(keyOf(player), out var open) && ReferenceEquals(open.Where, player.Instance) ? Refusal(player, open.At) : null;
+
     static string Refusal(Player player, (int X, int Y)? at)
     {
         if (player.PlayerLife == 0) return "The dead cannot trade.";
@@ -146,17 +148,17 @@ internal sealed class SealShop(ShopSettings settings, Func<Player, string> keyOf
         return (shown, "");
     }
 
-    /// <summary>What lies in an unopened Seal. Tier 0 is a magic Lesser Seal, tier 1 a rare one, sometimes a Twin Oath or a Codicil, tier 2 a Mythic Seal, of which there is one so far.</summary>
+    /// <summary>What lies in an unopened Seal. Tier 0 is a Drake Seal, tier 1 a Lion Seal, sometimes a Twin Oath or a Codicil, tier 2 one of the two Mythic Seals.</summary>
     internal static Item? Roll(Player player, int tier, ShopSettings settings, Random random)
     {
-        if (tier == 2) return SealItems.MakeCrown(player);
+        if (tier == 2) return random.Next(2) == 0 ? SealItems.MakeCrown(player) : SealItems.MakeFlame(player);
         if (tier == 1)
         {
             double roll = random.NextDouble();
             if (roll < settings.TwinOath) return SealItems.MakeGate(player);
             if (roll < settings.TwinOath + settings.Codicil) return SealItems.MakeCodicil(player, random);
         }
-        return SealItems.MakeLesser(player) is { } plain ? Game.CurrencyResult(player, plain, tier == 1 ? Alchemy : Transmutation, random) : null;
+        return tier == 1 ? SealItems.MakeLion(player, random) : SealItems.MakeDrake(player, random);
     }
 
     /// <summary>One thing at a time for a character, however many messages come. No error leaves: it would close the connection.</summary>

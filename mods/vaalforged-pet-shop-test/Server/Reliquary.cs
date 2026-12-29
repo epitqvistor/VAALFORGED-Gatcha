@@ -19,7 +19,7 @@ internal sealed class Reliquary(Func<Player, string> keyOf, Func<Player, bool> h
     internal const string Own = "Metadata/MiscellaneousObjects/Mods/vaalforged-pet-shop-test/HollowReliquary", Stock = "Metadata/MapDevices/PuzzleCubeMapDevice/PuzzleCubeMapDeviceButtonMagma";
     internal const string Common = "Metadata/Monsters/LeagueDelve/ProtoVaalWarrior", Magic = "Metadata/Monsters/LeagueDelve/ProtoVaalWarriorElite",
         Rare = "Metadata/Monsters/RockGolem/RockGolemDelveMagma";
-    internal const int Monsters = 60, Apart = 30, DrawCost = 8, Carried = 40;
+    internal const int Monsters = 60, Apart = 30, DrawCost = 8;
     /// <summary>Cells from which they notice a player, and to which they follow one. The stock Stoneskins notice at 20 cells only, so
     /// that they stand still until they are walked into.</summary>
     internal const int Notice = 70, Follow = 135;
@@ -28,7 +28,7 @@ internal sealed class Reliquary(Func<Player, string> keyOf, Func<Player, bool> h
     /// <summary>MinimapIcons row + 1: the small, medium and large green diamond of the loot filters (LootFilter…GreenDiamond).</summary>
     const int SmallMark = 70, MediumMark = 69, LargeMark = 68;
     const string SaveKey = "vaalforged-pet-shop-test.hollow-shards";
-    const string Usage = "/hollow | start | cube | skull | omen | times <1-3> | give <1-200> | reset | shop";
+    const string Usage = "/hollow | start | cube | skull | omen | times <1-3> | give <1-200> | reset | shop | points <0-40> | tree <upgrade> | reborn <0-6> | gathered <0-10000>";
 
     /// <summary>The mechanic in one instance. What must outlive a reload of the mod is in <paramref name="kept"/>.</summary>
     sealed class Run(ConcurrentDictionary<string, object> kept)
@@ -36,6 +36,8 @@ internal sealed class Reliquary(Func<Player, string> keyOf, Func<Player, bool> h
         internal readonly HashSet<uint> Alive = (HashSet<uint>)kept.GetOrAdd("alive", _ => new HashSet<uint>());
         internal readonly HashSet<string> Characters = (HashSet<string>)kept.GetOrAdd("characters", _ => new HashSet<string>());
         internal readonly SemaphoreSlim Gate = new(1, 1);
+        /// <summary>Who has the shards of the living Hollowed already (Come to Hand): their later deaths give that character none.</summary>
+        internal readonly HashSet<string> Handed = (HashSet<string>)kept.GetOrAdd("handed", _ => new HashSet<string>());
         internal int Placed { get => Get("placed", 0); set => kept["placed"] = value; }
         internal readonly Dictionary<uint, double> Rests = [];   // until when a strolling monster stands
         internal double NextStroll;
@@ -71,6 +73,9 @@ internal sealed class Reliquary(Func<Player, string> keyOf, Func<Player, bool> h
     /// <summary>The level of a player's Thornbound Bride, which finds more shards.</summary>
     internal Func<Player, int> BrideOf = _ => 0;
     internal bool OwnObject = true;
+    /// <summary>Whether the mechanic is in every map, and its chance if it is not.</summary>
+    internal bool Always;
+    internal double MapChance = .25;
     /// <summary>For /hollow shop: the trade of the hideout's Reliquary, without one.</summary>
     internal Func<Player, Task> Trade = _ => Task.CompletedTask;
 
@@ -117,20 +122,37 @@ internal sealed class Reliquary(Func<Player, string> keyOf, Func<Player, bool> h
         return now;
     }
 
-    /// <summary>Takes the shards of one draw; false, and none taken, when there are not enough.</summary>
-    internal static bool Pay(Player player)
+    /// <summary>Takes the shards of a draw; false, and none taken, when there are not enough.</summary>
+    internal static bool Pay(Player player, int cost)
     {
         bool paid = false;
-        Change(player, n => (paid = n >= DrawCost) ? n - DrawCost : n);
+        Change(player, n => (paid = n >= cost) ? n - cost : n);
         return paid;
     }
 
-    /// <summary>A character that comes to a new Reliquary brings no more than <see cref="Carried"/> shards along.</summary>
+    /// <summary>The upgrades that count for a player in this map: those it was entered with.</summary>
+    static UpgradeRules RulesOf(Player player, Run run) => UpgradeBook.For(player, run.Key);
+
+    /// <summary>The upgrades that count where the player is.</summary>
+    internal UpgradeRules RulesOf(Player player) => RunOf(player) is { } run ? RulesOf(player, run) : UpgradeBook.Now(player);
+
+    /// <summary>A character that comes to a new Reliquary brings only so many shards along.</summary>
     void Enter(Player player, Run run)
     {
         bool first;
         lock (run) first = run.Characters.Add(keyOf(player));
-        if (first && ShardsOf(player) > Carried) Change(player, n => Math.Min(n, Carried));
+        if (!first) return;
+        int carried = RulesOf(player, run).Carried;
+        if (ShardsOf(player) > carried) Change(player, n => Math.Min(n, carried));
+    }
+
+    /// <summary>Gives shards, which count for the points of the upgrades too.</summary>
+    async Task GainAsync(Player player, int gain, uint from = 0)
+    {
+        if (gain <= 0) return;
+        Change(player, n => n + gain);
+        UpgradeBook.Gather(player, gain);
+        await ShowAsync(player, gain, from);
     }
 
     /// <summary>What the client half shows; without the mechanic in this area, nothing.</summary>
@@ -140,7 +162,9 @@ internal sealed class Reliquary(Func<Player, string> keyOf, Func<Player, bool> h
         Run? run = RunOf(player);
         if (run is null) { await tell(player, new(0, DrawCost, false, false, 0, 0)); return; }
         Enter(player, run);
-        await tell(player, new(ShardsOf(player), DrawCost, true, run.Cube != 0 && !CubeDesk.Ended(player, run.Key), gain, from));
+        UpgradeRules rules = RulesOf(player, run);
+        int free = rules.FirstFree > 0 ? Math.Max(0, rules.FirstFree - CubeDesk.Drawn(player, run.Key)) : 0;
+        await tell(player, new(ShardsOf(player), rules.Cost, true, run.Cube != 0 && !CubeDesk.Ended(player, run.Key), gain, from, free));
     }
 
     /// <summary>The client entered an area. The Reliquary that nobody was there to see appear appears now.</summary>
@@ -155,8 +179,16 @@ internal sealed class Reliquary(Func<Player, string> keyOf, Func<Player, bool> h
     async Task PopulateAsync(AreaPopulated area)
     {
         Player player = area.Player;
-        if (ServerLevels.IsMapArea(player.Layout.Id) && Game.AllowsRandomLeagueEncounters(player)) await StartAsync(area);
+        if (!ServerLevels.IsMapArea(player.Layout.Id) || !Game.AllowsRandomLeagueEncounters(player) || RunOf(player) is not null) return;
+        UpgradeSave save = UpgradeBook.Of(player);
+        bool lands = Lands(area, UpgradeBook.Now(player), save.Missed);
+        int missed = lands ? 0 : save.Missed + 1;
+        if (missed != save.Missed) UpgradeBook.Change(player, s => s with { Missed = missed });
+        if (lands) await StartAsync(area);
     }
+
+    /// <summary>Whether this map has the mechanic, by the upgrades of the player who opened it and how many maps before had none.</summary>
+    internal bool Lands(AreaPopulated area, UpgradeRules opener, int missed) => Always || new Random(area.Seed ^ 0x446f6f72).NextDouble() < opener.ChanceOfMap(MapChance, missed);
 
     async Task<bool> StartAsync(AreaPopulated area)
     {
@@ -170,7 +202,8 @@ internal sealed class Reliquary(Func<Player, string> keyOf, Func<Player, bool> h
         Kept.AddOrUpdate(instance, kept);
         var rng = new Random(area.Seed ^ 0x486f6c6c);
         List<(int X, int Y)> taken = [];
-        for (int i = 0; i < Monsters; i++)
+        int monsters = UpgradeRules.Round(Monsters * UpgradeBook.Now(player).Hollowed, rng);
+        for (int i = 0; i < monsters; i++)
         {
             // Anywhere in the map, among its own monsters too; only not on top of each other.
             if (AreaPopulation.EncounterSpot(area, taken, rng, Apart) is not { } at) break;
@@ -244,13 +277,13 @@ internal sealed class Reliquary(Func<Player, string> keyOf, Func<Player, bool> h
     }
 
     /// <summary>Rare monsters give most, Magic ones more often than Normal ones.</summary>
-    internal static int Roll(MonsterRarity rarity, Random rng) => rarity switch
+    internal static int Roll(MonsterRarity rarity, Random rng, UpgradeRules rules) => UpgradeRules.Round(rules.Shards * rarity switch
     {
-        MonsterRarity.Rare => rng.Next(4, 7),
-        MonsterRarity.Magic => rng.Next(100) < 60 ? rng.Next(1, 3) : 0,
+        MonsterRarity.Rare => rng.Next(4, 7) + rules.RareMore,
+        MonsterRarity.Magic => rules.MagicAlways || rng.Next(100) < 60 ? rng.Next(1, 3) : 0,
         MonsterRarity.Normal => rng.Next(100) < 25 ? 1 : 0,
         _ => 0,
-    };
+    }, rng);
 
     async Task KilledAsync(MonsterKill kill)
     {
@@ -264,28 +297,45 @@ internal sealed class Reliquary(Func<Player, string> keyOf, Func<Player, bool> h
             // The map's completion may be told before its boss's death, so the last one counts until the Reliquary stands.
             if (!ours && kill.Monster.Rarity == MonsterRarity.Unique && run.Cube == 0) run.Boss = (kill.Monster.X, kill.Monster.Y);
         }
-        if (!ours || Roll(kill.Monster.Rarity, Random.Shared) is not (> 0 and int gain)) return;
-        foreach (Player player in Clients(kill.Player))
+        if (!ours) return;
+        foreach (Player player in Clients(kill.Player)) // each by their own upgrades and luck
         {
             Enter(player, run);
-            int own = BrideEffects.MoreShards(gain, BrideOf(player), Random.Shared);
-            Change(player, n => n + own);
-            await ShowAsync(player, own, kill.Monster.ObjectId);
+            lock (run) if (run.Handed.Contains(keyOf(player))) continue;
+            if (Roll(kill.Monster.Rarity, Random.Shared, RulesOf(player, run)) is > 0 and int gain)
+                await GainAsync(player, BrideEffects.MoreShards(gain, BrideOf(player), Random.Shared), kill.Monster.ObjectId);
+        }
+    }
+
+    /// <summary>Come to Hand: the map is completed, and a part of what the living Hollowed hold comes to whoever has the upgrade.</summary>
+    async Task HandAsync(Player player, Run run)
+    {
+        MonsterRarity[] living;
+        lock (run) living = [.. run.Alive.Select(id => player.Area.Monsters.GetValueOrDefault(id)).OfType<SpawnedMonster>().Where(m => !m.Dead).Select(m => m.Rarity)];
+        foreach (Player client in Clients(player))
+        {
+            Enter(client, run);
+            UpgradeRules rules = RulesOf(client, run);
+            if (rules.AtHand <= 0) continue;
+            lock (run) if (!run.Handed.Add(keyOf(client))) continue;
+            int held = living.Sum(rarity => Roll(rarity, Random.Shared, rules));
+            await GainAsync(client, UpgradeRules.Round(held * rules.AtHand, Random.Shared));
         }
     }
 
     // ---- the Reliquary
 
-    Task CompletedAsync(Player player)
+    async Task CompletedAsync(Player player)
     {
-        if (RunOf(player) is not { } run) return Task.CompletedTask;
+        if (RunOf(player) is not { } run) return;
         lock (run)
         {
-            if (run.Completed) return Task.CompletedTask; // told once for each player
+            if (run.Completed) return; // told once for each player
             run.Completed = true;
         }
         _ = LaterAsync(player, run); // the rest of the map's completion does not wait for it
-        return Task.CompletedTask;
+        try { await HandAsync(player, run); }
+        catch (Exception ex) { log($"Hollow Reliquary: {ex}"); }
     }
 
     async Task LaterAsync(Player player, Run run)
@@ -322,8 +372,10 @@ internal sealed class Reliquary(Func<Player, string> keyOf, Func<Player, bool> h
         if (player.PlayerLife == 0) return true;
         int reach = Math.Max(3, player.StationaryInteractionSize(run.Cube));
         if (!await Program.WorldOf(Program.PlayerOf(player)).WalkUpTo(run.CubeAt.X, run.CubeAt.Y, reach, at) || !here(player)) return true;
-        log($"Hollow Reliquary: {keyOf(player).Split('|')[^1]} used it with {ShardsOf(player)} shards.");
-        if (!await Desk.OpenAsync(player)) await Program.PlayerOf(player).Tell("The Reliquary is empty.");
+        int before = ShardsOf(player);
+        log($"Hollow Reliquary: {keyOf(player).Split('|')[^1]} used it with {before} shards.");
+        if (!await Desk.OpenAsync(player))
+            await Program.PlayerOf(player).Tell(before - ShardsOf(player) is > 0 and var lost ? $"The Reliquary is empty. It took your {lost} Hollow Shard{(lost == 1 ? "" : "s")}." : "The Reliquary is empty.");
         return true;
     }
 
@@ -355,10 +407,36 @@ internal sealed class Reliquary(Func<Player, string> keyOf, Func<Player, bool> h
             case "skull": await to.Tell(await Desk.SignAsync(player, CubeGame.Skull) ? "The Red Skull is among the offers." : "Open the Reliquary first."); break;
             case "omen": await to.Tell(await Desk.SignAsync(player, CubeGame.Omen) ? "The Hollow Omen is among the offers." : "Open the Reliquary first."); break;
             case "times" when args.Length == 2 && Parse(args[1]) is >= 1 and <= 3 and int times: await to.Tell(await Desk.TimesAsync(player, times) ? $"Its rewards are multiplied by {times}. Open it again." : "Open the Reliquary first."); break;
-            case "give" when args.Length == 2 && Parse(args[1]) is >= 1 and <= 200 and int more: Change(player, n => n + more); await ShowAsync(player, more); break;
+            case "give" when args.Length == 2 && Parse(args[1]) is >= 1 and <= 200 and int more: await GainAsync(player, more); break;
             case "shop": await Trade(player); break;
             case "reset": Change(player, _ => 0); await ShowAsync(player); break;
+            case "points" when args.Length == 2 && int.TryParse(args[1], NumberStyles.None, CultureInfo.InvariantCulture, out int points) && points <= Upgrades.MostPoints:
+                UpgradeBook.Change(player, s => s with { Total = points * Upgrades.ShardsEach });
+                await to.Tell($"Upgrade points: {points}."); break;
+            case "reborn" when args.Length == 2 && int.TryParse(args[1], NumberStyles.None, CultureInfo.InvariantCulture, out int reborn) && reborn <= Upgrades.MostReborn:
+                UpgradeBook.Change(player, s => s with { Reborn = reborn });
+                await to.Tell($"Hollow Points: {reborn}."); break;
+            case "gathered" when args.Length == 2 && int.TryParse(args[1], NumberStyles.None, CultureInfo.InvariantCulture, out int gathered) && gathered <= Upgrades.RebirthShards:
+                UpgradeBook.Change(player, s => s with { Gathered = gathered });
+                await to.Tell($"Hollow Shards gathered for a rebirth: {gathered}."); break;
+            case "tree" when args.Length > 1: await to.Tell(TakeWay(player, string.Join(' ', args[1..]))); break;
             default: await to.Tell(Usage); break;
         }
+    }
+
+    /// <summary>For /hollow tree: takes the shortest way to an upgrade and gives the points it lacks.</summary>
+    static string TakeWay(Player player, string name)
+    {
+        int[] named = [.. Enumerable.Range(0, Upgrades.All.Length).Where(i => Upgrades.All[i].Name.Equals(name, StringComparison.OrdinalIgnoreCase))];
+        if (named.Length == 0) return "No such upgrade.";
+        if (!named.Any(Upgrades.Open)) return "That upgrade is not built yet.";
+        HashSet<int> taken = UpgradeBook.Taken(player);
+        if (named.Select(i => Upgrades.WayTo(taken, i)).Where(w => w.Length > 0).MinBy(w => w.Length) is not { } way) return "You have it already.";
+        taken.UnionWith(way);
+        int beneath = taken.Count(i => Upgrades.All[i].Beneath), above = taken.Count - beneath;
+        if (above > Upgrades.MostPoints || beneath > Upgrades.MostReborn) return "Not enough points.";
+        UpgradeBook.Change(player, s => s with { Total = Math.Max(s.Total, above * Upgrades.ShardsEach), Reborn = Math.Max(s.Reborn, beneath) });
+        string refused = UpgradeBook.Take(player, taken);
+        return refused.Length > 0 ? refused : $"{Upgrades.All[way[^1]].Name}: {way.Length} nodes taken. They count from the next map on.";
     }
 }

@@ -9,10 +9,10 @@ namespace Vaalytics.Mods.PetShopTest;
 /// Answers what the client half wishes of the Reliquary. The rules are CubeGame's; here the shards are taken, each step is saved with
 /// the character before anyone is told of it, and the rewards are handed out. Nothing the client says is believed but which button it pressed.
 /// </summary>
-internal sealed class CubeDesk(Func<Player, RewardTable> tableOf, Func<Player, (string Map, (int X, int Y) At, uint Id)?> cubeOf, Func<Player, string> keyOf,
+internal sealed class CubeDesk(Func<Player, RewardTable> tableOf, Func<Player, UpgradeRules> rulesOf, Func<Player, (string Map, (int X, int Y) At, uint Id)?> cubeOf, Func<Player, string> keyOf,
     Func<Player, bool> here, Func<Player, CubeState, Task> tell, Func<Player, Task> shut, Func<Player, Task> count, Action<string> log)
 {
-    const string SaveKey = "vaalforged-pet-shop-test.hollow-cube";
+    const string SaveKey = "vaalforged-pet-shop-test.hollow-cube", BeforeKey = "vaalforged-pet-shop-test.hollow-cubes-before";
     /// <summary>How far from the Reliquary its window still works, in cells, and how many of the newest rewards the client is told of.</summary>
     const int Reach = 60, Shown = 40;
 
@@ -37,8 +37,25 @@ internal sealed class CubeDesk(Func<Player, RewardTable> tableOf, Func<Player, (
         if (!Data(player).Change(SaveKey, _ => save.Write())) throw new InvalidOperationException("the character's data was not saved");
     }
 
+    /// <summary>The Reliquaries of the maps before, one in each line, the latest first. What was not claimed in them is gone, but no draw and no wager comes back.</summary>
+    static IEnumerable<CubeSave> Before(string? text) => (text ?? "").Split('\n', StringSplitOptions.RemoveEmptyEntries).Select(CubeSave.Read).OfType<CubeSave>();
+
+    /// <summary>The Reliquary of this map as the character left it, or null.</summary>
+    static CubeSave? Left(Player player, string map) => CubeSave.Read(SaveOf(player)) is { } last && last.Map == map ? last : Before(Data(player).Get(BeforeKey)).FirstOrDefault(s => s.Map == map);
+
+    /// <summary>Saves the Reliquary of another map than the last one, which is kept among those before.</summary>
+    static void Turn(Player player, CubeSave last, CubeSave save) => Saves.Atomically(() =>
+    {
+        if (!Data(player).Change(BeforeKey, text => string.Join('\n', Before(text).Where(s => s.Map != last.Map && s.Map != save.Map).Prepend(last with { Haul = [] }).Take(UpgradeBook.MostMaps).Select(s => s.Write()))))
+            throw new InvalidOperationException("the character's data was not saved");
+        Save(player, save);
+    });
+
+    /// <summary>How many draws the character has made in this map.</summary>
+    internal static int Drawn(Player player, string map) => Left(player, map)?.Drawn ?? 0;
+
     /// <summary>Whether the character is done with the Reliquary of this map.</summary>
-    internal static bool Ended(Player player, string map) => CubeSave.Read(SaveOf(player)) is { Ended: true } save && save.Map == map;
+    internal static bool Ended(Player player, string map) => Left(player, map) is { Ended: true };
 
     /// <summary>The player used the Reliquary: its window opens as it was left, or as a new one. False when it is empty.</summary>
     internal async Task<bool> OpenAsync(Player player)
@@ -47,13 +64,22 @@ internal sealed class CubeDesk(Func<Player, RewardTable> tableOf, Func<Player, (
         await AloneAsync(player, async () =>
         {
             if (cubeOf(player) is not { } cube) return;
-            CubeSave? before = CubeSave.Read(SaveOf(player));
-            CubeSave save = CubeGame.Open(before, cube.Map, tableOf(player), Random.Shared, log);
-            if (save.Ended) return;
+            CubeSave? last = CubeSave.Read(SaveOf(player)), before = last;
+            if (last is not null && last.Map != cube.Map && Left(player, cube.Map) is { } left) before = left with { Turn = Math.Max(left.Turn, last.Turn) + 1 };
+            CubeSave save = CubeGame.Open(before, cube.Map, tableOf(player), Random.Shared, log, rulesOf(player));
+            if (save.Ended)
+            {
+                if (before?.Map == save.Map) return;
+                Saves.Atomically(() => { Keep(save); Reliquary.Pay(player, Reliquary.ShardsOf(player)); }); // Empty Promise: it was empty from the start, takes the shards, and stays so
+                await count(player);
+                return;
+            }
             if (save.Times == 0) save = save with { Times = Math.Clamp(Multiply(BrideOf(player)), 1, CubeGame.MostTimes) };
-            if (save != before) Save(player, save);
+            if (save != last) Keep(save);
             open = true;
             await tell(player, State(player, save, 1));
+
+            void Keep(CubeSave now) { if (last is null || last.Map == now.Map) Save(player, now); else Turn(player, last, now); }
         });
         return open;
     }
@@ -77,21 +103,26 @@ internal sealed class CubeDesk(Func<Player, RewardTable> tableOf, Func<Player, (
         if (answer is not null) await count(player);
     });
 
-    static string Refusal(Player player, (int X, int Y) at, CubeSave save, int kind)
+    string Refusal(Player player, (int X, int Y) at, CubeSave save, int kind)
     {
         if (save.Ended) return "The Reliquary is empty.";
         if (player.PlayerLife == 0) return "The dead cannot use it.";
         var (x, y) = player.Walk.Position(Game.AreaTime(player));
         if (Math.Pow(x - at.X, 2) + Math.Pow(y - at.Y, 2) > Reach * Reach) return "The Reliquary is too far away.";
-        return kind == 1 && Reliquary.ShardsOf(player) < Reliquary.DrawCost ? "Not enough Hollow Shards." : "";
+        return kind == 1 && Reliquary.ShardsOf(player) < CostOf(player, save) ? "Not enough Hollow Shards." : "";
     }
+
+    int CostOf(Player player, CubeSave save) => CubeGame.CostOf(save, rulesOf(player), UpgradeBook.Of(player).Draws);
 
     CubeState? Draw(Player player, CubeSave save)
     {
-        if (CubeGame.Draw(save, save.Turn, tableOf(player), Random.Shared) is not { } step) return null;
+        UpgradeRules rules = rulesOf(player);
+        if (CubeGame.Draw(save, save.Turn, tableOf(player), Random.Shared, rules) is not { } step) return null;
+        int cost = rules.FreeDraw > 0 && Random.Shared.NextDouble() < rules.FreeDraw ? 0 : CostOf(player, save);
         Saves.Atomically(() =>
         {
-            if (!Reliquary.Pay(player)) throw new InvalidOperationException("the shards were gone");
+            if (!Reliquary.Pay(player, cost)) throw new InvalidOperationException("the shards were gone");
+            UpgradeBook.Change(player, s => s with { Draws = s.Draws == int.MaxValue ? 0 : s.Draws + 1 });
             Save(player, step.Save);
         });
         return State(player, step.Save, step.Doomed ? 6 : 2, step);
@@ -99,7 +130,7 @@ internal sealed class CubeDesk(Func<Player, RewardTable> tableOf, Func<Player, (
 
     CubeState? Wager(Player player, CubeSave save)
     {
-        if (CubeGame.Wager(save, save.Turn, Random.Shared) is not { } step) return null;
+        if (CubeGame.Wager(save, save.Turn, Random.Shared, rulesOf(player)) is not { } step) return null;
         Save(player, step.Save);
         return State(player, step.Save, step.Won == true ? 3 : 4);
     }
@@ -151,8 +182,8 @@ internal sealed class CubeDesk(Func<Player, RewardTable> tableOf, Func<Player, (
     {
         RewardTable table = tableOf(player);
         CubeTile[] Tiles(IEnumerable<Pile> piles, bool rare = false) => [.. piles.Select(p => Tile(table, p, rare))];
-        return new(save.Turn, happened, Reliquary.ShardsOf(player), Reliquary.DrawCost, save.Wagers, Tiles(save.Offers), Tiles(save.Haul.TakeLast(Shown)), save.Haul.Length,
-            step?.Hit ?? -1, Tiles(step?.Rare ?? [], rare: true), step?.RareHit ?? -1, refused, Math.Max(1, save.Times), Tiles(step?.Gifts ?? []));
+        return new(save.Turn, happened, Reliquary.ShardsOf(player), CostOf(player, save), save.Wagers, Tiles(save.Offers), Tiles(save.Haul.TakeLast(Shown)), save.Haul.Length,
+            step?.Hit ?? -1, Tiles(step?.Rare ?? [], rare: true), step?.RareHit ?? -1, refused, Math.Max(1, save.Times), Tiles(step?.Gifts ?? []), rulesOf(player).Wagers);
     }
 
     static CubeTile Tile(RewardTable table, Pile pile, bool rare) => pile.Key switch

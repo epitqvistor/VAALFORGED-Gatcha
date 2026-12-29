@@ -32,7 +32,6 @@ internal sealed class HallVoices : IDisposable
         context.Game.Lifecycle.AreaEntered += OnEntered;
         context.Game.Lifecycle.AreaLeft += OnLeft;
         context.Game.Frame += OnFrame;
-        Ask(); // the mod may be loaded in the hall
     }
 
     public void Dispose()
@@ -46,7 +45,8 @@ internal sealed class HallVoices : IDisposable
     void OnEntered(AreaEventArgs area) => Ask();
     void OnLeft(string area) => Silence();
 
-    void Ask()
+    /// <summary>What sounds in this area?</summary>
+    internal void Ask()
     {
         if (_context.Game.Lifecycle.IsConnected) _context.Net.Send(new HallAsk());
     }

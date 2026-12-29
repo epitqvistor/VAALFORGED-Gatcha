@@ -3,7 +3,7 @@
   "name": "Pet Shop Test",
   "description": "Throwaway in-game test of the Pet Shop window: a menu row, the shop screen card openings on a candle-lit table, and pets of which the Withering Drake has working bonuses.",
   "author": "Vaalytics",
-  "version": "0.25.0",
+  "version": "0.39.0",
   "compatibleClientVersions": [
     "0.9.1-beta"
   ],
@@ -27,6 +27,9 @@
       "Metadata/Items/Seals/Mods/vaalforged-pet-shop-test/GreaterTortoiseSeal.it",
       "Metadata/Items/Seals/Mods/vaalforged-pet-shop-test/Codicil.it",
       "Metadata/Items/Seals/Mods/vaalforged-pet-shop-test/MythicSeal.it",
+      "Metadata/Items/Seals/Mods/vaalforged-pet-shop-test/DrakeSeal.it",
+      "Metadata/Items/Seals/Mods/vaalforged-pet-shop-test/LionSeal.it",
+      "Metadata/Items/Seals/Mods/vaalforged-pet-shop-test/FlameSeal.it",
       "Art/2DItems/Seals/Mods/vaalforged-pet-shop-test/LesserDrakeSeal.dds",
       "Art/2DItems/Seals/Mods/vaalforged-pet-shop-test/LesserDrakeSeal.dds.header",
       "Art/2DItems/Seals/Mods/vaalforged-pet-shop-test/GreaterTortoiseSeal.dds",
@@ -35,6 +38,12 @@
       "Art/2DItems/Seals/Mods/vaalforged-pet-shop-test/Codicil.dds.header",
       "Art/2DItems/Seals/Mods/vaalforged-pet-shop-test/MythicSeal.dds",
       "Art/2DItems/Seals/Mods/vaalforged-pet-shop-test/MythicSeal.dds.header",
+      "Art/2DItems/Seals/Mods/vaalforged-pet-shop-test/DrakeSeal.dds",
+      "Art/2DItems/Seals/Mods/vaalforged-pet-shop-test/DrakeSeal.dds.header",
+      "Art/2DItems/Seals/Mods/vaalforged-pet-shop-test/LionSeal.dds",
+      "Art/2DItems/Seals/Mods/vaalforged-pet-shop-test/LionSeal.dds.header",
+      "Art/2DItems/Seals/Mods/vaalforged-pet-shop-test/FlameSeal.dds",
+      "Art/2DItems/Seals/Mods/vaalforged-pet-shop-test/FlameSeal.dds.header",
       "Metadata/StatDescriptions/Mods/vaalforged-pet-shop-test/seals.txt",
       "Metadata/StatDescriptions/Mods/vaalforged-pet-shop-test/seals_advanced.txt",
       "Art/Models/Mods/vaalforged-pet-shop-test/HollowReliquary.smd",
@@ -88,6 +97,21 @@
         "mode": "append"
       },
       {
+        "table": "ItemVisualIdentity",
+        "entryId": "PetShopTestDrakeSeal",
+        "mode": "append"
+      },
+      {
+        "table": "ItemVisualIdentity",
+        "entryId": "PetShopTestLionSeal",
+        "mode": "append"
+      },
+      {
+        "table": "ItemVisualIdentity",
+        "entryId": "PetShopTestFlameSeal",
+        "mode": "append"
+      },
+      {
         "table": "BaseItemTypes",
         "entryId": "Metadata/Items/Seals/Mods/vaalforged-pet-shop-test/LesserDrakeSeal",
         "mode": "append"
@@ -105,6 +129,21 @@
       {
         "table": "BaseItemTypes",
         "entryId": "Metadata/Items/Seals/Mods/vaalforged-pet-shop-test/MythicSeal",
+        "mode": "append"
+      },
+      {
+        "table": "BaseItemTypes",
+        "entryId": "Metadata/Items/Seals/Mods/vaalforged-pet-shop-test/DrakeSeal",
+        "mode": "append"
+      },
+      {
+        "table": "BaseItemTypes",
+        "entryId": "Metadata/Items/Seals/Mods/vaalforged-pet-shop-test/LionSeal",
+        "mode": "append"
+      },
+      {
+        "table": "BaseItemTypes",
+        "entryId": "Metadata/Items/Seals/Mods/vaalforged-pet-shop-test/FlameSeal",
         "mode": "append"
       },
       {
@@ -133,6 +172,21 @@
         "mode": "append"
       },
       {
+        "table": "ClientStrings",
+        "entryId": "ItemDescriptionPetShopTestDrakeSeal",
+        "mode": "append"
+      },
+      {
+        "table": "ClientStrings",
+        "entryId": "ItemDescriptionPetShopTestLionSeal",
+        "mode": "append"
+      },
+      {
+        "table": "ClientStrings",
+        "entryId": "ItemDescriptionPetShopTestFlameSeal",
+        "mode": "append"
+      },
+      {
         "table": "Words",
         "entryId": "Twin Oath: The Sunken Gate",
         "mode": "append"
@@ -145,6 +199,11 @@
       {
         "table": "Words",
         "entryId": "Triune Oath: The Stolen Crown",
+        "mode": "append"
+      },
+      {
+        "table": "Words",
+        "entryId": "Triune Oath: The Threefold Flame",
         "mode": "append"
       },
       {
@@ -253,6 +312,136 @@
         "mode": "append"
       },
       {
+        "table": "Mods",
+        "entryId": "PetShopTestSealMagicOnslaught_2",
+        "mode": "append"
+      },
+      {
+        "table": "Mods",
+        "entryId": "PetShopTestSealMagicUnholyMight_2",
+        "mode": "append"
+      },
+      {
+        "table": "Mods",
+        "entryId": "PetShopTestSealMagicPhasing",
+        "mode": "append"
+      },
+      {
+        "table": "Mods",
+        "entryId": "PetShopTestSealMagicElusive",
+        "mode": "append"
+      },
+      {
+        "table": "Mods",
+        "entryId": "PetShopTestSealMagicArcaneSurge",
+        "mode": "append"
+      },
+      {
+        "table": "Mods",
+        "entryId": "PetShopTestSealMagicDoubleDamage_4",
+        "mode": "append"
+      },
+      {
+        "table": "Mods",
+        "entryId": "PetShopTestSealMagicImpale_6",
+        "mode": "append"
+      },
+      {
+        "table": "Mods",
+        "entryId": "PetShopTestSealMagicWithered",
+        "mode": "append"
+      },
+      {
+        "table": "Mods",
+        "entryId": "PetShopTestSealMagicLifeOnKill_4",
+        "mode": "append"
+      },
+      {
+        "table": "Mods",
+        "entryId": "PetShopTestSealMagicManaOnKill",
+        "mode": "append"
+      },
+      {
+        "table": "Mods",
+        "entryId": "PetShopTestSealMagicRecoup",
+        "mode": "append"
+      },
+      {
+        "table": "Mods",
+        "entryId": "PetShopTestSealMagicFlasks_4",
+        "mode": "append"
+      },
+      {
+        "table": "Mods",
+        "entryId": "PetShopTestSealRareExplosion",
+        "mode": "append"
+      },
+      {
+        "table": "Mods",
+        "entryId": "PetShopTestSealRareAttackProjectile_4",
+        "mode": "append"
+      },
+      {
+        "table": "Mods",
+        "entryId": "PetShopTestSealRareSpellProjectile_3",
+        "mode": "append"
+      },
+      {
+        "table": "Mods",
+        "entryId": "PetShopTestSealRareChain",
+        "mode": "append"
+      },
+      {
+        "table": "Mods",
+        "entryId": "PetShopTestSealRareCurse",
+        "mode": "append"
+      },
+      {
+        "table": "Mods",
+        "entryId": "PetShopTestSealRareCharges_2",
+        "mode": "append"
+      },
+      {
+        "table": "Mods",
+        "entryId": "PetShopTestSealRareExtraChaos_2",
+        "mode": "append"
+      },
+      {
+        "table": "Mods",
+        "entryId": "PetShopTestSealRareLastingOnslaught_7",
+        "mode": "append"
+      },
+      {
+        "table": "Mods",
+        "entryId": "PetShopTestSealRareTailwind",
+        "mode": "append"
+      },
+      {
+        "table": "Mods",
+        "entryId": "PetShopTestSealRareActionSpeed_3",
+        "mode": "append"
+      },
+      {
+        "table": "Mods",
+        "entryId": "PetShopTestSealRareEnduranceCharge_3",
+        "mode": "append"
+      },
+      {
+        "table": "Mods",
+        "entryId": "PetShopTestSealRareFrenzyCharge_6",
+        "mode": "append"
+      },
+      {
+        "table": "Mods",
+        "entryId": "PetShopTestSealRarePowerCharge_4",
+        "mode": "append"
+      },
+      {
+        "table": "Mods",
+        "entryId": "PetShopTestSealThreefoldFlame_2",
+        "mode": "append"
+      },
+      {
         "table": "MiscObjects",
         "entryId": "VaalforgedPetShopTestHollowReliquary",
         "mode": "append"
@@ -275,7 +464,7 @@
     ],
     "serverHalf": {
       "id": "vaalforged-pet-shop-test",
-      "minVersion": "0.25.0",
+      "minVersion": "0.28.0",
       "supportsGracefulFallback": true,
       "channelName": "vaalforged-pet-shop-test"
     },

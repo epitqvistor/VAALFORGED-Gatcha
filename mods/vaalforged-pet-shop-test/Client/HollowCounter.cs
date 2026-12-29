@@ -24,7 +24,7 @@ public sealed partial class PetShopTestClientMod
 
     void OnHollow(HollowState hollow)
     {
-        if (hollow is not { Shards: >= 0, Cost: > 0 }) { _context?.Logger.Warn($"[{Id}] the server's Hollow Shards are not sound."); return; }
+        if (hollow is not { Shards: >= 0, Cost: > 0, Free: >= 0 }) { _context?.Logger.Warn($"[{Id}] the server's Hollow Shards are not sound."); return; }
         if (hollow.Shown != _hollow.Shown || hollow.Waiting != _hollow.Waiting) _context?.Logger.Info($"[{Id}] Hollow Shards: {hollow.Shards}, {(hollow.Shown ? "shown" : "hidden")}{(hollow.Waiting ? ", the Reliquary is here" : "")}.");
         // It appears before the player's eyes, in time with the model's entrance. (An .ogg of a mod named in the model's own file would be silent.)
         if (hollow.Waiting && _hollow is { Shown: true, Waiting: false } && _context is { } context) { HushHollow(); _hollowRise = context.Game.Audio.PlaySoundFile($"{Sounds}reliquary_emerge.ogg", 0.7f); }
@@ -73,7 +73,8 @@ public sealed partial class PetShopTestClientMod
         float height = ui.State.DisplayHeight, width = ui.State.DisplayWidth;
         if (_place != Place.Closed || _hollowFade <= 0 || height < 1) return;
         float s = height / ArtHeight * HudScale, left = MathF.Round(HudLeft * height / BuffScreen), top = MathF.Round(HollowTop * height / BuffScreen);
-        int shards = Math.Max(0, _hollow.Shards - _flights.Sum(f => f.Worth)), draws = shards / _hollow.Cost;
+        if (Covered(left, top, HollowW * s, HollowH * s, height)) return;
+        int shards = Math.Max(0, _hollow.Shards - _flights.Sum(f => f.Worth)), draws = _hollow.Draws(shards);
         OverlayWindow(ui, "hollow", left, top, HollowW * s, HollowH * s, OverlayWindowFlags.NoInputs, _ =>
         {
             Fit fit = new(ui, 0, 0, s);

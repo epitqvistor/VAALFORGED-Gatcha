@@ -89,9 +89,31 @@ public static class PetServerTest
             Console.WriteLine(_failed == 0 ? "ALL PASSED" : $"{_failed} FAILED");
             return _failed;
         }
+        if (part == "tree")
+        {
+            await TreeTest.Run(player, Make, mod, async (who, type, json) => { foreach (var (_, run) in GameEvents.Packet(InstanceRulesets.ActionId).Subscribers(who)) await run(who, Packet(json, type: type)).WaitAsync(TimeSpan.FromSeconds(5)); }, Check);
+            mod.Dispose();
+            Console.WriteLine(_failed == 0 ? "ALL PASSED" : $"{_failed} FAILED");
+            return _failed;
+        }
+        if (part == "draws")
+        {
+            await TreeDrawTest.Run(player, Make, mod, async (who, type, json) => { foreach (var (_, run) in GameEvents.Packet(InstanceRulesets.ActionId).Subscribers(who)) await run(who, Packet(json, type: type)).WaitAsync(TimeSpan.FromSeconds(5)); }, Check);
+            mod.Dispose();
+            Console.WriteLine(_failed == 0 ? "ALL PASSED" : $"{_failed} FAILED");
+            return _failed;
+        }
         if (part == "shop")
         {
             await ShopTest.Run(player, Make, mod, async (who, type, json) => { foreach (var (_, run) in GameEvents.Packet(InstanceRulesets.ActionId).Subscribers(who)) await run(who, Packet(json, type: type)).WaitAsync(TimeSpan.FromSeconds(20)); }, Check);
+            mod.Dispose();
+            Console.WriteLine(_failed == 0 ? "ALL PASSED" : $"{_failed} FAILED");
+            return _failed;
+        }
+        if (part == "effects")
+        {
+            async Task Say(string type, string json) { foreach (var (_, run) in GameEvents.Packet(InstanceRulesets.ActionId).Subscribers(player)) await run(player, Packet(json, type: type)).WaitAsync(TimeSpan.FromSeconds(5)); }
+            await EffectTest.Run(player, Send, Say, Check);
             mod.Dispose();
             Console.WriteLine(_failed == 0 ? "ALL PASSED" : $"{_failed} FAILED");
             return _failed;

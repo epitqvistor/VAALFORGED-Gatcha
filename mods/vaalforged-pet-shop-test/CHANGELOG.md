@@ -1,5 +1,207 @@
 # Changelog — Pet Shop Test
 
+## [0.39.0] - 2026-12-29
+
+### Changed
+- The cards of all sixteen pets show paintings of our own, each a full scene made from nothing: Withering Drake, Bladeforged Lion, Bulwark Tortoise, Thornbound Bride, Ossuary Widow, Lanternmaw, Tithe-Eater, Tresswraith, Doomweigher, Ironplume Raven, Vaultprowler, Hollowroot, Gnashing Coffer, Brimstone Toad, Tollshell and Urnbound Wraith. They are sharp at the size of the card; the pictures of the game's own pets are no longer read at all.
+- Breach Core is now called Ossuary Widow, a spider of dead men's arms; Abyss Core is Lanternmaw, a blind thing that lures with a lantern; Baby Vaal Oversoul is Tithe-Eater, an idol whose belly is a furnace; Madness Propagator is Tresswraith, living hair that wears a broken porcelain face; Ultimatum is Doomweigher, a blind judge whose scales weigh a heart against gold; Blood Guard Raven is Ironplume Raven, a great raven in a dead knight's plate; Heist Cat is Vaultprowler, a scarred cat with stolen keys in its jaws; Wildwood Guardian is Hollowroot, a colossus of roots that keeps a nest in its breast; Mimic Stash is Gnashing Coffer, a warped chest that puts out its tongue with coins on it; Sulphur Rock is Brimstone Toad, a beast of broken basalt with sulphur grown over its back; Coconut Crab is Tollshell, an old hermit crab that carries the cracked bell of a drowned chapel; Crimson Wraithpot is Urnbound Wraith, a blood-red mist with a dead man's face and hands that rises from a cracked urn. Their bonuses are the same.
+
+## [0.38.0] - 2026-12-28
+
+### Changed
+- The cards are new and our own: forged reliquaries of iron, silver or gold with a cracked painting of the pet in the niche. The pet's picture and the letters are read from the player's own game and painted into the card when the mod starts; none of them is shipped.
+- The opening is new and our own: the card stands sealed with wax between candles, the seal breaks and the wings open. A Legendary is felt before it is seen: the candles go out one after another, it falls silent, then the seal gives way.
+- All sounds of the opening are new and our own, one for each rarity.
+- The openings are films of 60 pictures a second instead of 30, and all 16 pets can be drawn.
+- The banners of the battle pets and the Bride use scenes from the player's own game; the plaques after a draw are the game's own buttons.
+
+### Removed
+- The old cards, their films and sounds, which were made from stock models.
+
+### Known
+- The Reliquary's hands, the red skull, the icon of Withering and some lettering and sounds of the Reliquary, its stall and its tree are still stock. The mod must not be published before they are gone.
+
+## [0.37.0] - 2026-12-28
+
+### Removed
+- The animated previews of all pets with their sounds and the Preview button, 1280 MB. They showed stock models. My Pets shows every pet as its card on the table.
+
+## [0.36.0] - 2026-12-28
+
+### Changed
+- My Pets, the panels beside the previews and the windows of the plans no longer ship any menu picture of Path of Exile. Their boxes, frames, buttons, level rings and lettering are put together from the files of the player's own game, at the size of the player's screen. They look as before.
+- A pet's portrait in the lists is a small picture of its own under its frame, so new pets can replace the old ones one by one.
+- Slow changes of colour no longer show steps, and thin lines are equally thick on all sides.
+
+### Known
+- The pets' portraits, cards, previews and draw films still show stock models. They go when the pets get models of their own.
+- The icon of Withering, the Seals, the Oracle, the Upgrades tree and the draw's plaques have not been gone through yet.
+
+## [0.35.0] - 2026-12-28
+
+### Changed
+- The shop's window no longer ships any menu picture of Path of Exile. Its background, title bar, tabs, frames, buttons, currency, lettering and the scenes of five banners are put together from the files of the player's own game. It looks as before.
+- The window is drawn in layers instead of one still picture: the scene drifts and leans away from the mouse, mist crosses it, and the pet's card floats. A new banner slides in, and the window comes up from the dark.
+- The pictures made from the game are drawn at the size of the player's screen, and again when that size changes, so their lettering is sharp at every resolution.
+- "Close", "Replay", "Skip" and the "My Pets" tab come from the game too.
+
+### Removed
+- The two packs with whole pictures of the shop, 29 MB.
+
+### Known
+- The pets' cards and round portraits and the scenes of four banners (Scales of Decay, Forged for War, Against the Storm, The Hollow Bride) still show stock models. They go when the pets get models of their own.
+- My Pets, the previews' panels and the draw films still ship pictures made with parts of the game.
+
+## [0.34.0] - 2026-12-28
+
+### Changed
+- The Pact Page no longer ships any picture or sound of Path of Exile. Its board, lines, frames, buttons, icons and lettering are put together from the files of the player's own game while it starts, and its sounds are played from the game. It looks as before.
+- The same goes for the parts the other windows share with it: the lettering of plan and Seal names, the level rings and the boxes that explain a pet's main buff.
+- Polish letters in plan names are now in the same typeface as the others.
+
+### Known
+- The three portraits in the middle of the page still show stock models. They go when the pets get models of their own.
+
+## [0.33.1] - 2026-12-26
+
+### Changed
+- A Draw takes about half as long, and Auto Draw is a little faster too; the sounds follow.
+
+## [0.33.0] - 2026-12-26
+
+### Changed
+- The Reliquary's window: the nine square tiles are gone. The cube stands in the middle of one forged round plate with eight sockets round it, made in Blender, and the rewards lie in the sockets, each as large as its socket allows and with the middle of what is seen of it in the middle of the socket.
+- A Draw: the lamps go down, the cube turns and opens, and molten gold runs out of it round the rims from socket to socket, slower and slower. In the last one it fills the socket, lifts the reward out and sinks away.
+- Auto Draw shows the same in under three seconds.
+- The rack for the won rewards is of the same metal, with nine round places.
+- With the Thornbound Bride the rims of the multiplied rewards stay molten instead of standing in flames. Her keeper leans in before the plate, opens its eyes, and then draws back behind it.
+- The gifts of the Hollow Omen come in sockets of their own; its sign and the tiles no longer burst in square flames.
+- New sounds for the running gold and for the pour.
+
+### Fixed
+- A quick draw that brought a new Red Skull was shown at the slow speed.
+
+## [0.32.0] - 2026-12-26
+
+### Added
+- A branch of The Offerings for divination cards: four small Dealt Cards (15% increased chance of them each), the notable A Thicker Deck (40%) and the keystone Dead Man's Hand.
+- Dead Man's Hand: all rewards are divination cards. Each Draw redeals them with 300% increased rarity and adds another Red Skull, so that the second Draw is lost in 1 of 8 cases, the third in 2 of 8 and so on.
+  Cards have 40% chance to be doubled. With it, upgrades to other kinds double cards, and Dealt Cards and A Thicker Deck add to the rarity from the first deal on. Tier 0 is never doubled.
+
+### Changed
+- Auto Draw stops at every new Red Skull, not only at the first.
+
+## [0.31.0] - 2026-12-26
+
+All keystones were measured against a tree without one.
+
+### Changed
+- The Long Fast: 50% less chance of the Reliquary instead of 60%, and the Draws after the ten free ones have their usual price again. The Red Skull stays twice as likely.
+- Nothing but Coin: stacks are 50% larger instead of twice as large.
+- Texts of keystones that are not built yet: All or Nothing, The Hollow King, Never Sleeping, Black Omen, The Full Circle, Nothing Is Lost and Everything Hollow are weaker or have a price;
+  The Open Door, The Toll, Blood Price and The Red Feast are stronger.
+
+## [0.30.2] - 2026-12-26
+
+### Changed
+- Empty Promise gave about 60% more rewards for nothing much, since an empty Reliquary left the Hollow Shards for the next one. An empty one now takes all Hollow Shards the
+  character carries, and says how many, and Draws cost 2 more.
+
+## [0.30.1] - 2026-12-26
+
+### Changed
+- The Long Fast was too strong for what it took. After its ten free Draws all others cost twice as many Hollow Shards, and the Red Skull is twice as likely to appear.
+
+### Fixed
+- The counter of the Hollow Shards on maps now counts the free Draws of The Long Fast; it said "more for a draw" while ten were free.
+
+## [0.30.0] - 2026-12-26
+
+### Changed
+- A rebirth also needs 10,000 Hollow Shards gathered in all and four Voidstones in the Atlas, besides the 20 allocated points. Shards spent on points or rebirths still count, so
+  the 10,000 are gathered once. The window lists all three needs and how far each is.
+- `/hollow gathered <0-10000>` for tests.
+
+## [0.29.1] - 2026-12-26
+
+### Changed
+- The Door can bring the Hollow Reliquary to every map: its small nodes give +5% chance instead of +1%, and A Foot in the Door +20% instead of +3%. All twelve, 15 points with
+  the ways between them, make the usual 25% to 100%. The Long Fast still takes 60% of whatever the chance is.
+
+## [0.29.0] - 2026-12-26
+
+### Added
+- **Upgrades** of the Hollow Reliquary, a third choice in the talk of the Reliquary in the hideout: a tree of 116 nodes in seven arms around it, to drag, zoom and
+  search. Every 100 Hollow Shards gathered in maps are a point, 40 at most. Nodes are planned, then applied together; refunding is free.
+- **Rebirth**: with 20 allocated points the tree can be emptied for 20 points and a Hollow Point, six times at most. Hollow Points are for nine nodes beneath the
+  Reliquary, which nobody sees before. Points above 20 stay.
+- The last eight Reliquaries of a character stay as they were left, with the tree their map was entered with. Rewards not claimed in them are still lost.
+- 91 of the 125 nodes can be taken in this version; 6 of them only lead on, and their tooltips say "Not built yet: gives nothing". The arm The Hoard (the chests) and the
+  other nodes that say "Not built yet" come later.
+- `/hollow points <0-40>`, `/hollow tree <name of an upgrade>` and `/hollow reborn <0-6>` for tests; the settings `mapChance` and `alwaysReliquary`.
+
+### Changed
+- The Hollow Reliquary is in a quarter of all maps instead of every one; upgrades raise that. `alwaysReliquary` brings it to every map, for tests.
+
+## [0.28.0] - 2026-12-26
+
+### Changed
+- Seals and Codicils are rare in the Hollow Reliquary: 3% of its tiles instead of 28%, about one in 33 draws. When one does come it is a Lion Seal as often
+  as a Drake Seal. The Mythic Seals, tier 0 rewards and the Mirror stay about as rare as they were; scarabs, cards, uniques and special currency fill the gap.
+- A Seal is greeted like nothing else: its tile glows up with sparks and has a golden rim, and when the light stops on it the veil lights up behind the board.
+
+## [0.27.2] - 2026-12-26
+
+### Fixed
+- The game stopped with "invalid description override": the line "Limited to: 1" described the three kinds of Charges together, and the game wants one description for each.
+
+## [0.27.1] - 2026-12-26
+
+### Changed
+- A Lion Seal with +1 to Maximum Endurance, Frenzy or Power Charges is "Limited to: 1": only one of them fits on the Pact Page, whatever its kind of Charges.
+  All three kinds at once now take three of *The Threefold Flame*. The line is on the Seals already found, too, and older Seals with all three Charges count as one.
+
+## [0.27.0] - 2026-12-26
+
+### Added
+- A second Mythic Seal, *Triune Oath: The Threefold Flame*: while three of it are on the Pact Page, +1 to Maximum Endurance, Frenzy and Power Charges. It has
+  its own picture, three entwined flames that hold a garnet, an emerald and a sapphire, and the light between the three has those colours.
+- The Pact Seal shop's Mythical Seal is one of the two, each as often. The Hollow Reliquary has both, each as rarely as the first one was.
+- `/seals give mythic` gives three of each.
+
+## [0.26.1] - 2026-12-26
+
+### Changed
+- A Lion Seal no longer gives +1 to the maximum of all three Charges, which was too strong for a rare Seal. In its place there are three modifiers, +1 to
+  Maximum Endurance, Frenzy or Power Charges. A Seal has at most one of them, and together they come as often as any other modifier.
+- Seals that already have the old modifier keep it. The server must be started anew, because the new modifiers are in the tables it reads when it starts.
+
+## [0.26.0] - 2026-12-26
+
+### Added
+- Drake Seals (magic, one of 12 modifiers, for small passives) and Lion Seals (rare, two of 10 stronger modifiers, for notable passives), with modifiers that no
+  other item of the mod has: Onslaught, Unholy Might, Phasing, Elusive, Impale, explosions, additional projectiles and Curses, Tailwind and others.
+- At most two Seals with the same modifier fit on the page, those in the slots of a Codicil included.
+- `/seals give magic` and `/seals give rare` hand out Seals with every modifier, for testing.
+
+### Changed
+- Seals are found or bought, not crafted: no currency changes a Drake or Lion Seal. The Hollow Reliquary and its shop give them in place of
+  Lesser Drake Seals, and normal Seals no longer come. Lesser Drake Seals that characters already have stay and work as before.
+- The golden tile of the Reliquary offers no magic Seal.
+- Both halves must be updated together, and the server started anew: the new items are in the tables it reads when it starts.
+
+## [0.25.2] - 2026-12-26
+
+### Fixed
+- The icon of Withering, the plan and the counter of Hollow Shards no longer lie on the window of All The Commands or VAALFORGED Crafting. Each is left out
+  only while a window is at its place, and is back when the window is closed or moved away.
+
+## [0.25.1] - 2026-12-26
+
+### Fixed
+- The icon of Withering no longer lies on the World map of a waypoint or another panel at the left. The game moves its buffs beside such a panel, and the icon
+  now moves with them, at once. It is left out where the row has no more room, and while a panel covers the whole row.
+
 ## [0.25.0] - 2026-12-26
 
 ### Added

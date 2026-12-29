@@ -15,7 +15,7 @@ public static class SealTest
         async Task<string> Say(string line) { said = ""; await commands.RunAsync("/seals " + line).WaitAsync(TimeSpan.FromSeconds(10)); return said; }
         var catalog = Game.ItemsFor(player); var mods = catalog.Mods; var items = Game.ItemsOf(player); var random = new Random(7);
         uint Hash(string id) => ItemCatalog.ComputeHash32(id);
-        uint lesser = Hash(Items + "LesserDrakeSeal"), gate = Hash(Items + "GreaterTortoiseSeal"), codicil = Hash(Items + "Codicil");
+        uint lesser = Hash(Items + "LesserDrakeSeal"), gate = Hash(Items + "GreaterTortoiseSeal"), codicil = Hash(Items + "Codicil"), drake = Hash(Items + "DrakeSeal"), lion = Hash(Items + "LionSeal");
         int S(uint stat) => Game.CharacterPlayerStats(player).GetValueOrDefault(stat);
         int Bag(uint type) => items.Items(0).Count(i => i.Item.TypeHash == type);
         int Page() => items.Items(90).Count + items.Items(91).Count;
@@ -25,7 +25,7 @@ public static class SealTest
         Item? Use(Item on, string orb) => Game.CurrencyResult(player, on, Hash(Orb + orb), random);
         string[] Ids(Item i) => [.. i.Mods.Select(m => mods.ByHash(m.Hash)?.Id ?? "?")];
 
-        // The items and the orbs.
+        // The old Lesser Seals, which the characters that have them keep: they work and take orbs as before.
         var type = catalog.ById(Items + "LesserDrakeSeal"); check(type is { Supported: true, Unmodifiable: false }, "the Lesser Seal is a base the server knows");
         var plain = ItemCatalog.Create(type!) with { ItemLevel = 83 };
         var magic = Use(plain, "CurrencyUpgradeToMagic"); check(magic is { Rarity: ItemRarity.Magic } && magic.Mods.Count is 1 or 2, "a Transmutation makes it magic");
@@ -49,16 +49,17 @@ public static class SealTest
 
         // Handing out.
         var old = player.Layout;
-        check((await Say("give")).Contains("town") && Bag(lesser) == 0, "outside a town nothing is handed out");
+        check((await Say("give")).Contains("town") && Page() + items.Items(0).Count(i => i.Item.TypeHash == drake) == 0, "outside a town nothing is handed out");
         player.Use(old with { Hash = (ushort)Enumerable.Range(0, 65536).First(h => WaypointCatalog.Areas.IsTown((ushort)h)) }); // the command asks only for the area
         try
         {
-            string given = await Say("give"); check(Bag(lesser) == 2 && Bag(gate) == 2 && Bag(codicil) == 1, "two Lesser Seals, two Twin Oaths and a Codicil: " + given);
+            string given = await Say("give"); check(Bag(drake) == 2 && Bag(lion) == 2 && Bag(gate) == 2 && Bag(codicil) == 1 && Bag(lesser) == 0, "two Drake Seals, two Lion Seals, two Twin Oaths and a Codicil, and none of the old Lesser Seals: " + given);
+            Saves.Atomically(() => { foreach (var o in items.Items(0).Where(i => i.Item.TypeHash == drake || i.Item.TypeHash == lion).ToArray()) { items.Remove(0, o.Id); if (o.Item.TypeHash == drake) items.Put(0, o with { Item = rare }); } });
             var book = items.Items(0).First(i => i.Item.TypeHash == codicil).Item; check(!book.Identified && Use(book, "CurrencyModValues") is null && Use(book, "CurrencyCorrupt") is null && Use(book, "CurrencyUpgradeToRare") is null, "no orb changes a Codicil");
             check((await Say("put 1 codicil")).Contains("Identify"), "an unidentified Codicil does not go in");
             var known = Use(book, "CurrencyIdentification"); check(known is { Identified: true }, "a Scroll of Wisdom identifies it");
             void Swap(uint t, Item to) { var had = items.Items(0).First(i => i.Item.TypeHash == t); Saves.Atomically(() => { items.Remove(0, had.Id); items.Put(0, had with { Item = to }); }); }
-            Swap(codicil, known!); Swap(lesser, rare);
+            Swap(codicil, known!);
 
             // Places and bonuses.
             await Drake(9); int immune = S(Stat.ImmuneToElementalAilments), res = S(Stat.BaseChaosDamageResistancePct);
@@ -76,7 +77,7 @@ public static class SealTest
 
             // Mythic Seals: nothing with one or two, Headhunter's theft with three.
             {
-                uint crown = Hash(Items + "MythicSeal"); string mythic = await Say("give mythic"); check(Bag(crown) == 3 && Bag(gate) == 2, "three Mythic Seals and nothing else: " + mythic);
+                uint crown = Hash(Items + "MythicSeal"); string mythic = await Say("give mythic"); uint flame = Hash(Items + "FlameSeal"); check(Bag(crown) == 3 && Bag(flame) == 3 && Bag(gate) == 2, "three of each Mythic Seal and nothing else: " + mythic);
                 var seal = items.Items(0).First(i => i.Item.TypeHash == crown).Item; check(seal is { Rarity: ItemRarity.Unique, Identified: true } && Ids(seal).SequenceEqual(["PetShopTestSealStolenCrown"]), "it is a unique with its one line");
                 string Whole(Item? i) => i is null ? "" : System.Text.Json.JsonSerializer.Serialize(CharacterSaves.ToSaved(i, mods)); Console.WriteLine($"  divine {(Use(seal, "CurrencyModValues") is null ? "refused" : "used")}");
                 check(Whole(Use(seal, "CurrencyModValues") ?? seal) == Whole(seal) && Use(seal, "CurrencyUpgradeToRare") is null && Use(seal, "CurrencyRerollRare") is null && Use(seal, "CurrencyAddModToRare") is null, "no orb changes it");
@@ -107,6 +108,17 @@ public static class SealTest
                 await Set(27, Free(codicil)[0]); await Set(30, Free(crown)[0]); check(S(StolenMods.SourceStat) == 0, "in a slot of a Codicil it needs the main buff, too"); await Drake(10);
                 check(Adds(big) > 0 && Page() == 4 && S(StolenMods.SourceStat) == 60_000, "it goes in a Codicil's Greater slot, and counts as the third");
                 foreach (int p in new[] { 30, 27, 2, 5 }) await Out(p); await Drake(9); check(Page() == 0 && S(StolenMods.SourceStat) == 0, "all out again");
+                // The second one: +1 to the most Charges of each kind, with three of it, and never with two and one of the first.
+                var lit = items.Items(0).First(i => i.Item.TypeHash == flame).Item; check(lit is { Rarity: ItemRarity.Unique, Identified: true } && Ids(lit).SequenceEqual(["PetShopTestSealThreefoldFlame_2"]), "the Threefold Flame is a unique with its one line");
+                (int, int, int) Most() => (S(Stat.MaxEnduranceCharges), S(Stat.MaxFrenzyCharges), S(Stat.MaxPowerCharges)); var usual = Most(); var one = (usual.Item1 + 1, usual.Item2 + 1, usual.Item3 + 1); long[] flames = Free(flame);
+                await Set(0, flames[0]); check(Page() == 0, "it does not go on a small passive"); await Set(2, flames[0]); await Set(5, flames[1]); check(Page() == 2 && Most() == usual && (await Say("list")).Contains("Threefold Flame gives nothing until three"), "two of it give nothing, and the list says so");
+                await Set(8, Free(crown)[0]); check(Page() == 3 && Most() == usual && S(StolenMods.SourceStat) == 0, "a Stolen Crown does not count as the third"); await Out(8);
+                await Set(8, flames[2]); check(Page() == 3 && Most() == one && S(StolenMods.SourceStat) == 0, $"three give +1 to each: {usual} to {Most()}, and steal nothing"); check(!(await Say("list")).Contains("gives nothing"), "the list is content");
+                check(!Game.CharacterPlayerStats(player).ContainsKey(Stat.OldDoNotUseManaLeechFromPhysicalDamageWithClawPct), "its line's own stat stays out of the character's");
+                await Set(11, Free(flame)[0]); check(Page() == 3, "a fourth of the same does not fit"); await Drake(8); check(Most() == usual, "with the third passive not allocated it stops"); await Drake(9); check(Most() == one, "and works again with it");
+                foreach (int p in new[] { 2, 5, 8 }) await Out(p); check(Page() == 0 && Most() == usual, "all out again");
+                Saves.Atomically(() => { foreach (var o in items.Items(0).Where(i => i.Item.TypeHash == flame).ToArray()) items.Remove(0, o.Id); });
+                string Text3(Item i) => System.Text.Json.JsonSerializer.Serialize(CharacterSaves.ToSaved(i, mods)); check(Text3(CharacterSaves.FromSaved(System.Text.Json.JsonSerializer.Deserialize<CharacterSaves.SavedItem>(Text3(lit))!, catalog)) == Text3(lit), "it is saved and read back whole");
                 Saves.Atomically(() => { foreach (var o in items.Items(0).Where(i => i.Item.TypeHash == crown).ToArray()) items.Remove(0, o.Id); var c = items.Items(0).First(i => i.Item.TypeHash == codicil); items.Remove(0, c.Id); items.Put(0, c with { Item = known! }); });
                 string Text2(Item i) => System.Text.Json.JsonSerializer.Serialize(CharacterSaves.ToSaved(i, mods)); check(Text2(CharacterSaves.FromSaved(System.Text.Json.JsonSerializer.Deserialize<CharacterSaves.SavedItem>(Text2(seal))!, catalog)) == Text2(seal), "it is saved and read back whole");
             }
@@ -184,6 +196,47 @@ public static class SealTest
             string destroyed = await Say("destroy confirm"); check(Page() == 0 && items.Items(0).Count == 0 && destroyed.StartsWith($"Destroyed: {all}"), "and destroys all: " + destroyed);
             check((await Say("destroy confirm")).Contains("no Seals"), "with none left it says so");
             var end = Game.CharacterPlayerStats(player); check(bare.All(b => end.GetValueOrDefault(b.Key) == b.Value), "and the bonuses are gone");
+
+            // The found Seals: a Drake Seal is magic with one modifier, a Lion Seal rare with two of another list, and no orb changes them.
+            {
+                Item[] drakes = [.. Enumerable.Range(0, 1200).Select(_ => SealItems.MakeDrake(player, random)!)], lions = [.. Enumerable.Range(0, 1200).Select(_ => SealItems.MakeLion(player, random)!)];
+                bool InRange(Item i) => i.Mods.All(m => mods.ByHash(m.Hash)!.Stats.Zip(m.Values).All(v => v.Second >= v.First.Min && v.Second <= v.First.Max));
+                check(drakes.All(i => i is { Rarity: ItemRarity.Magic, Identified: true, Mods.Count: 1 } && InRange(i)) && drakes.SelectMany(Ids).ToHashSet().SetEquals(SealRows.Magic) && SealRows.Magic.Length == 12, "a Drake Seal has one of its 12 modifiers, and all of them occur");
+                check(lions.All(i => i is { Rarity: ItemRarity.Rare, Identified: true, Mods.Count: 2 } && Ids(i).Distinct().Count() == 2 && InRange(i)) && lions.SelectMany(Ids).ToHashSet().SetEquals(SealRows.Rare) && SealRows.Rare.Length == 12, "a Lion Seal has two different ones of its 12, and all of them occur");
+                bool Charge(string id) => id.EndsWith("Charge") || id.Contains("Charge_"); double charged = lions.Count(i => Ids(i).Any(Charge)) / 1200.0;
+                check(SealRows.Rare.Count(Charge) == 3 && lions.All(i => Ids(i).Count(Charge) <= 1 && !Ids(i).Any(id => id.Contains("RareCharges"))) && Math.Abs(charged - .2) < .045, $"never two kinds of Charges on one, and never all three; {charged:0.0%} have one kind");
+                var often = drakes.SelectMany(Ids).CountBy(i => i).Select(c => c.Value).ToArray(); check(often.Min() > 60 && often.Max() < 145, $"each about as often ({often.Min()} to {often.Max()} of 1200)");
+                string[] orbs = ["CurrencyUpgradeToMagic", "CurrencyRerollMagic", "CurrencyAddModToMagic", "CurrencyUpgradeMagicToRare", "CurrencyUpgradeToRare", "CurrencyRerollRare", "CurrencyAddModToRare", "CurrencyModValues", "CurrencyRemoveMod", "CurrencyConvertToNormal", "CurrencyCorrupt", "CurrencyImplicitMod", "CurrencyUpgradeRandomly"];
+                string[] real = [.. orbs.Where(o => catalog.ByHash(Hash(Orb + o)) is not null)], took2 = [.. real.Where(o => Use(drakes[0], o) is not null || Use(lions[0], o) is not null)];
+                check(real.Length >= 11 && took2.Length == 0, $"none of {real.Length} orbs changes one{(took2.Length > 0 ? ", but " + string.Join(", ", took2) : "")}");
+                foreach (var one in new[] { drakes[0], lions[0] }) { string text = System.Text.Json.JsonSerializer.Serialize(CharacterSaves.ToSaved(one, mods)); var read = CharacterSaves.FromSaved(System.Text.Json.JsonSerializer.Deserialize<CharacterSaves.SavedItem>(text)!, catalog); check(System.Text.Json.JsonSerializer.Serialize(CharacterSaves.ToSaved(read, mods)) == text && Ids(read).SequenceEqual(Ids(one)), $"{string.Join('+', Ids(one))} is saved and read back whole"); }
+
+                async Task Empty() { foreach (int p in Enumerable.Range(0, SealsState.Places).Reverse()) await wish("SealTake", $$"""{"Place":{{p}}}"""); Saves.Atomically(() => { foreach (var o in items.Items(0).ToArray()) items.Remove(0, o.Id); }); }
+                async Task<bool> Lay(int place, Item what) { long id = 0; int held = Page(); Saves.Atomically(() => id = items.Add(0, 0, 0, what).Id); await wish("SealPut", $$"""{"Place":{{place}},"Id":{{id}}}"""); bool lies = items.Items(90).Concat(items.Items(91)).Any(i => i.Id == id); Saves.Atomically(() => { foreach (var o in items.Items(0).ToArray()) items.Remove(0, o.Id); }); return lies; }
+                Item With(Item[] of, params string[] ids) => of.First(i => ids.All(Ids(i).Contains));
+                await Drake(9); check(!await Lay(2, drakes[0]) && !await Lay(0, lions[0]) && Page() == 0, "a Drake Seal does not go on a notable passive, a Lion Seal not on a small one");
+                string m0 = SealRows.Magic[0], r0 = SealRows.Rare[0];
+                check(await Lay(0, With(drakes, m0)) && await Lay(1, With(drakes, m0)) && !await Lay(3, With(drakes, m0)) && await Lay(3, With(drakes, SealRows.Magic[1])), "two with the same modifier fit, a third does not, one with another does");
+                uint stat = mods.ById(m0)!.Stats[0].Id; check(S(stat) == items.Items(90).Where(i => Ids(i.Item)[0] == m0).Sum(i => i.Item.Mods[0].Values[0]), "the two add up");
+                check(await Lay(2, With(lions, r0, SealRows.Rare[1])) && await Lay(5, With(lions, r0, SealRows.Rare[2])) && !await Lay(8, With(lions, r0, SealRows.Rare[3])) && await Lay(8, With(lions, SealRows.Rare[1], SealRows.Rare[2])), "of a Lion Seal's two modifiers each counts for that limit");
+                Item wide = known!; for (int i = 0; i < 2000 && ItemModStats.Sum([wide], mods) is var a && (a.GetValueOrDefault(Stat.OldDoNotUseLifeLeechPctVsFrozenEnemies) == 0 || a.GetValueOrDefault(Stat.OldDoNotUseLifeLeechPermyriadVsShockedEnemies) == 0); i++) wide = SealItems.MakeCodicil(player, random)! with { Identified = true };
+                int greaterSlots = ItemModStats.Sum([wide], mods).GetValueOrDefault(Stat.OldDoNotUseLifeLeechPctVsFrozenEnemies); check(await Lay(27, wide) && !await Lay(30 + greaterSlots, With(drakes, m0)) && await Lay(30 + greaterSlots, With(drakes, SealRows.Magic[2])) && !await Lay(30, With(lions, r0, SealRows.Rare[4])) && await Lay(30, With(lions, SealRows.Rare[5], SealRows.Rare[6])), "the slots of a Codicil take them, and count for that limit");
+                await Empty(); check(Page() == 0, "all out again");
+                // Limited to: 1, whatever the kind of Charges, on a passive or in a Codicil, and the one no longer made counts, too.
+                string[] kinds = [.. SealRows.Rare.Where(Charge)]; string[] calm = [.. SealRows.Rare.Where(r => !Charge(r))]; Item[] raise = [.. kinds.Select((k, n) => With(lions, k, calm[n]))];
+                Item former = raise[0] with { Mods = [mods.ById(SealRows.Affixes.First(a => a.Id.Contains("RareCharges")).Id)!.With(ModSection.Explicit, [1, 1, 1], random)] };
+                check(raise.Append(former).All(SealItems.HasCharges) && !lions.Any(i => SealItems.HasCharges(i) != Ids(i).Any(Charge)) && !drakes.Any(SealItems.HasCharges), "a Seal with any kind of Charges is limited, no other is");
+                check(await Lay(2, raise[0]) && !await Lay(5, raise[1]) && !await Lay(5, raise[2]) && !await Lay(5, raise[0]) && !await Lay(5, former) && Page() == 1, "one Seal with Charges fits, a second of any kind does not");
+                check(await Lay(5, With(lions, calm[4], calm[5])), "one without Charges still does"); check(await Lay(2, raise[1]), "in the place of the one that lies there another kind fits"); await Empty();
+                check(await Lay(2, former) && !await Lay(5, raise[2]), "the older Seal with all three counts as the one"); await Empty();
+                int small3 = 0; foreach (var (place, n) in Enumerable.Range(0, 27).Where(p => p % 3 != 2).Take(12).Select((p, n) => (p, n))) if (await Lay(place, With(drakes, SealRows.Magic[n]))) small3++;
+                int large = 0; foreach (var (place, n) in new[] { 2, 5, 8, 11, 14 }.Select((p, n) => (p, n))) if (await Lay(place, With(lions, SealRows.Rare[n * 2], SealRows.Rare[n * 2 + 1]))) large++;
+                check(small3 == 9 && large == 4, $"nine small and four notable ones at most ({small3} and {large})");
+                await Empty(); string all12 = await Say("give magic"); check(items.Items(0).Count == 12 && items.Items(0).SelectMany(i => Ids(i.Item)).Distinct().Count() == 12, "/seals give magic: " + all12);
+                Saves.Atomically(() => { foreach (var o in items.Items(0).ToArray()) items.Remove(0, o.Id); }); string all10 = await Say("give rare"); check(items.Items(0).Count == 12 && items.Items(0).SelectMany(i => Ids(i.Item)).Distinct().Count() == 12, "/seals give rare: " + all10);
+                foreach (var i in items.Items(0).Take(3).Append(new(0, 0, 0, With(drakes, m0)))) Console.WriteLine($"  {SealItems.Title(i.Item, mods)}: {string.Join(" | ", SealItems.Lines(i.Item, mods))}");
+                await Empty(); var last = Game.CharacterPlayerStats(player); check(bare.All(b => last.GetValueOrDefault(b.Key) == b.Value), "and every stat is as at first");
+            }
         }
         finally { player.Use(old); }
         await send("""{"Slots":[2,3,0,-1,-1,-1],"Levels":[1,1,1,1,1,1],"Points":[0,0,0,0,0,0]}"""); // as it was before

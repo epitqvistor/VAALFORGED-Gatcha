@@ -1,0 +1,54 @@
+{
+  "id": "vaalforged-reliquary-boss",
+  "name": "Vaalforged Reliquary Boss",
+  "description": "The Hollow Bearer, the boss of The Hollow Reliquary: a fight of its own in two phases, in the Reliquary's arena or called with /bearer.",
+  "author": "Vaalytics",
+  "version": "0.15.0",
+  "compatibleClientVersions": [
+    "0.9.1-beta",
+    "0.10.0-beta"
+  ],
+  "kind": "feature",
+  "depends": [
+    "Game"
+  ],
+  "leagues": "all",
+  "enabled": true,
+  "nativeClient": {
+    "required": true,
+    "sdkVersionRange": ">=1.8.0 <2.0.0",
+    "supportedBuilds": [
+      "3.29.3d",
+      "3.29.3c"
+    ],
+    "assembly": "vaalforged-reliquary-boss.Client.dll",
+    "payloadDir": "client-assets",
+    "overlays": [],
+    "replaces": [],
+    "rawAccess": false,
+    "customOpcodes": [],
+    "gealBuiltins": [],
+    "customControls": [],
+    "contentRegistries": [
+      {
+        "table": "MonsterVarieties",
+        "entryId": "Metadata/Monsters/Mods/vaalforged-reliquary-boss/HollowBearer",
+        "mode": "append"
+      },
+      {
+        "table": "MonsterVarieties",
+        "entryId": "Metadata/Monsters/Mods/vaalforged-reliquary-boss/HollowBearerJoined",
+        "mode": "append"
+      }
+    ],
+    "datPatches": [
+      "patches/vaalforged-reliquary-boss.datpatch.json"
+    ],
+    "serverHalf": {
+      "id": "vaalforged-reliquary-boss",
+      "minVersion": "0.15.0",
+      "supportsGracefulFallback": false,
+      "channelName": "vaalforged-reliquary-boss"
+    }
+  }
+}

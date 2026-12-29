@@ -10,10 +10,10 @@ namespace Vaalytics.Mods.PetShopTest.Client;
 public sealed partial class PetShopTestClientMod
 {
     const float CodicilAway = 592, SlotAway = 136, MenuW = 372, TipW = 404, CellStep = 82, WellY = 248;
-    const int CellsInRow = 4, MostRows = 4, Lesser = 1, Greater = 2, CodicilKind = 3, Mythic = 4;
+    const int CellsInRow = 4, MostRows = 4, Lesser = 1, Greater = 2, CodicilKind = 3, Mythic = 4, Drake = 5, Lion = 6, Flame = 7;
     const uint Blue = 0xFF8888, Red = 0x3C55D2, Pale = 0x7C9AA9; // blue, green, red
     static readonly uint[] TitleColour = [0xC8C8C8, 0xFF8888, 0x77FFFF, 0x357BE0, 0xB4D6E3, 0x69C4F0]; // normal, magic, rare, unique; the last two are a Codicil's and a Mythic Seal's
-    static readonly float[] WaxSize = [0, 58, 82, 104, 86], WaxPicture = [0, 76, 106, 134, 110];
+    static readonly float[] WaxSize = [0, 58, 82, 104, 86, 58, 82, 86], WaxPicture = [0, 76, 106, 134, 110, 76, 106, 110];
 
     static readonly string[][] PassiveNames =
     [
@@ -25,6 +25,9 @@ public sealed partial class PetShopTestClientMod
     [
         "", "Place on a small passive of the Pact Page. It replaces that passive.", "Place on a notable passive of the Pact Page. It replaces that passive.",
         "Place in the Codicil Slot beside a Battle Pet's Main Buff. Its slots do not count towards your Seal limits.",
+        "Place on a notable passive of the Pact Page. It replaces that passive.",
+        "Place on a small passive of the Pact Page. It replaces that passive. At most two Seals with the same modifier fit on the page.",
+        "Place on a notable passive of the Pact Page. It replaces that passive. At most two Seals with the same modifier fit on the page.",
         "Place on a notable passive of the Pact Page. It replaces that passive.",
     ];
 
@@ -50,7 +53,7 @@ public sealed partial class PetShopTestClientMod
     void OnSeals(SealsState state)
     {
         if (state.Items is null || state.Greater is not { Length: Arms } || state.Lesser is not { Length: Arms }
-            || state.Items.Any(i => i is not { Kind: >= Lesser and <= Mythic, Rarity: >= 0 and <= 3, Name: not null, Base: not null, Lines: not null })) return;
+            || state.Items.Any(i => i is not { Kind: >= Lesser and <= Flame, Rarity: >= 0 and <= 3, Name: not null, Base: not null, Lines: not null })) return;
         bool first = _seals is null, pressed = false, left = false;
         _seals = state;
         _sealWait = 0;
@@ -66,11 +69,14 @@ public sealed partial class PetShopTestClientMod
         if (_sealPlace >= 0 && KindAt(_sealPlace) == 0) _sealPlace = -1;
     }
 
-    /// <summary>A place for Greater Seals takes Mythic ones, too.</summary>
-    static bool Fits(int kind, int place) => kind == place || (kind, place) == (Mythic, Greater);
+    /// <summary>A small passive takes Drake Seals, too, a notable one Mythic and Lion Seals.</summary>
+    static bool Fits(int kind, int place) => kind == place || (kind, place) is (Drake, Lesser) or (Mythic or Flame or Lion, Greater);
+
+    /// <summary>The number in the names of its pictures: a Drake Seal has the wax of the Lesser Drake Seal.</summary>
+    static int WaxOf(SealItem seal) => seal.Kind == Drake ? Lesser : seal.Kind;
 
     /// <summary>How many of the same one must work before it gives anything.</summary>
-    static int SetOf(int kind) => kind == Mythic ? 3 : 2;
+    static int SetOf(int kind) => kind is Mythic or Flame ? 3 : 2;
 
     void ForgetSeals() { _seals = null; _sealPlace = -1; _sealWait = 0; Array.Clear(_placed); }
 
@@ -179,7 +185,7 @@ public sealed partial class PetShopTestClientMod
         }
         else
         {
-            fit.Image(Picture("seal_r" + there.Kind), well.X - 3, well.Y - 3, 110, 110, 1);
+            fit.Image(Picture("seal_r" + WaxOf(there)), well.X - 3, well.Y - 3, 110, 110, 1);
             if (overWell) read = there;
             float line = y + 71;
             float letters = 20;
@@ -209,7 +215,7 @@ public sealed partial class PetShopTestClientMod
             fit.Image(Picture("seal_cell"), cell.X, cell.Y, cell.W, cell.H, 1);
             fit.Image(Picture("seal_cell_on"), cell.X, cell.Y, cell.W, cell.H, Lit(new Box(i, -32, 0, 0), over));
             if (seal is null) continue;
-            fit.Image(Picture("seal_r" + seal.Kind), cell.X - 3, cell.Y - 3, 82, 82, 1, seal.Known && _seals is { Free: true } ? 0xFFFFFF : 0x808080u);
+            fit.Image(Picture("seal_r" + WaxOf(seal)), cell.X - 3, cell.Y - 3, 82, 82, 1, seal.Known && _seals is { Free: true } ? 0xFFFFFF : 0x808080u);
             if (!over) continue;
             read = seal;
             if (free) click = () => Wish(new SealPut(place, seal.Id));
@@ -230,7 +236,7 @@ public sealed partial class PetShopTestClientMod
 
     // ---- an item's text
 
-    static int LookOf(SealItem seal) => !seal.Known ? seal.Rarity : seal.Kind == CodicilKind ? 4 : seal.Kind == Mythic ? 5 : seal.Rarity;
+    static int LookOf(SealItem seal) => !seal.Known ? seal.Rarity : seal.Kind == CodicilKind ? 4 : seal.Kind is Mythic or Flame ? 5 : seal.Rarity;
 
     static uint ColourOf(SealItem seal) => TitleColour[LookOf(seal)];
 
@@ -256,17 +262,11 @@ public sealed partial class PetShopTestClientMod
                 if (two) Caps(fit, seal.Base, centre, y + 40, ColourOf(seal), most: TipW - 24, centred: true);
             }
             y += head + 8;
-            string level = "Item Level: ", number = seal.Level.ToString();
-            if (draw)
-            {
-                float from = centre - (WidthOf(level, 20) + WidthOf(number, 20)) / 2;
-                Write(fit, level, from, y, Pale, size: 20);
-                Write(fit, number, from + WidthOf(level, 20), y, 0xFFFFFF, size: 20);
-            }
-            y += 27;
+            if (seal.Limit > 0) Property("Limited to: ", seal.Limit);
+            Property("Item Level: ", seal.Level);
             Rule();
             if (!seal.Known) Put("Unidentified", Red);
-            else if (seal.Kind is Greater or Mythic)
+            else if (seal.Kind is Greater or Mythic or Flame)
             {
                 int working = _placed.Where((s, at) => s is not null && s.Kind == seal.Kind && s.Name == seal.Name && Idle(at).Length == 0).Count(), set = SetOf(seal.Kind);
                 Put($"Sealed: {Math.Min(working, set)}/{set}", working >= set ? 0xFFFFFF : Pale);
@@ -275,11 +275,18 @@ public sealed partial class PetShopTestClientMod
             foreach (string line in seal.Lines) Put(line, Blue);
             if (seal.Known && seal.Lines.Length == 0) Put("No modifiers", Pale);
             Rule();
-            Put(Uses[seal.Kind], Pale, 18, 24);
+            Put(seal.Limit > 0 ? "Place on a notable passive of the Pact Page. It replaces that passive. Only one Seal with Maximum Charges fits on the page." : Uses[seal.Kind], Pale, 18, 24);
             if (idle.Length > 0) { y += 6; Put(idle, Red, 18, 24); }
             if (help.Length > 0) { y += 6; Put(help, Cream, 18, 24); }
             return y + 14 - top;
 
+            void Property(string text, int value)
+            {
+                string number = value.ToString();
+                float from = centre - (WidthOf(text, 20) + WidthOf(number, 20)) / 2;
+                if (draw) { Write(fit, text, from, y, Pale, size: 20); Write(fit, number, from + WidthOf(text, 20), y, 0xFFFFFF, size: 20); }
+                y += 27;
+            }
             void Rule() { if (draw) fit.Image(Picture("seal_rule"), centre - 170, y + 7, 340, 13, 1); y += 27; }
             void Put(string text, uint colour, float size = 20, float step = 27)
             {
@@ -311,64 +318,75 @@ public sealed partial class PetShopTestClientMod
         void Centre(string name, float s, float alpha, uint rgb = 0xFFFFFF) => fit.Image(Picture(name), at.X - s / 2, at.Y - s / 2, s, s, alpha, rgb);
         Centre("pact_glow", wax * 1.75f, land * (0.42f * on + 0.30f * hover + 0.05f * on * MathF.Sin(_time * 1.7f + place)));
         uint grey = (uint)(0x6C + 0x93 * Math.Max(on, 0.5f * hover));
-        Centre("seal_k" + seal.Kind, size, 0.25f + 0.75f * land, grey << 16 | grey << 8 | grey);
+        Centre("seal_k" + WaxOf(seal), size, 0.25f + 0.75f * land, grey << 16 | grey << 8 | grey);
         float flash = (since - 0.17f) / 0.6f;
         if (flash is > 0 and < 1) Centre("pact_burst", wax * (1.1f + 1.1f * MathF.Sqrt(flash)), 0.7f * (1 - flash) * (1 - flash));
     }
 
     // ---- three Mythic Seals
 
-    bool _crowned, _crownQuiet;                                  // three work; and whether they already did when the page opened
-    float _crownedAt = -9;
+    readonly bool[] _crowned = new bool[2];                      // three of the Stolen Crown work, three of the Threefold Flame do
+    readonly float[] _crownedAt = [-9, -9];
+    bool _crownQuiet;                                            // the page was just opened: what already works makes no show
+    /// <summary>The light between the three (the body of the thread, its haze, its brightest part): old gold for the Crown; garnet, emerald and sapphire, one for each stretch, for the Flame.</summary>
+    static readonly (uint Thread, uint Haze, uint Bright)[] CrownLight = [(0x9CE4FF, 0x58B4F0, 0xD0F0FF)],
+        FlameLight = [(0x7C8CF0, 0x3040C8, 0xC8D0FF), (0x98DCA0, 0x489850, 0xD8F8DC), (0xF0B88C, 0xC07038, 0xFFE8D4)];
 
     /// <summary>Joins three working Mythic Seals: a thread of old gold runs from one to the next when the third begins to work, and then
     /// stays, with a few sparks on their way along it.</summary>
     void DrawCrown(Fit fit)
     {
-        int[] places = [.. Enumerable.Range(0, SealsState.Places).Where(p => _placed[p] is { Kind: Mythic } && Idle(p).Length == 0
+        DrawOath(fit, 0, Mythic, CrownLight);
+        DrawOath(fit, 1, Flame, FlameLight);
+        if (_seals is not null) _crownQuiet = false;
+    }
+
+    void DrawOath(Fit fit, int which, int kind, (uint Thread, uint Haze, uint Bright)[] lights)
+    {
+        int[] places = [.. Enumerable.Range(0, SealsState.Places).Where(p => _placed[p]?.Kind == kind && Idle(p).Length == 0
             && _reach[ArmOf(p)] >= (p < SealsState.Codicils ? p % SealsState.Passives + 1 : Nodes.Length))];
         bool whole = places.Length >= 3;
-        if (whole && !_crowned)
+        if (whole && !_crowned[which])
         {
-            _crownedAt = _crownQuiet ? -9 : _time;
+            _crownedAt[which] = _crownQuiet ? -9 : _time;
             if (!_crownQuiet) PactSound("mythic", 0.8f);
         }
-        _crowned = whole;
-        if (_seals is not null) _crownQuiet = false;
+        _crowned[which] = whole;
         if (!whole) return;
 
         (float X, float Y)[] at = [.. places.Take(3).Select(p => SpotOf(p).At).OrderBy(p => MathF.Atan2(p.Y - PactY, p.X - PactX))];
-        float since = _time - _crownedAt, calm = Math.Clamp((since - 2) / 1.5f, 0, 1); // bright while it is new
+        float since = _time - _crownedAt[which], calm = Math.Clamp((since - 2) / 1.5f, 0, 1); // bright while it is new
         void Dot((float X, float Y) p, float size, float alpha, uint rgb) => fit.Image(Picture("pact_glow"), p.X - size / 2, p.Y - size / 2, size, size, alpha, rgb);
         for (int i = 0; i < 3; i++)
         {
             (float X, float Y) a = at[i], b = at[(i + 1) % 3], bend = ((a.X + b.X) * 0.275f + PactX * 0.45f, (a.Y + b.Y) * 0.275f + PactY * 0.45f);
             (float X, float Y) On(float t) => ((1 - t) * (1 - t) * a.X + 2 * t * (1 - t) * bend.X + t * t * b.X, (1 - t) * (1 - t) * a.Y + 2 * t * (1 - t) * bend.Y + t * t * b.Y);
+            var (thread, haze, bright) = lights[i % lights.Length];
             float come = Math.Clamp((since - 0.15f) / 0.5f - i, 0, 1), length = MathF.Sqrt((a.X - b.X) * (a.X - b.X) + (a.Y - b.Y) * (a.Y - b.Y));
             int steps = Math.Clamp((int)(length / 2.6f), 12, 260);
             for (int s = 1; s < steps * come; s++)
             {
                 float t = s / (float)steps, breath = 0.8f + 0.2f * MathF.Sin(t * 11 - _time * 1.3f + i * 2);
-                Dot(On(t), 13, (0.62f - 0.20f * calm) * breath, 0x9CE4FF);
-                if (s % 6 == 0) Dot(On(t), 46, (0.24f - 0.13f * calm) * breath, 0x58B4F0);
+                Dot(On(t), 13, (0.62f - 0.20f * calm) * breath, thread);
+                if (s % 6 == 0) Dot(On(t), 46, (0.24f - 0.13f * calm) * breath, haze);
             }
-            if (come is > 0 and < 1) { Dot(On(come), 70, 0.9f, 0x8CD0FF); Dot(On(come), 24, 1, 0xE0F4FF); }
+            if (come is > 0 and < 1) { Dot(On(come), 70, 0.9f, haze); Dot(On(come), 24, 1, bright); }
             if (come < 1) continue;
             for (int n = 0; n < 2; n++)
                 for (int tail = 0; tail < 14; tail++)
                 {
                     float t = (_time * 0.11f + n * 0.5f + i * 0.17f) % 1 - tail * 3 / length;
-                    if (t > 0) Dot(On(t), 17 - 0.9f * tail, 0.5f * (1 - tail / 14f) * Math.Clamp(Math.Min(t, 1 - t) * 8, 0, 1), 0xA8DCFF);
+                    if (t > 0) Dot(On(t), 17 - 0.9f * tail, 0.5f * (1 - tail / 14f) * Math.Clamp(Math.Min(t, 1 - t) * 8, 0, 1), thread);
                 }
             float flash = (since - 0.65f - 0.5f * i) / 0.9f; // the light has reached this Seal
             if (flash is > 0 and < 1)
             {
                 float size = 150 + 260 * MathF.Sqrt(flash);
-                Dot(b, size, (1 - flash) * (1 - flash), 0x8CD8FF);
-                Dot(b, size * 0.45f, (1 - flash) * (1 - flash), 0xD0F0FF);
+                Dot(b, size, (1 - flash) * (1 - flash), haze);
+                Dot(b, size * 0.45f, (1 - flash) * (1 - flash), bright);
             }
         }
-        foreach ((float X, float Y) p in at) Dot(p, 210, (0.62f + 0.09f * MathF.Sin(_time * 1.5f + p.X)) * Math.Clamp(since, 0, 1), 0x58B4F0);
+        foreach ((float X, float Y) p in at) Dot(p, 210, (0.62f + 0.09f * MathF.Sin(_time * 1.5f + p.X)) * Math.Clamp(since, 0, 1), CrownLight[0].Haze);
     }
 
     /// <summary>The Codicil Slot of one arm and what lies round it; the place under the mouse, or -1.</summary>
@@ -439,12 +457,12 @@ public sealed partial class PetShopTestClientMod
     // ---- boxes and letters
 
     /// <summary>A box of any size from a picture of 200 units: its corners stay as they are, what is between them is stretched. The outer 40 units are its shadow.</summary>
-    void Slice(Fit fit, string name, Box box)
+    void Slice(Fit fit, string name, Box box, float alpha = 1, uint rgb = 0xFFFFFF)
     {
         OverlayTextureHandle picture = Picture(name);
         Span<float> x = [box.X - 40, box.X + 40, box.X + box.W - 40, box.X + box.W + 40], y = [box.Y - 40, box.Y + 40, box.Y + box.H - 40, box.Y + box.H + 40], cut = [0, 0.4f, 0.6f, 1];
         for (int i = 0; i < 3; i++) for (int j = 0; j < 3; j++)
-            fit.Image(picture, x[i], y[j], x[i + 1] - x[i], y[j + 1] - y[j], 1, 0xFFFFFF, cut[i], cut[j], cut[i + 1], cut[j + 1]);
+            fit.Image(picture, x[i], y[j], x[i + 1] - x[i], y[j + 1] - y[j], alpha, rgb, cut[i], cut[j], cut[i + 1], cut[j + 1]);
     }
 
     /// <summary>A line in the game's small capitals; one that is too long for <paramref name="most"/> is drawn smaller.</summary>

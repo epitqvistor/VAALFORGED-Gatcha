@@ -14,10 +14,12 @@ internal static class RewardRows
 
     internal static readonly RewardRow[] All =
     [
-        new("seals", "Metadata/Items/Seals/Mods/vaalforged-pet-shop-test/LesserDrakeSeal", "Lesser Drake Seal", "Art/2DItems/Seals/Mods/vaalforged-pet-shop-test/LesserDrakeSeal.dds", 48, 3),
+        new("seals", "Metadata/Items/Seals/Mods/vaalforged-pet-shop-test/DrakeSeal", "Drake Seal", "Art/2DItems/Seals/Mods/vaalforged-pet-shop-test/DrakeSeal.dds", 20, 3),
+        new("seals", "Metadata/Items/Seals/Mods/vaalforged-pet-shop-test/LionSeal", "Lion Seal", "Art/2DItems/Seals/Mods/vaalforged-pet-shop-test/LionSeal.dds", 20, 2),
         new("seals", "Metadata/Items/Seals/Mods/vaalforged-pet-shop-test/GreaterTortoiseSeal", "Twin Oath: The Sunken Gate", "Art/2DItems/Seals/Mods/vaalforged-pet-shop-test/GreaterTortoiseSeal.dds", 11, 1),
-        new("seals", "Metadata/Items/Seals/Mods/vaalforged-pet-shop-test/Codicil", "Unwritten Clause", "Art/2DItems/Seals/Mods/vaalforged-pet-shop-test/Codicil.dds", 4, 3),
-        new("seals", "Metadata/Items/Seals/Mods/vaalforged-pet-shop-test/MythicSeal", "Triune Oath: The Stolen Crown", "Art/2DItems/Seals/Mods/vaalforged-pet-shop-test/MythicSeal.dds", 0.25, 1),
+        new("seals", "Metadata/Items/Seals/Mods/vaalforged-pet-shop-test/Codicil", "Unwritten Clause", "Art/2DItems/Seals/Mods/vaalforged-pet-shop-test/Codicil.dds", 6, 3),
+        new("seals", "Metadata/Items/Seals/Mods/vaalforged-pet-shop-test/MythicSeal", "Triune Oath: The Stolen Crown", "Art/2DItems/Seals/Mods/vaalforged-pet-shop-test/MythicSeal.dds", 4, 1),
+        new("seals", "Metadata/Items/Seals/Mods/vaalforged-pet-shop-test/FlameSeal", "Triune Oath: The Threefold Flame", "Art/2DItems/Seals/Mods/vaalforged-pet-shop-test/FlameSeal.dds", 4, 1),
         new("currency", "Metadata/Items/Currency/CurrencyDuplicate", "Mirror of Kalandra", "Art/2DItems/Currency/CurrencyDuplicate.dds", 0.000033, 0),
         new("currency", "Metadata/Items/Currency/CurrencyFractureRare", "Fracturing Orb", "Art/2DItems/Currency/FracturingOrbCombined.dds", 0.00238774, 0),
         new("currency", "Metadata/Items/Currency/CurrencyRerollUnique", "Ancient Orb", "Art/2DItems/Currency/AncientOrb.dds", 0.659782, 0),

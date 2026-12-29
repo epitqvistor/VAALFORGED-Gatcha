@@ -16,14 +16,16 @@ internal sealed class HallChannel(string id, Action<string> log)
     /// <summary>Answers the client half's <see cref="HallAsk"/>.</summary>
     internal void Hook(Func<Player, Task> asked) => Client.OnRuleset(id, Client.DefaultRulesetId, async (client, payload) =>
     {
-        if (!IsAsk(payload.Span)) return false;
-        await asked(client.Player);
-        return true;
+        switch (TypeOf(payload.Span))
+        {
+            case nameof(HallAsk): await asked(client.Player); return true;
+            default: return false;
+        }
     });
 
-    bool IsAsk(ReadOnlySpan<byte> frame) =>
+    string? TypeOf(ReadOnlySpan<byte> frame) =>
         frame.Length >= 6 && BinaryPrimitives.ReadUInt32BigEndian(frame) == Magic && BinaryPrimitives.ReadUInt16BigEndian(frame[4..]) == Version
-        && Text(ref frame, 6) == id && Text(ref frame, 0) == nameof(HallAsk);
+        && Text(ref frame, 6) == id ? Text(ref frame, 0) : null;
 
     static string? Text(ref ReadOnlySpan<byte> frame, int skip)
     {
@@ -36,7 +38,16 @@ internal sealed class HallChannel(string id, Action<string> log)
         return text;
     }
 
-    internal async Task SendAsync(Player player, HallSounds sounds)
+    internal Task SendAsync(Player player, HallSounds sounds) => SendAsync(player, nameof(HallSounds), json =>
+    {
+        json.WriteString(nameof(sounds.Play), sounds.Play);
+        json.WriteNumber(nameof(sounds.AltarX), sounds.AltarX);
+        json.WriteNumber(nameof(sounds.AltarY), sounds.AltarY);
+        json.WriteNumber(nameof(sounds.GateX), sounds.GateX);
+        json.WriteNumber(nameof(sounds.GateY), sounds.GateY);
+    }, $"sounds of the hall: {(sounds.Play.Length > 0 ? sounds.Play : "what hums")}");
+
+    async Task SendAsync(Player player, string name, Action<Utf8JsonWriter> write, string what)
     {
         IClientChannel client = Client.For(player);
         if (!client.Connected || player.LeavingArea) return;
@@ -44,14 +55,10 @@ internal sealed class HallChannel(string id, Action<string> log)
         using (var json = new Utf8JsonWriter(stream))
         {
             json.WriteStartObject();
-            json.WriteString(nameof(sounds.Play), sounds.Play);
-            json.WriteNumber(nameof(sounds.AltarX), sounds.AltarX);
-            json.WriteNumber(nameof(sounds.AltarY), sounds.AltarY);
-            json.WriteNumber(nameof(sounds.GateX), sounds.GateX);
-            json.WriteNumber(nameof(sounds.GateY), sounds.GateY);
+            write(json);
             json.WriteEndObject();
         }
-        byte[] channel = Encoding.UTF8.GetBytes(id), type = Encoding.UTF8.GetBytes(nameof(HallSounds)), text = stream.ToArray(), frame = new byte[22 + channel.Length + type.Length + text.Length];
+        byte[] channel = Encoding.UTF8.GetBytes(id), type = Encoding.UTF8.GetBytes(name), text = stream.ToArray(), frame = new byte[22 + channel.Length + type.Length + text.Length];
         int at = 0;
         Span<byte> Next(int length) { at += length; return frame.AsSpan(at - length, length); }
         BinaryPrimitives.WriteUInt32BigEndian(Next(4), Magic);
@@ -63,7 +70,7 @@ internal sealed class HallChannel(string id, Action<string> log)
         BinaryPrimitives.WriteUInt32BigEndian(Next(4), (uint)text.Length);
         text.CopyTo(Next(text.Length));
         BinaryPrimitives.WriteInt64BigEndian(Next(8), Interlocked.Increment(ref _sequence));
-        try { await client.SendRuleset(Client.DefaultRulesetId, frame, $"sounds of the hall: {(sounds.Play.Length > 0 ? sounds.Play : "what hums")}"); }
-        catch (Exception ex) { log($"sounds not sent: {ex.GetType().Name}: {ex.Message}"); }
+        try { await client.SendRuleset(Client.DefaultRulesetId, frame, what); }
+        catch (Exception ex) { log($"{what} not sent: {ex.GetType().Name}: {ex.Message}"); }
     }
 }

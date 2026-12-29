@@ -10,12 +10,12 @@ using Vaalytics.Mods.ReliquaryHall;
 /// gate stands for <see cref="Uses"/> entries, all into one arena, whose own gate leads back. What the player will put into the Reliquary to open
 /// it comes later; for now /hall open does it.
 /// </summary>
-internal sealed class HollowGate(string id, Action<string> log, CancellationToken stopping)
+internal sealed partial class HollowGate(string id, Action<string> log, CancellationToken stopping)
 {
     readonly HallChannel _channel = new(id, log);
 
     internal const string HallId = "VaalforgedReliquaryHall", ArenaId = "VaalforgedReliquaryArena";
-    const string Types = "Metadata/MiscellaneousObjects/Mods/vaalforged-reliquary-hall/", Altar = Types + "HollowReliquary", Gate = Types + "HollowGate", Light = "Light";   // each has a light of its own, which the mouse does not find
+    const string Types = "Metadata/MiscellaneousObjects/Mods/vaalforged-reliquary-hall/", Altar = Types + "HollowReliquary", Gate = Types + "HollowGate", Stage = Types + "HollowStage", Light = "Light";   // each has a light of its own, which the mouse does not find
     const int Uses = 6, AltarSize = 8, GateSize = 6;   // the sizes are object_size of the two .ot files
     /// <summary>Seconds from the Reliquary's opening until its heart has reached the ring, and those the gate takes to close.</summary>
     const double HeartFlies = 3.15, GateCloses = 1.0;
@@ -33,10 +33,15 @@ internal sealed class HollowGate(string id, Action<string> log, CancellationToke
         internal uint Gate { get => Get("gate", 0u); set => kept["gate"] = value; }
         internal uint AltarLight { get => Get("altar light", 0u); set => kept["altar light"] = value; }
         internal uint GateLight { get => Get("gate light", 0u); set => kept["gate light"] = value; }
+        /// <summary>The arena's dais with the ring. It is down while the boss is there and not dead.</summary>
+        internal uint Stage { get => Get("stage", 0u); set => kept["stage"] = value; }
+        internal bool Down { get => Get("down", false); set => kept["down"] = value; }
         internal bool Open { get => Get("open", false); set => kept["open"] = value; }
         internal int Left { get => Get("left", 0); set => kept["left"] = value; }
         /// <summary>The arena this gate leads to, once somebody has gone through.</summary>
         internal ulong Arena { get => Get("arena", 0ul); set => kept["arena"] = value; }
+        /// <summary>The boss of this arena, once called; 0 before.</summary>
+        internal uint Boss { get => Get("boss", 0u); set => kept["boss"] = value; }
         T Get<T>(string name, T without) where T : struct => kept.TryGetValue(name, out object? value) ? (T)value : without;
     }
 
@@ -60,6 +65,7 @@ internal sealed class HollowGate(string id, Action<string> log, CancellationToke
         ObjectTypes.RegisterOverlay(id, new(Gate, Parts, State("closing", 0), ObjectSize: GateSize));
         ObjectTypes.RegisterOverlay(id, new(Altar + Light, LightParts, State("open", 0), ObjectSize: 1));
         ObjectTypes.RegisterOverlay(id, new(Gate + Light, LightParts, State("closing", 0), ObjectSize: 1));
+        ObjectTypes.RegisterOverlay(id, new(Stage, LightParts, State("sunk", 0), ObjectSize: 1));
         GameEvents.ClientReady.Add(id, ReadyAsync);
         GameEvents.ObjectUse.Add(id, UseAsync);
         _channel.Hook(HearAsync);
@@ -83,11 +89,13 @@ internal sealed class HollowGate(string id, Action<string> log, CancellationToke
     static HallSounds Sounds(Room room, bool hall, string play = "") => new(play, hall && room.Altar != 0 ? Places.Altar.X : 0, hall && room.Altar != 0 ? Places.Altar.Y : 0,
         room.Gate == 0 ? 0 : hall ? Places.Gate.X : Places.ArenaGate.X, room.Gate == 0 ? 0 : hall ? Places.Gate.Y : Places.ArenaGate.Y);
 
-    /// <summary>Tells one player what hums here.</summary>
+    /// <summary>A player's client is in and asks: tells it what hums here. In the arena the boss comes.</summary>
     async Task HearAsync(Player player)
     {
         bool hall = In(player, HallId);
-        if ((hall || In(player, ArenaId)) && RoomOf(player.Instance) is { } room) await _channel.SendAsync(player, Sounds(room, hall));
+        if (!hall && !In(player, ArenaId) || player.Instance is not { } instance || RoomOf(instance) is not { } room) return;
+        await _channel.SendAsync(player, Sounds(room, hall));
+        if (!hall) await CallAsync(instance, room);   // the loading screen has gone
     }
 
     /// <summary>Everybody in the hall hears what happens.</summary>
@@ -106,7 +114,15 @@ internal sealed class HollowGate(string id, Action<string> log, CancellationToke
         {
             if (!hall)
             {
-                if (room.Gate == 0) (room.Gate, room.GateLight) = await PlaceLit(player, Gate, Places.ArenaGate);
+                if (room.Stage != 0 && room.Down)    // whoever comes in during the fight, for that one alone
+                    await Game.SendOwnWorldRecord(player, InstanceEntities.StateMachineUpdate(room.Stage, StatePart, State("sunk", 1)), $"sunk = 1 on 0x{room.Stage:x}");
+                if (room.Stage == 0)
+                {
+                    room.Stage = await Place(player, Stage, Places.ArenaGate);
+                    if (room.Down && room.Stage != 0) await Set(player, room.Stage, "sunk", 1);
+                }
+                if (room.Down) Watch(instance, room);
+                if (room is { Gate: 0, Down: false }) (room.Gate, room.GateLight) = await PlaceLit(player, Gate, Places.ArenaGate);
                 return;
             }
             if (room.Altar == 0) (room.Altar, room.AltarLight) = await PlaceLit(player, Altar, Places.Altar);

@@ -15,7 +15,7 @@ public sealed class ReliquaryHallMod : IMod
         string id = mod.Manifest.Id;
         var gate = new HollowGate(id, text => mod.Log($"[{id}] {text}"), mod.Lifetime.Stopping);
         gate.Hook();
-        GameEvents.Command(id, "hall", "/hall (go to the Hollow Reliquary) | open | close (its gate, for tests)", async (player, args) =>
+        GameEvents.Command(id, "hall", "/hall (go to the Hollow Reliquary) | open | close (its gate), for tests", async (player, args) =>
         {
             switch (args.FirstOrDefault()?.ToLowerInvariant())
             {

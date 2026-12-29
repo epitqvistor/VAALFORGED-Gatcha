@@ -37,6 +37,7 @@ public sealed class PetShopTestMod : IMod, IDisposable
     PlanFile _plans = null!;
     Reliquary _reliquary = null!;
     SealShop _shop = null!;
+    UpgradeDesk _upgrades = null!;
     volatile bool _closed;
 
     public void Load(IModContext mod)
@@ -46,7 +47,7 @@ public sealed class PetShopTestMod : IMod, IDisposable
         _plans = new PlanFile(Path.Combine("data", "mods", owner), mod.Log);
         _bridge = new PetBridge(OnWornAsync, OnAskAsync, (player, plans) => _plans.Save(Key(player), plans),
             (player, wish) => Here(player) ? _seals.AnswerAsync(player, wish) : Task.CompletedTask,
-            (player, wish) => _reliquary.Desk.AnswerAsync(player, wish), (player, wish) => _shop.AnswerAsync(player, wish), mod.Log);
+            (player, wish) => _reliquary.Desk.AnswerAsync(player, wish), (player, wish) => _shop.AnswerAsync(player, wish), (player, wish) => _upgrades.AnswerAsync(player, wish), mod.Log);
         _handles.Add(GameEvents.Packet(InstanceRulesets.ActionId).Add(owner, _bridge.HandleAsync));
         _handles.Add(GameEvents.ClientReady.Add(owner, ApplyAsync));
         // A change of a worn cosmetic pet removes every pet of the player.
@@ -55,12 +56,16 @@ public sealed class PetShopTestMod : IMod, IDisposable
         _handles.AddRange(SealItems.Register(owner, mod.Lifetime));
         _seals = new SealBoard(Key, RefreshAsync, (player, seals) => Here(player) ? _bridge.TellAsync(player, seals) : Task.CompletedTask, line => mod.Log($"[{owner}] {line}"));
         _handles.AddRange(_seals.Hooks(owner));
-        _reliquary = new Reliquary(Key, Here, (player, state) => _bridge.TellAsync(player, state), line => mod.Log($"[{owner}] {line}")) { OwnObject = mod.Settings<WorldSettings>().OwnReliquary, BrideOf = BrideOf };
+        _handles.AddRange(new SealEffects(_seals.StatsOf).Hooks(owner)); // after the board: it reads what the Seals give
+        var world = mod.Settings<WorldSettings>();
+        _reliquary = new Reliquary(Key, Here, (player, state) => _bridge.TellAsync(player, state), line => mod.Log($"[{owner}] {line}")) { OwnObject = world.OwnReliquary, Always = world.AlwaysReliquary, MapChance = world.MapChance, BrideOf = BrideOf };
         RewardSettings settings = mod.Settings<RewardSettings>();
-        var tables = new ConcurrentDictionary<string, RewardTable>(); // a league may have other items than the next
-        _reliquary.Desk = new CubeDesk(player => tables.GetOrAdd(player.Character.League ?? "", _ => RewardTable.Build(RewardRows.All, settings, row => RewardItems.Known(player, row), line => mod.Log($"[{owner}] {line}"))),
+        var tables = new ConcurrentDictionary<(string League, bool OnlyCoin, bool OnlyCards, double CardShare), RewardTable>(); // a league may have other items than the next, and the upgrades other chances
+        _reliquary.Desk = new CubeDesk(player => _reliquary.RulesOf(player) is var rules ? tables.GetOrAdd((player.Character.League ?? "", rules.OnlyCoin, rules.OnlyCards, rules.CardShare), key => RewardTable.Build(RewardRows.All, settings, row => RewardItems.Known(player, row), line => mod.Log($"[{owner}] {line}"), key.OnlyCoin, row => Game.ItemsFor(player).ById(row.Id)?.MaxStack ?? 0, key.OnlyCards, key.CardShare)) : null!,
+            _reliquary.RulesOf,
             _reliquary.CubeOf, Key, Here, (player, state) => _bridge.TellAsync(player, state), player => _bridge.TellAsync(player, new CubeShut()), player => _reliquary.ShowAsync(player), line => mod.Log($"[{owner}] {line}")) { BrideOf = BrideOf };
         _shop = new SealShop(mod.Settings<ShopSettings>(), Key, Here, (player, state) => _bridge.TellAsync(player, state), player => _bridge.TellAsync(player, new ShopShut()), line => mod.Log($"[{owner}] {line}"));
+        _upgrades = new UpgradeDesk(Key, Here, _shop.Barred, (player, state) => _bridge.TellAsync(player, state), player => _bridge.TellAsync(player, new ShopShut()), line => mod.Log($"[{owner}] {line}"));
         _reliquary.Trade = player => _shop.OpenAsync(player, null);
         _handles.AddRange(_shop.Hooks(owner));
         _handles.AddRange(_reliquary.Hooks(owner));

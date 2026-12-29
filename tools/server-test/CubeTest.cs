@@ -21,7 +21,7 @@ public static partial class CubeTest
         static object Value(JsonElement e) => e.ValueKind == JsonValueKind.Number ? e.GetDouble() : e.GetBoolean();
     }
 
-    public static object Calm(Type type) => Defaults(type) is RewardSettings rewards ? rewards with { Skull = 0, Omen = 0 } : Defaults(type);
+    public static object Calm(Type type) => Defaults(type) is RewardSettings rewards ? rewards with { Skull = 0, Omen = 0 } : Defaults(type) is WorldSettings world ? world with { AlwaysReliquary = true } : Defaults(type);
 
     static RewardSettings Plain => (RewardSettings)Defaults(typeof(RewardSettings)) with { Skull = 0, Omen = 0 };
     static RewardTable TableOf(RewardSettings s, Func<RewardRow, bool>? known = null, List<string>? log = null) =>
@@ -58,18 +58,18 @@ public static partial class CubeTest
         string[] unknown = [.. RewardRows.All.Where(r => !RewardItems.Known(player, r)).Select(r => r.Id)];
         check(unknown.Length == 0, $"no unknown ids{(unknown.Length > 0 ? ": " + string.Join(", ", unknown.Take(20)) : "")}");
 
-        foreach (var (kind, share) in new[] { ("Currency", .36), ("Unique", .14), ("Scarab", .13), ("Divination Card", .09) })
+        foreach (var (kind, share) in new[] { ("Currency", .43), ("Unique", .17), ("Scarab", .23), ("Divination Card", .14) })
             check(Near(t.Plain.Where(r => r.Kind == kind).Sum(r => r.Chance), share, .02), $"{kind} is {t.Plain.Where(r => r.Kind == kind).Sum(r => r.Chance):0.000} of all");
         check(Of("Mirror of Kalandra") < t.Plain.Where(r => r is { Kind: "Unique", Tier: 0 }).Min(r => r.Chance), "the Mirror is rarer than every T0 unique");
-        check(t.Rare.All(r => r.Kind != "Lesser Seal") && t.Rare.Where(r => r.Kind is "Unique" or "Divination Card").All(r => r.Tier <= 2) && t.Rare.Any(r => r.Name == "Mirror of Kalandra"), "rare offerings have no Lesser Seal and nothing below tier 2");
+        check(t.Rare.All(r => r.Kind != "Magic Seal") && t.Rare.Any(r => r.Kind == "Rare Seal") && t.Plain.All(r => r.Kind != "Lesser Seal") && t.Rare.Where(r => r.Kind is "Unique" or "Divination Card").All(r => r.Tier <= 2) && t.Rare.Any(r => r.Name == "Mirror of Kalandra"), "rare offerings have Lion Seals but no Drake Seal, and nothing below tier 2");
         check(Of("Rigwald's Charge") > 0, "what the mockup lacked is there");
         check(t.Find(t.Plain.Single(r => r.Name == "Chaos Orb").Key) is { Most: > 1 } && t.Plain.Single(r => r.Name == "Divine Orb") is { Least: 1, Most: 1 }, "common currency comes in stacks, a Divine Orb alone");
         check(t.Plain.All(r => (r.Art.Length > 0 || r.Name == "Rigwald's Charge") && r.Name.Length > 0 && r.Least >= 1 && r.Most >= r.Least), "every reward has a name, an amount and, but for Rigwald's Charge, a picture");
 
         // By the rules of the design: seven rewards and the golden tile, six draws a map.
         const int maps = 300_000;
-        var rng = new Random(5); Dictionary<string, int> got = []; int zero = 0;
-        void Take(Reward r) { got[r.Name] = got.GetValueOrDefault(r.Name) + 1; if (r.Tier == 0) zero++; }
+        var rng = new Random(5); Dictionary<string, int> got = []; int zero = 0, seals = 0;
+        void Take(Reward r) { got[r.Name] = got.GetValueOrDefault(r.Name) + 1; if (r.Tier == 0) zero++; if (r.Kind == "Codicil" || r.Kind.EndsWith(" Seal")) seals++; }
         for (int m = 0; m < maps; m++)
         {
             Reward?[] eight = new Reward?[8];
@@ -84,7 +84,9 @@ public static partial class CubeTest
         double Per(string name) => maps / (double)Math.Max(1, got.GetValueOrDefault(name));
         check(Near(Per("Divine Orb"), 51, .10), $"a Divine Orb once in {Per("Divine Orb"):0} maps");
         check(Near(maps / (double)zero, 330, .15), $"anything T0 once in {maps / (double)zero:0} maps");
-        check(Near(Per(SealRows.CrownName), 310, .15), $"a Mythic Seal once in {Per(SealRows.CrownName):0} maps");
+        check(Near(maps / (double)seals, 6, .15), $"any Seal or Codicil once in {maps / (double)seals:0.0} maps");
+        check(Near(Per(SealRows.CrownName), 310, .15), $"the Stolen Crown once in {Per(SealRows.CrownName):0} maps");
+        check(Near(Per(SealRows.FlameName), 310, .15), $"the Threefold Flame once in {Per(SealRows.FlameName):0} maps");
 
         bool same = false;
         for (int n = 0; n < 1000; n++) { HashSet<string> eight = []; for (int i = 0; i < 8; i++) same |= !eight.Add(t.Pick(rng, eight, n % 2 == 0).Reward.Key); }
@@ -189,7 +191,7 @@ public static partial class CubeTest
     }
 
     /// <summary>Puts the player into an empty map of 600 by 600 cells and back again afterwards.</summary>
-    static async Task InMap(Player player, Func<Task> test)
+    internal static async Task InMap(Player player, Func<Task> test)
     {
         var old = player.Layout; var instance = player.Instance;
         try { Enter(player, new InstanceState(), old); await test(); }
@@ -225,7 +227,7 @@ public static partial class CubeTest
         Reward chaos = Of("Chaos Orb"); int most = items.ById(chaos.Id)!.MaxStack;
         check(RewardItems.Make(player, chaos, 2 * most + 5, 83, rng).Select(i => (int)i.StackSize).SequenceEqual([most, most, 5]), $"stacks of at most {most}");
         Item[] pair = [.. RewardItems.Make(player, t.Plain.First(r => r is { Kind: "Unique", Tier: 5 }), 2, 83, rng)];
-        check(pair.Length == 2 && RewardItems.Make(player, Of("Lesser Drake Seal"), 2, 83, rng).Count == 2, "two uniques and two Seals are two items");
+        check(pair.Length == 2 && RewardItems.Make(player, Of("Drake Seal"), 2, 83, rng).Count == 2, "two uniques and two Seals are two items");
         var many = RewardItems.Make(player, Of("Headhunter"), 12, 83, rng);
         check(many.Select(i => Convert.ToHexString(i.Payload())).Distinct().Count() > 1, "each unique is rolled by itself");
         bool refused = false; try { RewardItems.Make(player, chaos with { Id = "Nothing" }, 1, 83, rng); } catch (InvalidOperationException) { refused = true; }
@@ -335,7 +337,7 @@ public static partial class CubeTest
             s = await Ask(again, late); int fell = player.Instance.Ground.All().Count - lay;
             check(Int(s, "event") == 5 && fell >= due && Saved(again) is { Ended: true, Haul.Length: 0 }, $"claimed: {fell} items for {due} rewards");
             check(wire.Items == 0, $"while the window plays its end nothing falls: {wire.Items} shown"); await Wish(again, 3); check(wire.Items == 0, "nor after a second claim");
-            await Ask(again, """{"Turn":0,"Kind":4}"""); check(wire.Items == fell, $"the window is gone: {wire.Items} of {fell} items fall"); await Ask(again, """{"Turn":0,"Kind":4}"""); check(wire.Items == fell, "and only once");
+            await Ask(again, """{"Turn":0,"Kind":4}"""); for (int i = 0; i < 100 && wire.Items < fell; i++) await Task.Delay(20); /* they are sent one after another */ check(wire.Items == fell, $"the window is gone: {wire.Items} of {fell} items fall"); await Ask(again, """{"Turn":0,"Kind":4}"""); check(wire.Items == fell, "and only once");
             check(player.Instance.Ground.All().Skip(lay).All(i => Math.Sqrt(Math.Pow(i.Item.GridX - cube.X, 2) + Math.Pow(i.Item.GridY - cube.Y, 2)) <= 25), "they lie round the Reliquary");
             await Ask(again, late); await Wish(again, 3); await Wish(again, 1); check(player.Instance.Ground.All().Count == lay + fell && Reliquary.ShardsOf(again) == 40, "a second claim gives nothing, and there is no further draw");
             s = await Click(again); check(s.ValueKind == JsonValueKind.Undefined && wire.Chat.Contains("The Reliquary is empty."), "a click after that opens nothing and says why");
