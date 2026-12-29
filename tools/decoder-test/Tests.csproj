@@ -1,5 +1,8 @@
 <Project Sdk="Microsoft.NET.Sdk">
-  <!-- Decoder and player check outside the game: dotnet run -c Release (pack file, PNG folder, first frame). -->
-  <PropertyGroup><OutputType>Exe</OutputType><TargetFramework>net10.0</TargetFramework><Nullable>enable</Nullable><ImplicitUsings>enable</ImplicitUsings><RootNamespace>PetShopTests</RootNamespace></PropertyGroup>
-  <ItemGroup><Compile Include="..\..\mods\vaalforged-pet-shop-test\Client\Jpeg.cs;..\..\mods\vaalforged-pet-shop-test\Client\Movie.cs" /></ItemGroup>
+  <!-- Decoder and player check outside the game. Arguments: the folder with the mod's .bin files, two clips of the Reliquary (cube_rift_open, cube_won), and,
+       for a comparison, a frame number of the first and that picture as raw RGBA. -->
+  <PropertyGroup><OutputType>Exe</OutputType><TargetFramework>net10.0</TargetFramework><Nullable>enable</Nullable><ImplicitUsings>enable</ImplicitUsings><AllowUnsafeBlocks>true</AllowUnsafeBlocks><RootNamespace>PetShopTests</RootNamespace>
+  <_Ws>$([MSBuild]::GetDirectoryNameOfFileAbove('$(MSBuildThisFileDirectory)', 'VAALYTICS_WORKSPACE'))</_Ws>
+  <NativeModsRoot Condition="'$(NativeModsRoot)' == ''">$(_Ws)\LocalExile-ClientExtender</NativeModsRoot></PropertyGroup>
+  <ItemGroup><Compile Include="..\..\mods\vaalforged-pet-shop-test\Client\*.cs;..\..\mods\vaalforged-pet-shop-test\*.cs" /><ProjectReference Include="$(NativeModsRoot)\src\LocalExile.Client.Sdk\LocalExile.Client.Sdk.csproj" /></ItemGroup>
 </Project>

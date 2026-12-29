@@ -6,4 +6,5 @@ static class Places
     public static readonly (int X, int Y) BeforeAltar = (343, 297);
     public static readonly (int X, int Y) ArenaGate = (408, 408);
     public static readonly (int X, int Y) ArenaSpawn = (341, 341);
+    public static readonly (int X, int Y) ArenaBoss = (314, 313);
 }

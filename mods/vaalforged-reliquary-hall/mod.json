@@ -1,9 +1,9 @@
 {
   "id": "vaalforged-reliquary-hall",
   "name": "Vaalforged Reliquary Hall",
-  "description": "A place of its own for The Hollow Reliquary, reached from a round button beside the World map: the living Reliquary, and the gate that opens in the ring behind it.",
+  "description": "A place of its own for The Hollow Reliquary, reached from a round button beside the World map: the living Reliquary, the gate that opens in the ring behind it, and the arena of its boss.",
   "author": "Vaalytics",
-  "version": "0.4.1",
+  "version": "0.7.0",
   "compatibleClientVersions": [
     "0.9.1-beta"
   ],
@@ -64,6 +64,11 @@
         "mode": "append"
       },
       {
+        "table": "MiscObjects",
+        "entryId": "VaalforgedHallHollowStage",
+        "mode": "append"
+      },
+      {
         "table": "ClientStrings",
         "entryId": "VaalforgedHallReliquary",
         "mode": "append"
@@ -76,7 +81,7 @@
     ],
     "serverHalf": {
       "id": "vaalforged-reliquary-hall",
-      "minVersion": "0.4.1",
+      "minVersion": "0.7.0",
       "supportsGracefulFallback": false,
       "channelName": "vaalforged-reliquary-hall"
     },

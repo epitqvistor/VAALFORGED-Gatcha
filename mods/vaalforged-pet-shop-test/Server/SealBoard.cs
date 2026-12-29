@@ -17,7 +17,7 @@ internal sealed class SealBoard(Func<Player, string> keyOf, Func<Player, string,
     const int Width = 6, Places = Companions.BattleSlots, Passives = SealsState.Passives, Codicils = SealsState.Codicils, SlotsEach = SealsState.SlotsEach;
     const int MostLesser = SealsState.MostLesser, MostGreater = SealsState.MostGreater;
     const string NotHere = "Seals change only in a town or in your hideout.";
-    const string Usage = "/seals give | give mythic | list | put <pet 1-3> <passive 1-9 | codicil | slot 1-5> | take <the same> | destroy";
+    const string Usage = "/seals give | give mythic | give magic | give rare | list | put <pet 1-3> <passive 1-9 | codicil | slot 1-5> | take <the same> | destroy";
 
     sealed record Working(long Changes, PetsWorn? Worn, Dictionary<uint, int> Stats);
 
@@ -65,18 +65,25 @@ internal sealed class SealBoard(Func<Player, string> keyOf, Func<Player, string,
         return sources;
     }
 
-    Dictionary<uint, int> StatsOf(Player player)
+    /// <summary>The Seals whose place the pets of the character reach.</summary>
+    static List<Item> Reached(PlayerInventories items, PetsWorn? worn)
+    {
+        List<Item> working = [];
+        foreach (var seal in items.Items(Page))
+            if (CellOf(seal) is var cell && cell < Codicils && Reaches(worn, cell / Passives, cell % Passives)) working.Add(seal.Item);
+        foreach (var seal in items.Items(Slots))
+            if (CellOf(seal) / SlotsEach is var place && Reaches(worn, place, Passives) && At(items, Page, Codicils + place) is not null) working.Add(seal.Item);
+        return working;
+    }
+
+    internal Dictionary<uint, int> StatsOf(Player player)
     {
         var items = Game.ItemsOf(player);
         long changes = items.Changes; // read first: a change while we count makes the next call count again
         var worn = WornBy(player);
         if (_working.TryGetValue(player, out var last) && last.Changes == changes && ReferenceEquals(last.Worn, worn)) return last.Stats;
         var mods = Game.ItemsFor(player).Mods;
-        List<Item> working = [];
-        foreach (var seal in items.Items(Page))
-            if (CellOf(seal) is var cell && cell < Codicils && Reaches(worn, cell / Passives, cell % Passives)) working.Add(seal.Item);
-        foreach (var seal in items.Items(Slots))
-            if (CellOf(seal) / SlotsEach is var place && Reaches(worn, place, Passives) && At(items, Page, Codicils + place) is not null) working.Add(seal.Item);
+        List<Item> working = Reached(items, worn);
         var stats = working.Count == 0 ? [] : Bonuses(working, mods);
         _working.AddOrUpdate(player, new(changes, worn, stats));
         return stats;
@@ -95,7 +102,7 @@ internal sealed class SealBoard(Func<Player, string> keyOf, Func<Player, string,
                 "list" => List(player),
                 "" or "help" => Usage,
                 _ when !CanChange(player) => NotHere,
-                "give" => await GiveAsync(player, Arg(1) == "mythic"),
+                "give" => await GiveAsync(player, Arg(1)),
                 "put" => Parse(Arg(1), Arg(2), Arg(3)) is { } target ? await PutAsync(player, target) : Usage,
                 "take" => Parse(Arg(1), Arg(2), Arg(3)) is { } target ? await TakeAsync(player, target) : Usage,
                 "destroy" => await DestroyAsync(player, Arg(1) == "confirm"),
@@ -152,7 +159,7 @@ internal sealed class SealBoard(Func<Player, string> keyOf, Func<Player, string,
     internal static SealItem Shown(InventoryItem item, int place, ModCatalog mods)
     {
         var (name, type) = Title(item.Item, mods);
-        return new(item.Id, place, (int)KindOf(item.Item), (int)item.Item.Rarity, item.Item.Identified, item.Item.ItemLevel, name, type, Lines(item.Item, mods));
+        return new(item.Id, place, (int)KindOf(item.Item), (int)item.Item.Rarity, item.Item.Identified, item.Item.ItemLevel, name, type, Lines(item.Item, mods), HasCharges(item.Item) ? 1 : 0);
     }
 
     /// <summary>A place on the page: a passive (0 to 8), the Codicil Slot, or one of the Codicil's own slots.</summary>
@@ -191,10 +198,13 @@ internal sealed class SealBoard(Func<Player, string> keyOf, Func<Player, string,
     {
         var passives = items.Items(Page).Where(i => CellOf(i) < Codicils && i.Id != leaves?.Id).ToArray();
         var kind = KindOf(seal);
-        if (target.Row == Page && kind == Kind.Lesser && passives.Count(i => KindOf(i.Item) == kind) >= MostLesser) return $"At most {MostLesser} Lesser Seals fit on the passives.";
-        if (target.Row == Page && Fits(kind, Kind.Greater) && passives.Count(i => Fits(KindOf(i.Item), Kind.Greater)) >= MostGreater) return $"At most {MostGreater} Greater Seals fit on the passives; Mythic ones count, too.";
-        return Fits(kind, Kind.Greater) && passives.Concat(items.Items(Slots).Where(i => i.Id != leaves?.Id)).Count(i => KindOf(i.Item) == kind && NameOf(i.Item) == NameOf(seal)) >= SetOf(kind)
-            ? kind == Kind.Mythic ? "At most 3 of the same Mythic Seal fit on the page." : "At most 2 of the same Twin Oath fit on the page." : null;
+        if (target.Row == Page && Fits(kind, Kind.Lesser) && passives.Count(i => Fits(KindOf(i.Item), Kind.Lesser)) >= MostLesser) return $"At most {MostLesser} Lesser Seals fit on the passives.";
+        if (target.Row == Page && Fits(kind, Kind.Greater) && passives.Count(i => Fits(KindOf(i.Item), Kind.Greater)) >= MostGreater) return $"At most {MostGreater} Greater Seals fit on the passives; Mythic and Lion Seals count, too.";
+        var others = passives.Concat(items.Items(Slots).Where(i => i.Id != leaves?.Id)).ToArray();
+        if (HasCharges(seal) && others.Any(i => HasCharges(i.Item))) return "Limited to: 1. A Seal with Maximum Charges is already on the page.";
+        if (Alike(seal).Any(mod => others.Count(i => Alike(i.Item).Contains(mod)) >= MostAlike)) return $"At most {MostAlike} Seals with the same modifier fit on the page.";
+        return (kind == Kind.Greater || IsMythic(kind)) && others.Count(i => KindOf(i.Item) == kind && NameOf(i.Item) == NameOf(seal)) >= SetOf(kind)
+            ? IsMythic(kind) ? "At most 3 of the same Mythic Seal fit on the page." : "At most 2 of the same Twin Oath fit on the page." : null;
     }
 
     async Task<string> PutAsync(Player player, Target target)
@@ -262,10 +272,20 @@ internal sealed class SealBoard(Func<Player, string> keyOf, Func<Player, string,
         return (moved, "");
     }
 
-    async Task<string> GiveAsync(Player player, bool mythic)
+    async Task<string> GiveAsync(Player player, string what)
     {
         var items = Game.ItemsOf(player);
-        Item?[] made = mythic ? [MakeCrown(player), MakeCrown(player), MakeCrown(player)] : [MakeLesser(player), MakeLesser(player), MakeGate(player), MakeGate(player), MakeCodicil(player, Random.Shared)];
+        var random = Random.Shared;
+        // One of each modifier, so that all of them can be tried.
+        Item?[] Each(string[] pool, Func<Item?> make) => [.. pool.Select(id => Enumerable.Range(0, 2000).Select(_ => make()).FirstOrDefault(i => i is null || Game.ItemsFor(player).Mods.ByHash(i.Mods[0].Hash)?.Id == id))];
+        (Item?[] made, string name) = what switch
+        {
+            "mythic" => ([MakeCrown(player), MakeCrown(player), MakeCrown(player), MakeFlame(player), MakeFlame(player), MakeFlame(player)], "Three of each Mythic Seal"),
+            "magic" => (Each(SealRows.Magic, () => MakeDrake(player, random)), "Twelve Drake Seals, one with each modifier,"),
+            "rare" => (Each(SealRows.Rare, () => MakeLion(player, random)), "Twelve Lion Seals, each modifier on one or more of them,"),
+            _ => (new[] { MakeDrake(player, random), MakeDrake(player, random), MakeLion(player, random), MakeLion(player, random), MakeGate(player), MakeGate(player), MakeCodicil(player, random) },
+                "Two Drake Seals, two Lion Seals, two Twin Oaths and a Codicil"),
+        };
         if (made.Contains(null)) return "The Seals are not registered on the server; see the Gateway's log.";
         List<InventoryItem> added = [];
         Saves.Atomically(() =>
@@ -274,7 +294,7 @@ internal sealed class SealBoard(Func<Player, string> keyOf, Func<Player, string,
                 if (items.FreeCell(PlayerInventories.MainInventory, 1, 1, Game.ShapeOf) is { } free) added.Add(items.Add(PlayerInventories.MainInventory, free.X, free.Y, item!));
         });
         if (added.Count > 0) await ChangedAsync(player, PlayerInventories.MainInventory, [], added);
-        return added.Count == made.Length ? (mythic ? "Three Mythic Seals" : "Two Lesser Drake Seals, two Twin Oaths and a Codicil") + " are in your inventory. Test items: keep them out of the stash."
+        return added.Count == made.Length ? name + " are in your inventory. Test items: keep them out of the stash."
             : $"Your inventory is full: only {added.Count} of {made.Length} fit.";
     }
 
@@ -293,8 +313,8 @@ internal sealed class SealBoard(Func<Player, string> keyOf, Func<Player, string,
         if (lines.Count == 0) return "No Seal is on your Pact Page.";
         if (items.Items(Page).Concat(items.Items(Slots)).Any(i => KindOf(i.Item) == Kind.Greater) && !StatsOf(player).ContainsKey(Stat.ImmuneToElementalAilments))
             lines.Add("A Twin Oath gives nothing until two of it work.");
-        if (items.Items(Page).Concat(items.Items(Slots)).Any(i => KindOf(i.Item) == Kind.Mythic) && !StatsOf(player).ContainsKey(StolenMods.SourceStat))
-            lines.Add("A Mythic Seal gives nothing until three of it work.");
+        foreach (var (kind, name) in new[] { (Kind.Mythic, SealRows.CrownName), (Kind.Flame, SealRows.FlameName) })
+            if (items.Items(Page).Concat(items.Items(Slots)).Any(i => KindOf(i.Item) == kind) && Reached(items, worn).Count(i => KindOf(i) == kind) < SetOf(kind)) lines.Add($"{name} gives nothing until three of it work.");
         return string.Join('\n', lines);
     }
 
@@ -303,9 +323,10 @@ internal sealed class SealBoard(Func<Player, string> keyOf, Func<Player, string,
         var mods = Game.ItemsFor(player).Mods;
         if (KindOf(item) == Kind.Greater) return SealRows.GateName;
         if (KindOf(item) == Kind.Mythic) return SealRows.CrownName;
+        if (KindOf(item) == Kind.Flame) return SealRows.FlameName;
         if (KindOf(item) == Kind.Codicil) return SlotsOf(item, mods) is var (greater, lesser) ? $"Codicil with {greater} Greater and {lesser} Lesser slots" : "";
         var stats = ItemModStats.Sum([item], mods);
-        return "Lesser Drake Seal" + (stats.Count == 0 ? " without modifiers" : ": " + string.Join(", ", stats.Select(s => $"{Program.Stats.Name(s.Key)} {s.Value}")));
+        return SealRows.Bases[(int)KindOf(item) - 1].Name + (stats.Count == 0 ? " without modifiers" : ": " + string.Join(", ", stats.Select(s => $"{Program.Stats.Name(s.Key)} {s.Value}")));
     }
 
     /// <summary>Destroys every Seal of the character and of its account's stash: a saved item the server does not know stops the login,

@@ -3,7 +3,7 @@
   "settings": {
     "seals": {
       "type": "number",
-      "default": 0.28,
+      "default": 0.03,
       "min": 0,
       "max": 1,
       "label": "Seals",
@@ -11,7 +11,7 @@
     },
     "currency": {
       "type": "number",
-      "default": 0.3,
+      "default": 0.31,
       "min": 0,
       "max": 1,
       "label": "Currency",
@@ -19,7 +19,7 @@
     },
     "uniques": {
       "type": "number",
-      "default": 0.14,
+      "default": 0.17,
       "min": 0,
       "max": 1,
       "label": "Uniques",
@@ -27,7 +27,7 @@
     },
     "scarabs": {
       "type": "number",
-      "default": 0.13,
+      "default": 0.23,
       "min": 0,
       "max": 1,
       "label": "Scarabs",
@@ -35,7 +35,7 @@
     },
     "cards": {
       "type": "number",
-      "default": 0.09,
+      "default": 0.14,
       "min": 0,
       "max": 1,
       "label": "Divination cards",
@@ -43,7 +43,7 @@
     },
     "special": {
       "type": "number",
-      "default": 0.06,
+      "default": 0.12,
       "min": 0,
       "max": 1,
       "label": "Special currency",
@@ -67,7 +67,7 @@
     },
     "tierZero": {
       "type": "number",
-      "default": 0.3333333,
+      "default": 0.26,
       "min": 0,
       "max": 1,
       "label": "Tier 0",
@@ -102,6 +102,20 @@
       "default": true,
       "label": "Own Reliquary",
       "description": "Off: a stock map device stands in for the Hollow Reliquary in the world."
+    },
+    "alwaysReliquary": {
+      "type": "bool",
+      "default": false,
+      "label": "Always there",
+      "description": "On: the Hollow Reliquary is in every map, for tests. Off: by its chance and the upgrades."
+    },
+    "mapChance": {
+      "type": "number",
+      "default": 0.25,
+      "min": 0,
+      "max": 1,
+      "label": "Chance of a map",
+      "description": "Chance of a map to contain the Hollow Reliquary, before upgrades."
     },
     "magicPrice": {
       "type": "number",

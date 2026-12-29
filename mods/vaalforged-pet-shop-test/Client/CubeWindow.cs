@@ -12,28 +12,31 @@ namespace Vaalytics.Mods.PetShopTest.Client;
 /// </summary>
 public sealed partial class PetShopTestClientMod
 {
-    const float CubeFade = 0.36f, ClipBlend = 0.15f, AnswerTime = 3, CubeW = 213.5f, CubeH = 221.5f;
-    const int AtlasRow = 12, TurnW = 320, TurnH = 332;
+    const float CubeFade = 0.36f, ClipBlend = 0.15f, AnswerTime = 3;
+    const int AtlasRow = 12, AtlasRows = 8, TurnW = 336, TurnH = 366, CubeTurns = 85;
     static readonly string[] CubeClips = ["idle", "rift_open", "rift", "rift_close", "wager", "won", "lost", "end", "doom"];
     /// <summary>Everything drawn from a picture file; loaded one a frame while the window is still black.</summary>
-    static readonly string[] CubePictures = ["cube_ash", "cube_ask", "cube_auto", "cube_buttons", "cube_glow", "cube_lit", "cube_niche", "cube_omen", "cube_panel", "cube_pop", "cube_rim", "cube_skull", "cube_soft", "cube_tile", "cube_title", "cube_tray", "cube_wake", "cube_words",
-        "close", "close_hover", "hollow_shard", "plan_text", "seal_text", "seal_tip", "seal_r1", "seal_r2", "seal_r3", "seal_r4"];
+    static readonly string[] CubePictures = ["cube_ash", "cube_ask", "cube_auto", "cube_buttons", "cube_glow", "cube_omen", "cube_panel", "cube_pop", "cube_rim", "cube_skull", "cube_soft", "cube_title", "cube_wake", "cube_words", .. BoardPictures,
+        "close", "close_hover", "hollow_shard", "plan_text", "seal_text", "seal_tip", "seal_r1", "seal_r2", "seal_r3", "seal_r4", "seal_r6", "seal_r7"];
     static readonly Box CubeDraw = new(708, 848, 244, 64), CubeClaim = new(968, 848, 244, 64), CubeAuto = new(496, 858, 190, 44), CubeClose = new(1764, 24, 134, 66),
         PanelBackB = new(568, 699, 244, 64), PanelTake = new(839, 699, 244, 64), PanelWager = new(1110, 699, 244, 64), AskNo = new(703, 565, 244, 64), AskYes = new(975, 565, 244, 64);
 
     /// <summary>A look: the colour of the name, of the light in its tile and how strong that is, and of the rim of the rarest.</summary>
     static (uint Name, uint Light, float Strong, uint Rim) LookOf(CubeTile tile) => tile.Look switch // blue, green, red
     {
-        "z" => (0x5C7AFF, 0x6A9AFF, 0.24f, 0x3C6AFF), "u" => (0x3A7BE0, 0x1C54B0, 0.34f, 0), "d" => (0xE6DBA7, 0x9A8F5F, 0.27f, 0), "m" => (0xFF8888, 0xB0504A, 0.34f, 0), "k" => (0xC0DCE7, 0x7498A8, 0.28f, 0),
+        "z" => (0x5C7AFF, 0x6A9AFF, 0.24f, 0x3C6AFF), "u" => (0x3A7BE0, 0x1C54B0, 0.34f, 0), "d" => (0xE6DBA7, 0x9A8F5F, 0.27f, 0), "m" => (0xFF8888, 0xB0504A, 0.34f, 0), "r" => (0x77FFFF, 0x3C96A6, 0.34f, 0), "k" => (0xC0DCE7, 0x7498A8, 0.28f, 0),
         "g" => (0x6BCFFF, 0x1C8AC9, 0.44f, 0x5AC6FF), "x" => (0x6BCFFF, 0x2078C8, 0.46f, 0), "s" => (0x2A39D2, 0x0A18B3, 0.44f, 0), "o" => (0x4A55E8, 0x0C1690, 0.42f, 0), _ => (0x97BDCD, 0x3C718A, 0.24f, 0),
     };
+
+    /// <summary>The same, with a rim of gold for every Seal.</summary>
+    static (uint Name, uint Light, float Strong, uint Rim) Rimmed(CubeTile tile) => LookOf(tile) is var look && look.Rim == 0 && CubeScene.Seal(tile) ? look with { Rim = 0x5AC6FF } : look;
 
     CubeScene? _scene;
     CubeState? _cube;                     // the last sound word of the server half
     CubeState? _cubeLater;                // one that came while an answer was still played
     bool _cubeOpen, _cubeAuto, _cubeAsking, _cubeWarned;
     float _cubeWait, _cubeShown, _cubeBlack, _cubeNoteFor, _cubePause;
-    string _cubeNote = "", _cubeNote2 = "", _cubeLine = "", _cubeMore = "";
+    string _cubeNote = "", _cubeNote2 = "", _cubeCost = "", _cubeLine = "", _cubeMore = "";
     string[] _cubeTip = [];
 
     // Its files: read on other threads, freed when it closes.
@@ -65,7 +68,7 @@ public sealed partial class PetShopTestClientMod
     static bool IsSound(CubeState? s)
     {
         static bool Tiles(CubeTile[]? tiles, int most) => tiles is not null && tiles.Length <= most && tiles.All(t => t is { Name: not null, Kind: not null, Look: not null, Art: not null, Count: > 0 });
-        if (s is not { Turn: >= 0, Shards: >= 0, Cost: > 0, Wagers: >= 0, Times: >= 0 and <= 3, Event: >= 0 and <= 6, Refused: not null } || !Tiles(s.Offers, CubeScene.Places) || s.Offers.Length != CubeScene.Places || !Tiles(s.Haul, 40) || s.HaulCount < s.Haul.Length || !Tiles(s.Rare, CubeScene.Places) || !Tiles(s.Gifts, 3)) return false;
+        if (s is not { Turn: >= 0, Shards: >= 0, Cost: >= 0, Wagers: >= 0, MostWagers: >= 0, Times: >= 0 and <= 3, Event: >= 0 and <= 6, Refused: not null } || !Tiles(s.Offers, CubeScene.Places) || s.Offers.Length != CubeScene.Places || !Tiles(s.Haul, 40) || s.HaulCount < s.Haul.Length || !Tiles(s.Rare, CubeScene.Places) || !Tiles(s.Gifts, 3)) return false;
         if (s.Event is not (2 or 6)) return true;
         if (s.Hit is < 0 or >= CubeScene.Places) return false;
         return s.Event == 6 || s.Haul.Length > 0 && (s.Gifts.Length == 0 || s.Gifts.Length > 1 && s.Rare.Length == 0 && s.Haul.Length >= s.Gifts.Length) && (s.Rare.Length == 0 || s.Rare.Length == CubeScene.Places && s.RareHit is >= 0 and < CubeScene.Places);
@@ -88,18 +91,18 @@ public sealed partial class PetShopTestClientMod
             return;
         }
         CubeScene scene = _scene!;
-        CubeTile[] before = _cube!.Offers;
+        CubeTile[] before = _cube!.Offers; bool quick = _cubeAuto;
         _cubeWait = 0;
         if (scene.Busy) { _cubeLater = state; return; }
         _cube = state;
         WantIcons(state);
         if (state.Refused.Length > 0) { (_cubeNote, _cubeNoteFor, _cubeAuto) = (state.Refused, 5, false); }
-        if (state.Offers.Any(o => o.Look == "s") && !before.Any(o => o.Look == "s")) _cubeAuto = false;
+        if (state.Offers.Count(o => o.Look == "s") > before.Count(o => o.Look == "s")) _cubeAuto = false; // each new Red Skull is the player's to decide about
         if (!_cubeOpen) { scene.Show(state); return; }
         _cubeTip = [];
         switch (state.Event)
         {
-            case 2 or 6: if (state.Gifts.Length > 0) PrepareSlit(); scene.Draw(state, _cubeAuto); break;
+            case 2 or 6: if (state.Gifts.Length > 0) PrepareSlit(); PreparePour(state, quick); scene.Draw(state, quick); break;
             case 3 or 4: scene.Wager(state); break;
             case 5: scene.End(); break;
             default: scene.Show(state); break;
@@ -109,7 +112,7 @@ public sealed partial class PetShopTestClientMod
     void Wish(int kind)
     {
         if (_context is not { } context || _cube is not { } cube || _scene is not { Busy: false, Over: false } || !_cubeOpen || _cubeWait > 0) return;
-        if (kind == 1 ? cube.Shards < cube.Cost : cube.HaulCount == 0 || kind == 2 && cube.Wagers >= 2) { _cubeAuto = false; return; }
+        if (kind == 1 ? cube.Shards < cube.Cost : cube.HaulCount == 0 || kind == 2 && cube.Wagers >= cube.MostWagers) { _cubeAuto = false; return; }
         _cubeAsking = false; _cubeNoteFor = 0; _cubeNote = "";
         _cubeWait = 0.001f; _cubeClaimed |= kind == 3;
         Send(context, new CubeWish(cube.Turn, kind));
@@ -135,7 +138,8 @@ public sealed partial class PetShopTestClientMod
         string[] files = [.. CubeClips.Select(c => FileOf($"cube_{c}.bin"))]; string turn = FileOf("cube_turn.bin");
         CancellationToken stop = (_cubeStop = new()).Token;
         ConcurrentDictionary<string, FramePack> packs = _cubePacks = [];
-        LoadFires(state.Times, stop);
+        LoadFires(state.Times, stop); LoadBoard(stop);
+        string[] pours = [.. Enumerable.Range(0, CubeScene.Places).Select(k => FileOf($"plate_pour{k}.bin"))];
         _cubeTurn = Task.Run(() => Atlas(new FramePack(turn), stop), stop);
         _cubeLoad = Task.Run(() =>
         {
@@ -145,25 +149,27 @@ public sealed partial class PetShopTestClientMod
                 // Picture buffers beforehand, so that none is made in the middle of the play.
                 if (i == 0) foreach (byte[] b in Enumerable.Range(0, 16).Select(_ => _buffers.Take(pack.Width * pack.Height * 4)).ToArray()) _buffers.Give(b);
             }
+            for (int k = 0; k < pours.Length && !stop.IsCancellationRequested; k++) packs[$"pour{k}"] = new FramePack(pours[k]);
         }, stop);
         WantIcons(state);
     });
 
-    /// <summary>The turning cube as one picture of 12 x 12 cubes. In its pack the upper half of a frame is the colour, the lower half how opaque it is.</summary>
+    /// <summary>The turning cube, with the ground it stands on, as one picture of 12 x 8. Its edges are clear, so that it melts into the board.</summary>
     static byte[] Atlas(FramePack pack, CancellationToken stop)
     {
-        if (pack is not { Width: TurnW, Height: TurnH * 2, Count: CubeScene.Turns }) throw new InvalidDataException("cube_turn.bin is of another kind");
-        byte[] all = new byte[TurnW * AtlasRow * TurnH * AtlasRow * 4];
+        if (pack is not { Width: TurnW, Height: TurnH, Count: CubeTurns }) throw new InvalidDataException("cube_turn.bin is of another kind");
+        byte[] all = new byte[TurnW * AtlasRow * TurnH * AtlasRows * 4];
         Parallel.For(0, 4, part =>
         {
-            Jpeg jpeg = new(); byte[] one = new byte[TurnW * TurnH * 2 * 4];
+            Jpeg jpeg = new(); byte[] one = new byte[TurnW * TurnH * 4];
             for (int n = part; n < pack.Count && !stop.IsCancellationRequested; n += 4)
             {
                 pack.Decode(jpeg, n, one);
                 for (int y = 0; y < TurnH; y++)
                 {
-                    int to = ((n / AtlasRow * TurnH + y) * TurnW * AtlasRow + n % AtlasRow * TurnW) * 4, from = y * TurnW * 4, clear = (y + TurnH) * TurnW * 4;
-                    for (int x = 0; x < TurnW * 4; x += 4) { all[to + x] = one[from + x]; all[to + x + 1] = one[from + x + 1]; all[to + x + 2] = one[from + x + 2]; all[to + x + 3] = one[clear + x + 1]; }
+                    int edge = Math.Min(y, TurnH - 1 - y), to = ((n / AtlasRow * TurnH + y) * TurnW * AtlasRow + n % AtlasRow * TurnW) * 4;
+                    for (int x = 0; x < TurnW; x++) one[(y * TurnW + x) * 4 + 3] = (byte)(255 * CubeScene.Smooth(0, 9, Math.Min(edge, Math.Min(x, TurnW - 1 - x))));
+                    Buffer.BlockCopy(one, y * TurnW * 4, all, to, TurnW * 4);
                 }
             }
         });
@@ -177,13 +183,13 @@ public sealed partial class PetShopTestClientMod
     }
 
     /// <summary>A Seal's picture is the mod's own.</summary>
-    static string? SealPicture(CubeTile t) => t.Kind switch { "Lesser Seal" => "seal_r1", "Greater Seal" => "seal_r2", "Codicil" => "seal_r3", "Mythic Seal" => "seal_r4", _ => null };
+    static string? SealPicture(CubeTile t) => t.Kind switch { "Magic Seal" => "seal_r1", "Rare Seal" => "seal_r6", "Greater Seal" => "seal_r2", "Codicil" => "seal_r3", "Mythic Seal" => t.Art.EndsWith("/FlameSeal.dds", StringComparison.Ordinal) ? "seal_r7" : "seal_r4", _ => null };
 
     void CloseCube(IClientContext context, bool silent = true)
     {
         if (_scene is null) return;
         _cubeStop?.Cancel();
-        DropMovie(ref _cubeMovie); DropMovie(ref _cubeNext); DropFires();
+        DropMovie(ref _cubeMovie); DropMovie(ref _cubeNext); DropBoard(); DropFires();
         ReportCube(context);
         _cubeEnding.AddRange(new[] { _cubeLoad, _cubeTurn }.OfType<Task>().Where(t => !t.IsCompleted));
         (_scene, _cube, _cubeLater, _cubeStop, _cubeLoad, _cubeTurn) = (null, null, null, null, null, null);
@@ -268,14 +274,14 @@ public sealed partial class PetShopTestClientMod
             _icons[art] = icon.IsValid && context.Game.Overlay.TryGetTextureSize(icon, out uint w, out uint h) && w > 0 && h > 0 ? (icon, w, h) : (icon, 1, 1);
             if (!icon.IsValid) context.Logger.Info($"[{Id}] no picture {art}.");
         }
-        if (_cubeTurn is { IsCompletedSuccessfully: true } turn && !_cubeAtlas.IsValid) { _cubeAtlas = context.Game.Overlay.CreateOrUpdateTexture(TurnW * AtlasRow, TurnH * AtlasRow, turn.Result); _cubeTurn = null; }
+        if (_cubeTurn is { IsCompletedSuccessfully: true } turn && !_cubeAtlas.IsValid) { _cubeAtlas = context.Game.Overlay.CreateOrUpdateTexture(TurnW * AtlasRow, TurnH * AtlasRows, turn.Result); _cubeTurn = null; }
 
         StepClip(context, scene, seconds);
         if (_cubeMovie is { Error: { } broken }) { Fail(broken); return; }
         if (!_cubeOpen)
         {
             if (_cubeMovie is not { Ready: true } || _cubeLoad is not { IsCompleted: true } || !_cubeAtlas.IsValid || _cubePictureAt < CubePictures.Length || cube.Offers.Any(o => _iconsWanted.Contains(o.Art))) return;
-            if (!FiresReady(context, cube)) return;
+            if (!BoardReady() || !FiresReady(context, cube)) return;
             _cubeOpen = true;
             return;
         }
@@ -284,6 +290,7 @@ public sealed partial class PetShopTestClientMod
         StepSmoke(context, scene, seconds); StepSlit(context, scene, seconds);
         bool played = scene.Busy;
         scene.Step(seconds, _cubeClip == scene.Clip && _cubeMovie is { Started: true }, PlayCube);
+        StepBoard(context, scene, seconds);
         if (scene.Over)
         {
             // The game comes back: quickly after a loss, slowly out of the white of the end.
@@ -342,22 +349,17 @@ public sealed partial class PetShopTestClientMod
         fit.Image(_cubePicture[_cubeFront], 0, 0, ArtWidth, ArtHeight, _cubeMix * _cubeShown);
 
         bool still = !scene.Busy && _cubeWait == 0, panel = scene.PanelOpen || scene.Panel > 0;
-        float board = scene.Board, cubeSeen = _cubeClip is "idle" or "rift_open" or "rift" or "rift_close" ? board * (1 - scene.Panel) : 0;
+        float board = scene.Board;
         (CubeTile Tile, float X, float Top, float Bottom)? tip = null;
-        DrawKeeper(fit, scene);
-        if (board > 0) tip = DrawTiles(fit, scene, still && !panel, mx, my);
-        if (scene.Tray > 0) tip = DrawShelf(fit, scene, still && !panel, mx, my) ?? tip;
+        DrawKeeper(fit, scene, before: false);
+        if (board > 0) { DrawBoard(fit, scene); tip = DrawSockets(fit, scene, still && !panel, mx, my); }
+        if (scene.Tray > 0) tip = DrawRack(fit, scene, still && !panel, mx, my) ?? tip;
+        DrawKeeper(fit, scene, before: true);
         DrawSlit(fit, scene);
-        if (cubeSeen > 0)
-        {
-            Glow(fit, CubeScene.MidX, CubeScene.MidY, 100, scene.Heat * 0.34f * cubeSeen, 0xB2E2FF);
-            int n = scene.CubeFrame, column = n % AtlasRow, row = n / AtlasRow;
-            const float inset = 0.5f / (TurnW * AtlasRow), insetY = 0.5f / (TurnH * AtlasRow);
-            fit.Image(_cubeAtlas, CubeScene.MidX - CubeW / 2, CubeScene.MidY - CubeH / 2 + MathF.Sin(scene.Time / 1.5f) * 3, CubeW, CubeH, cubeSeen, 0xFFFFFF, (float)column / AtlasRow + inset, (float)row / AtlasRow + insetY, (column + 1f) / AtlasRow - inset, (row + 1f) / AtlasRow - insetY);
-        }
+        DrawFlights(fit, scene);
         if (board > 0) click = DrawCubeButtons(fit, scene, cube, still && !panel, mx, my);
         DrawCards(fit, scene);
-        DrawBursts(fit, scene);
+        DrawBursts(fit, scene); DrawAir(fit, scene);
         DrawLights(fit, scene);
         DrawPetals(fit, scene);
         if (scene.Dark > 0) ui.CanvasRect(0, 0, width, height, OverlayColors.Rgba(4, 1, 1, (byte)(scene.Dark * 255)), true);
@@ -386,85 +388,13 @@ public sealed partial class PetShopTestClientMod
 
     void Glow(Fit fit, float x, float y, float r, float alpha, uint rgb) => fit.Image(Picture("cube_glow"), x - r, y - r, r * 2, r * 2, alpha, rgb);
 
-    (CubeTile, float, float, float)? DrawTiles(Fit fit, CubeScene scene, bool still, float mx, float my)
-    {
-        (CubeTile, float, float, float)? tip = null;
-        float board = scene.Board, breath = 0.5f + 0.5f * MathF.Sin(scene.Time * 2.4f);
-        if (_cubeClip == "idle") Glow(fit, CubeScene.MidX, CubeScene.MidY, 620, (scene.Heat - 0.1f) * 0.30f * board, 0x3084FF);
-        fit.Image(Picture("cube_tile"), CubeScene.MidX - 98, CubeScene.MidY - 98, 196, 196, board);
-        for (int i = 0; i < CubeScene.Places; i++)
-        {
-            var (x, y) = CubeScene.At(i);
-            CubeTile tile = scene.Offer(i);
-            var look = LookOf(tile);
-            float come = CubeScene.Out(scene.In(i)), size = 0.72f + 0.28f * come;
-            fit.Image(Picture("cube_tile"), x - 98, y - 98, 196, 196, board);
-            fit.Image(Picture("cube_soft"), x - 74, y - 80, 148, 148, look.Strong * (tile.Look == "s" ? 0.7f + 0.6f * breath : 1) * board, look.Light);
-            if (!scene.Taken(i))
-            {
-                DrawFlame(fit, scene, i, x, y, board, over: false);
-                DrawIcon(fit, tile, x, y + 10 * (1 - come), size, come * board);
-                DrawFlame(fit, scene, i, x, y, board, over: true);
-                if (tile.Count > 1) Number(fit, tile.Count, x + 61, y + 38, 23, come * board);
-                float burns = scene.Burns(i); if (burns > 0) DrawTimes(fit, scene.Times, x - 43, y + 50, 0.84f * (1 + 0.9f * Math.Max(0, burns - 1)), Math.Min(1, burns) * board);
-            }
-            if (look.Rim != 0) fit.Image(Picture("cube_rim"), x - 78, y - 78, 156, 156, (0.15f + 0.33f * breath) * board, look.Rim);
-            float light = Math.Max(scene.Light(i), scene.Glow(i)), hover = Lit(new Box(i, -40, 0, 0), still && new Box(x - 78, y - 78, 156, 156).Has(mx, my));
-            if (light > 0) fit.Image(Picture("cube_lit"), x - 78, y - 78, 156, 156, light * board);
-            if (hover > 0) fit.Image(Picture("cube_rim"), x - 78, y - 78, 156, 156, 0.30f * hover * board, 0x9FCDE8);
-            if (still && new Box(x - 78, y - 78, 156, 156).Has(mx, my)) tip = (tile, x, y - 78, y + 78);
-        }
-        return tip;
-    }
-
-    (CubeTile, float, float, float)? DrawShelf(Fit fit, CubeScene scene, bool still, float mx, float my)
-    {
-        (CubeTile, float, float, float)? tip = null;
-        float seen = _cubeClip == "doom" || scene.Dark > 0 ? 1 : scene.Board, tray = scene.Tray * seen;
-        // A dimmed shelf is darker, not clearer; only at its very end does it go.
-        uint dim = (uint)(255 * Math.Clamp(scene.Tray, 0, 1)); dim |= dim << 8 | dim << 16;
-        fit.Image(Picture("cube_tray"), 495, 644, 930, 186, seen * Math.Min(1, scene.Tray * 4), dim);
-        if (tray <= 0) return null;
-        CubeTile[] haul = scene.Haul;
-        int count = Math.Min(haul.Length, CubeScene.OnShelf), first = haul.Length - count;
-        for (int i = scene.Slide > 0 && first > 0 ? -1 : 0; i < count; i++)
-        {
-            CubeTile tile = haul[first + i];
-            float x = CubeScene.ShelfX + (i + scene.Slide) * CubeScene.Cell + CubeScene.Cell / 2, y = CubeScene.ShelfY + CubeScene.Cell / 2, a = seen * (i < 0 ? scene.Slide : 1), white = 0, scale = 1;
-            if (i == count - 1 && scene.Landed < 1)
-            {
-                // It falls in from above, is pressed flat, springs up and comes to rest.
-                float t = scene.Landed; white = t < 0.32f ? 1 - 0.55f * t / 0.32f : 0.45f * (1 - (t - 0.32f) / 0.68f);
-                if (t < 0.32f) { float k = t / 0.32f; y += -26 + 29 * k * k; scale = 1.25f - 0.22f * k; } else if (t < 0.55f) y += 3 - 10 * CubeScene.Out((t - 0.32f) / 0.23f); else y += -7 * (1 - CubeScene.InOut((t - 0.55f) / 0.45f));
-            }
-            uint shade = (uint)(255 * Math.Clamp(scene.Rewards, 0, 1)); shade |= shade << 8 | shade << 16;
-            float burnt = scene.Eating < 0 ? 0 : Math.Clamp((scene.Eating - CubeScene.BurnsAt(i)) / 0.42f, 0, 1);
-            if (burnt >= 1) continue;
-            if (burnt > 0)
-            {
-                // Red-hot, then black, then gone.
-                white = 0; Glow(fit, x, y, 46, MathF.Sin(MathF.Min(1, burnt / 0.6f) * MathF.PI) * 0.8f, 0x2050FF);
-                shade = burnt < 0.28f ? 0xFFFFFF : burnt < 0.6f ? Mix(0x4060FF, 0x101018, (burnt - 0.28f) / 0.32f) : 0x101018; a *= burnt < 0.6f ? 1 : 1 - (burnt - 0.6f) / 0.4f;
-            }
-            DrawCell(fit, tile, x, y, a, shade, scale, white, scene.Time, scene.Many(tile) && scene.Gaze > 1 && burnt == 0 ? scene.Times : 1);
-            if (still && Math.Abs(mx - x) < 43 && Math.Abs(my - CubeScene.ShelfY - 43) < 43) tip = (tile, x, CubeScene.ShelfY, CubeScene.ShelfY + 86);
-        }
-        foreach (CubeScene.Flight f in scene.Flying)
-        {
-            float t = f.T, q = CubeScene.InOut(t), x = f.FromX + (f.ToX - f.FromX) * q, y = f.FromY + (f.ToY - f.FromY) * q - MathF.Sin(MathF.PI * t) * 70;
-            Glow(fit, x, y, 90, 0.35f, 0x6AC4FF);
-            DrawIcon(fit, f.Tile, x, y, 1.15f - 0.5f * q + 0.35f * MathF.Sin(MathF.PI * t), 1);
-        }
-        return tip;
-    }
-
     void DrawCell(Fit fit, CubeTile tile, float x, float y, float alpha, uint shade, float scale, float white, float time, int times = 1)
     {
-        var look = LookOf(tile);
+        var look = Rimmed(tile);
         if (times > 1) fit.Image(Picture("cube_soft"), x - 38, y - 38, 76, 76, (0.62f + 0.12f * MathF.Sin(time * 2.4f + x)) * alpha, 0x2C7CD8);
         fit.Image(Picture("cube_soft"), x - 38, y - 38, 76, 76, look.Strong * alpha, look.Light);
         if (look.Rim != 0) fit.Image(Picture("cube_rim"), x - 37, y - 37, 74, 74, (0.2f + 0.25f * (0.5f + 0.5f * MathF.Sin(time * 2.4f))) * alpha, look.Rim);
-        DrawIcon(fit, tile, x, y - 1, scale, alpha, 60, 62, true, shade);
+        DrawReward(fit, tile, x, y - 1, 42 * scale, alpha, shade);
         if (white > 0) Glow(fit, x, y, 52, white * 0.55f * alpha, 0xD8F2FF);
         if (tile.Count > 1) Number(fit, tile.Count, x + 30, y + 12, 19, alpha * (shade >= 0x808080 ? 1 : 0));
         DrawTimes(fit, times, x - 20, y + 23, 0.5f, alpha * (shade >= 0x808080 ? 1 : 0));
@@ -480,31 +410,6 @@ public sealed partial class PetShopTestClientMod
         if (alpha <= 0) return;
         foreach (var (dx, dy) in new[] { (-1.5f, 0f), (1.5f, 0f), (0f, -1.2f), (0f, 2.2f) }) Write(fit, text, x + dx, y + dy, 0, alpha * 0.6f, size: size);
         Write(fit, text, x, y, rgb, alpha, size: size);
-    }
-
-    /// <summary>A reward's picture around a point: in a tile never larger than it is, on the shelf as large as fits. Without a picture its name stands there.</summary>
-    void DrawIcon(Fit fit, CubeTile tile, float x, float y, float scale, float alpha, float most = 100, float mostH = 104, bool fill = false, uint tint = 0xFFFFFF)
-    {
-        if (tile.Look == "o") { DrawOmen(fit, x, y, 164 * scale * (fill ? 0.5f : 1), alpha, tint); return; }
-        if (tile.Look is "x" or "s") { float s = 160 * scale * (fill ? 0.5f : 1); fit.Image(Picture(tile.Look == "x" ? "cube_wake" : "cube_skull"), x - 78 * s / 160, y - 78 * s / 160, s, s, alpha, tint); return; }
-        (OverlayTextureHandle picture, float w, float h) = SealPicture(tile) is { } seal ? (Picture(seal), 146, 146) : _icons.GetValueOrDefault(tile.Art);
-        if (!picture.IsValid)
-        {
-            if (_iconsWanted.Contains(tile.Art)) return;
-            float letters = fill ? 12 : 18; List<string> lines = Wrap(tile.Name, most + 16, letters);
-            for (int i = 0; i < lines.Count; i++) Write(fit, lines[i], x - WidthOf(lines[i], letters) / 2, y + (i - lines.Count / 2f) * letters * 1.15f, LookOf(tile).Name, alpha, size: letters);
-            return;
-        }
-        bool flask = w > h && tile.Art.Contains("/Flasks/", StringComparison.Ordinal); // three pictures side by side: the glass, what is in it, and the front
-        if (flask) w /= 3;
-        float k = Math.Min(most / w, mostH / h); if (!fill) k = Math.Min(k, 1);
-        w *= k * scale; h *= k * scale;
-        for (int part = flask ? 2 : 0; part >= 0; part--)
-        {
-            float u0 = flask ? part / 3f : 0, u1 = flask ? (part + 1) / 3f : 1;
-            if (part == (flask ? 2 : 0)) foreach (float down in (ReadOnlySpan<float>)[3, 6]) fit.Image(picture, x - w / 2, y - h / 2 + down, w, h, alpha * 0.32f, 0, u0, 0, u1, 1);
-            fit.Image(picture, x - w / 2, y - h / 2, w, h, alpha, tint, u0, 0, u1, 1);
-        }
     }
 
     /// <summary>A plaque with its words: normal, lit under the mouse, dark while it cannot be used.</summary>
@@ -524,7 +429,7 @@ public sealed partial class PetShopTestClientMod
         Action? click = null;
         float a = scene.Board;
         bool enough = cube.Shards >= cube.Cost, idle = !scene.Busy && _cubeWait == 0;
-        string cost = InText(cube.Cost), rest = $" of {InText(cube.Shards)} shards";
+        string cost = _cubeCost = cube.Cost == 0 ? "Free" : InText(cube.Cost), rest = cube.Cost == 0 ? $" draw, {InText(cube.Shards)} shards left" : $" of {InText(cube.Shards)} shards";
         float whole = 44 + 6 + Wide(cost, 22) + Wide(rest, 18), from = 830 - whole / 2;
         fit.Image(Picture("hollow_shard"), from, 803, 44, 44, a);
         Edged(fit, cost, from + 50, 809, enough ? 0xFFFFFF : 0x3C60E0u, 22, a); Edged(fit, rest, from + 50 + Wide(cost, 22), 812, 0x7C9AA9, 18, a);
@@ -545,38 +450,14 @@ public sealed partial class PetShopTestClientMod
     /// <summary>The light with its tail, the ball of the golden tile, the beams and the sparks: soft spots close enough together to be one.</summary>
     void DrawLights(Fit fit, CubeScene scene)
     {
-        const uint warm = 0xB2E2FF, ember = 0x3084FF, hot = 0xEEFAFF;
+        const uint warm = 0xB2E2FF, ember = 0x3084FF, hot = 0xEEFAFF, gold = 0x4098FF, core = 0x9CD8FF;
         if (scene.Beam > 0.003f)
-            for (int i = -1; i <= 1; i++)
+            for (int i = 0; i < 1; i++)
                 foreach (var (wide, strong) in new[] { (150f, 0.42f), (34f, 0.5f) })
                 {
-                    fit.Image(Picture("cube_glow"), CubeScene.MidX - 1250, CubeScene.MidY + i * CubeScene.Gap - wide / 2, 2500, wide, scene.Beam * strong, warm);
-                    fit.Image(Picture("cube_glow"), CubeScene.MidX + i * CubeScene.Gap - wide / 2, CubeScene.MidY - 900, wide, 1800, scene.Beam * strong, warm);
+                    fit.Image(Picture("cube_glow"), CubeScene.MidX - 1250, CubeScene.MidY - wide / 2, 2500, wide, scene.Beam * strong, warm);
+                    fit.Image(Picture("cube_glow"), CubeScene.MidX - wide / 2, CubeScene.MidY - 900, wide, 1800, scene.Beam * strong, warm);
                 }
-        if (scene.Tail.Count > 1 && scene.TailLight > 0)
-        {
-            var tail = scene.Tail; float light = scene.TailLight, gone = 0, last = 0, all = 0;
-            for (int i = tail.Count - 1; i > 0; i--) all += Apart(tail[i], tail[i - 1]);
-            float length = Math.Min(all, 900);
-            for (int i = tail.Count - 1; i > 0 && last < length; i--)
-            {
-                var (a, b) = (tail[i], tail[i - 1]); float step = Apart(a, b);
-                for (; last <= gone + step && last < length; last += 4.5f)
-                {
-                    float k = step > 0 ? Math.Clamp((last - gone) / step, 0, 1) : 0, away = 1 - last / length, x = a.X + (b.X - a.X) * k, y = a.Y + (b.Y - a.Y) * k;
-                    Glow(fit, x, y, 6 + 26 * away, 0.20f * away * away * light, 0x60A8FF); Glow(fit, x, y, 2 + 8 * away, 0.5f * away * away * light, 0xD6F1FF);
-                    if (step <= 0) continue;
-                    float nx = -(b.Y - a.Y) / step, ny = (b.X - a.X) / step, wide = 17 * MathF.Sin(MathF.PI * MathF.Pow(1 - away, 0.55f)) * (0.4f + 0.6f * away);
-                    for (int s = 0; s < 4; s++)
-                    {
-                        float off = wide * MathF.Sin(last * 0.0125f + s * 1.7f - scene.Time * 7), thin = 0.6f + 0.4f * MathF.Sin(last * 0.031f + s * 2.6f);
-                        Glow(fit, x + nx * off, y + ny * off, 2.5f + 7 * away * thin, 0.30f * away * thin * light, s % 2 == 0 ? 0x86C6FFu : 0xCFEEFFu);
-                    }
-                }
-                gone += step;
-            }
-            Glow(fit, tail[^1].X, tail[^1].Y, 95, 0.5f * light, warm); Glow(fit, tail[^1].X, tail[^1].Y, 34, light, hot);
-        }
         if (scene.Ball.Alpha > 0)
         {
             var (x, y, r, a) = scene.Ball;
@@ -592,7 +473,7 @@ public sealed partial class PetShopTestClientMod
         {
             if (s.Life <= 0) continue;
             float k = Math.Clamp(s.Age * 6, 0, 1) * Math.Clamp((s.Life - s.Age) / s.Life * 1.6f, 0, 1);
-            Glow(fit, s.X, s.Y, s.Size * 6, k * 0.45f, s.Warm ? warm : ember); Glow(fit, s.X, s.Y, s.Size * 1.7f, k * 0.9f, hot);
+            Glow(fit, s.X, s.Y, s.Size * 5, k * 0.40f, s.Warm ? gold : ember); Glow(fit, s.X, s.Y, s.Size * 1.7f, k * 0.9f, core);
         }
     }
 
@@ -627,14 +508,14 @@ public sealed partial class PetShopTestClientMod
             if (still && !_cubeAsking && Math.Abs(mx - x) < 43 && Math.Abs(my - y) < 43) tip = (scene.Haul[i], x, y - 43, y + 43);
         }
         _cubeMore = scene.HaulCount > scene.Haul.Length ? $"and {InText(scene.HaulCount - scene.Haul.Length)} more" : "";
-        _cubeNote2 = cube.Wagers >= 2 ? "The Reliquary will not wager again." : "Claiming, or losing a wager, ends the Reliquary.";
+        _cubeNote2 = cube.Wagers >= cube.MostWagers ? "The Reliquary will not wager again." : "Claiming, or losing a wager, ends the Reliquary.";
         if (_cubeMore.Length > 0) Write(fit, _cubeMore, 1398 - Wide(_cubeMore, 19), 616, Cream, a, size: 19);
         string note = _cubeNoteFor > 0 ? _cubeNote : _cubeNote2;
         Write(fit, note, 960 - Wide(note, 20) / 2, 650, _cubeNoteFor > 0 ? 0x5C7AE8u : 0x7C9AA9, a, size: 20);
         bool usable = still && !_cubeAsking;
         click = Plaque(fit, 2, PanelBackB, idle, usable, mx, my, a, () => ShowHaul(false)) ?? click;
         click = Plaque(fit, 3, PanelTake, idle && cube.HaulCount > 0, usable, mx, my, a, () => Wish(3)) ?? click;
-        click = Plaque(fit, 4, PanelWager, idle && cube.HaulCount > 0 && cube.Wagers < 2, usable, mx, my, a, () => AskWager(true)) ?? click;
+        click = Plaque(fit, 4, PanelWager, idle && cube.HaulCount > 0 && cube.Wagers < cube.MostWagers, usable, mx, my, a, () => AskWager(true)) ?? click;
         float ask = Lit(new Box(0, -42, 0, 0), _cubeAsking);
         if (ask <= 0) return (tip, click);
         ui.CanvasRect(0, 0, width, height, OverlayColors.Rgba(5, 4, 3, (byte)(ask * 130)), true);

@@ -4,8 +4,11 @@ A place of its own for The Hollow Reliquary: the ruined round hall of the login 
 The player walks in it. It is reached from a round button beside the World map, and left by its waypoint.
 
 The Reliquary opens: it parts, its heart flies into the ring behind it, and there a gate stands for six entries into an arena.
+There its boss stands before the player.
 
-Version 0.4 is a proof: the arena is empty, a command opens the gate, no picture on the minimap, the button has a stock picture.
+While he lives, the dais with its ring and the gate are gone; they come back when he is dead.
+
+Version 0.7 is a proof: a command opens the gate, no picture on the minimap, the button has a stock picture.
 
 ## Use
 
@@ -28,6 +31,7 @@ Version 0.4 is a proof: the arena is empty, a command opens the gate, no picture
 | Travel | `Server/ReliquaryHallMod.cs` |
 | Opening, entries, the way back | `Server/HollowGate.cs` |
 | Sounds, made by `make_sounds.py`, and the voice behind the gate; the server says when, the client plays | `client-assets/Audio/`, `HallMessages.cs`, `Server/HallChannel.cs`, `Client/HallVoices.cs` |
+| The boss's call, the dais that sinks and rises | `Server/HollowGate.Boss.cs`, `arena_stage.py` |
 
 All generated files come from the scripts in [tools/reliquary-hall](../../tools/reliquary-hall): `models.py` (Blender) makes the models, `living.py` those that move, `build_mod.py` makes the game files, `preview.py` draws the hall with
 the game's camera. The places of single models are in `layout.json`; those of the pieces of floor, dais and wall come from `models.py`.

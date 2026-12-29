@@ -23,12 +23,9 @@ public sealed partial class PetShopTestClientMod
     bool _list, _effects, _fromShop;
     int _wordPet = -1;                 // in the list of all effects: whose word is open
     bool _word;                        // the window that explains the pet's main buff is open
-    float _petTime, _shift, _shiftBefore; // the previews have their pet left of the middle, so here they are drawn further right
-    Task<FramePack>? _petPack;
+    float _petTime;
 
     int LevelOf(int pet) => CopiesForLevel.Count(n => _copies[pet] >= n);
-    static (int Pet, string Name, int Loop) PreviewOf(int pet) => Previews.First(p => p.Pet == pet);
-    static bool HasPreview(int pet) => Array.Exists(Previews, p => p.Pet == pet);
     static bool InList(int slot, int pet) => IsBattle(pet) == slot >= DropSlots;
 
     void OpenPets(bool fromShop)
@@ -52,53 +49,19 @@ public sealed partial class PetShopTestClientMod
         ShowPet(_slots[slot]);
     }
 
-    /// <summary>Puts a pet in the middle: a legendary one with its entrance and sound, another one as its card on the table.</summary>
+    /// <summary>Puts a pet in the middle, as its card on the table.</summary>
     void ShowPet(int pet)
     {
         if (pet == _shown) return;
         _word = false;
-        bool wasTable = !HasPreview(_shown) && _shown != -2;
+        if (_shown == -2) Play(new Movie([Pack("table")], true, _buffers));
         _shown = pet; _petTime = 0;
-        if (!HasPreview(pet)) { if (!wasTable) PlayPet(Pack("table"), 0, 0); return; }
-        (_, string name, int loop) = PreviewOf(pet);
-        if (_packs.TryGetValue(name, out FramePack? ready)) PlayPet(ready, loop, 200);
-        else LoadPreview(name);
-    }
-
-    /// <summary>Reads a preview of 100 to 300 MB away from the game's thread; <see cref="FinishPetPack"/> then shows what is wanted by that time.</summary>
-    void LoadPreview(string name)
-    {
-        if (_petPack is not null) return;
-        string path = FileOf(name + ".bin");
-        _petPack = Task.Run(() => new FramePack(path));
-        _petPackName = name;
-    }
-
-    string _petPackName = "";
-
-    void FinishPetPack()
-    {
-        if (_petPack is not { IsCompleted: true } task) return;
-        _petPack = null;
-        if (task.Exception is { } error) { Fail(error.GetBaseException().Message); return; }
-        foreach ((_, string name, _) in Previews) _packs.Remove(name); // one at a time; a running movie keeps its own until it ends
-        _packs[_petPackName] = task.Result;
-        if (_place == Place.Preview && _playing < 0) { ShowPreview(); return; }
-        if (_place == Place.Pets && HasPreview(_shown)) ShowAgain(); // the player may have chosen another pet meanwhile
     }
 
     void ShowAgain()
     {
         int pet = _shown; _shown = -2;
         ShowPet(pet);
-    }
-
-    void PlayPet(FramePack pack, int loop, float shift)
-    {
-        Play(new Movie([pack], true, _buffers, loop, FpsOf(_shown)));
-        (_shiftBefore, _shift) = (_shift, shift);
-        _playing = HasPreview(_shown) ? _shown : -1;
-        _slowest = 0; _upload = 0; _uploads = 0;
     }
 
     /// <summary>Only in this test: a click on the ring of a battle pet goes to its next level, and from the last back to the first, to try every bonus.</summary>
@@ -152,10 +115,7 @@ public sealed partial class PetShopTestClientMod
 
     void PetsToShop()
     {
-        StopMovie();
-        if (_shop.IsValid) { BackToShop(); return; }
-        _place = Place.Closed;
-        Open();
+        if (_context is { } context && ArtReady(context)) BackToShop();
     }
 
     Action? DrawPets(IOverlayDraw ui, OverlayCanvasInput mouse, float width, float height)
@@ -168,14 +128,14 @@ public sealed partial class PetShopTestClientMod
     Action? DrawPetPanels(IOverlayDraw ui, OverlayCanvasInput mouse, float width, float height)
     {
         Fit fit = Cinema(ui, width, height);
-        fit.Image(_before, _shiftBefore, 0, ArtWidth, ArtHeight, 1 - _fade * 2);
-        fit.Image(_picture, _shift, 0, ArtWidth, ArtHeight, _before.IsValid ? _fade * 2 - 1 : _fade);
-        if (_shown >= 0 && !HasPreview(_shown))
+        fit.Image(_before, 0, 0, ArtWidth, ArtHeight, 1 - _fade * 2);
+        fit.Image(_picture, 0, 0, ArtWidth, ArtHeight, _before.IsValid ? _fade * 2 - 1 : _fade);
+        if (_shown >= 0)
         {
             float t = Math.Clamp((_petTime - 0.1f) / 0.45f, 0, 1), ease = 1 - MathF.Pow(1 - t, 3), sway = 5 * MathF.Sin(_petTime * 1.1f);
             fit.Image(Picture("pets_card" + _shown), 893 - 248, 540 - 378 + 40 * (1 - ease) + sway, 495, 755, ease * _fade);
         }
-        fit.Image(Picture("pets_shade"), 0, 0, 600, ArtHeight, 1); // hides the left edge of the shifted preview
+        fit.Image(Picture("pets_shade"), 0, 0, 600, ArtHeight, 1);
 
         Fit whole = fit;
         float mx = 0, my = 0;
@@ -199,6 +159,7 @@ public sealed partial class PetShopTestClientMod
         {
             bool over = Over(b);
             if (over) click = action;
+            fit.Image(Picture("pets_art" + pet), b.X + 2, b.Y + 2, 137, 149, 1); // the pet itself; the cell lies round it
             fit.Image(Picture("pets_cell" + pet), b.X, b.Y, b.W, b.H, 1);
             fit.Image(Picture("pets_veil"), b.X, b.Y, b.W, b.H, 0.10f * Lit(b, over && !chosen));
             if (worn) fit.Image(Picture("pets_worn"), b.X + 2, b.Y + 6, 96, 27, 1);
@@ -287,7 +248,7 @@ public sealed partial class PetShopTestClientMod
     static float MoreLines(int pet) => pet == Companions.ThornboundBride ? 4 * SecondLine : 0;
         float RewardRows(int pet) => RowH * LevelOf(pet) + (AtLast(pet) ? SecondLine : 0) + MoreLines(pet);
 
-        /// <summary>A pet's text, in My Pets and in the shop's preview: its level in the ring, the effect and the reached rewards lit, the rest dim.</summary>
+        /// <summary>A pet's text: its level in the ring, the effect and the reached rewards lit, the rest dim.</summary>
         Action? DrawPetText(Fit fit, OverlayCanvasInput mouse, int pet, int level, float alpha = 1)
         {
             float high = HighOf(pet), lit = level == CopiesForLevel.Length ? high : 384 + MoreLines(pet) + RowH * (level - 1);

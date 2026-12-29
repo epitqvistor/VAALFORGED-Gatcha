@@ -12,6 +12,11 @@ FakeOverlay overlay = new(W, H);
 World.Overlay = overlay; World.Dir = modDir;
 PetShopTestClientMod mod = new();
 IClientContext context = Fake.Of<IClientContext>();
+if (Environment.GetEnvironmentVariable("OLDART") is not null) // the page as it was before 0.34.0, from the pictures in the folder
+{
+    object made = typeof(PetShopTestClientMod).GetField("_art", BindingFlags.NonPublic | BindingFlags.Instance)!.GetValue(mod)!;
+    ((System.Collections.IDictionary)typeof(GameArt).GetField("_recipes", BindingFlags.NonPublic | BindingFlags.Instance)!.GetValue(made)!).Clear();
+}
 mod.Load(context);
 
 void Run(double seconds) { for (double t = 0; t < seconds; t += 1 / 60.0) { World.Frame(1 / 60f); Thread.Sleep(12); overlay.Draw(false); } }
@@ -26,20 +31,125 @@ void Move(float x, float y, bool shop)
 }
 void Shot(string name) { overlay.Draw(true); Png.Save(Path.Combine(outDir, name + ".png"), W, H, overlay.Screen); Console.WriteLine($"{name}: {overlay.Calls} images, {overlay.Textures.Count} textures"); }
 
+if (args.Contains("art")) // every picture made from the game's files, as PAMs beside the ones in the folder "old"
+{
+    GameArt art = (GameArt)typeof(PetShopTestClientMod).GetField("_art", BindingFlags.NonPublic | BindingFlags.Instance)!.GetValue(mod)!;
+    var clock = System.Diagnostics.Stopwatch.StartNew(); int frames = 0; double worst = 0;
+    while (!art.Ready && art.Problem is null) { double t = clock.Elapsed.TotalMilliseconds; World.Frame(1 / 60f); worst = Math.Max(worst, clock.Elapsed.TotalMilliseconds - t); frames++; Thread.Sleep(5); if (clock.ElapsedMilliseconds > 25000) { Console.WriteLine("still not ready"); Environment.Exit(3); } }
+    Console.WriteLine($"ready {art.Ready} {art.Problem} after {clock.ElapsedMilliseconds} ms, {frames} frames, longest frame {worst:0.0} ms");
+    foreach (string name in ((System.Collections.IDictionary)typeof(GameArt).GetField("_recipes", BindingFlags.NonPublic | BindingFlags.Instance)!.GetValue(art)!).Keys.Cast<string>().ToArray())
+        if (art.Take(name) is { } p) Png.Save(Path.Combine(outDir, name + ".png"), p.Width, p.Height, p.Rgba); else Console.WriteLine("nothing for " + name);
+    return;
+}
+if (Environment.GetEnvironmentVariable("OLDART") is null) // the windows open once the pictures from the game are there
+{
+    GameArt ready = (GameArt)typeof(PetShopTestClientMod).GetField("_art", BindingFlags.NonPublic | BindingFlags.Instance)!.GetValue(mod)!;
+    for (int i = 0; i < 4000 && !ready.Ready && ready.Problem is null; i++) { World.Frame(1 / 60f); Thread.Sleep(5); }
+}
+if (args.Contains("cost")) // what each step of a picture costs, and whether laying the pet in is still the same
+{
+    GameArt art = (GameArt)typeof(PetShopTestClientMod).GetField("_art", BindingFlags.NonPublic | BindingFlags.Instance)!.GetValue(mod)!;
+    string home = modDir + "/files/Art/Mods/vaalforged-pet-shop-test/"; byte[] film = File.ReadAllBytes(home + "open2.bin"); CardLight light = new(home + "open2.light"); H264 h = new();
+    using Stream? clip = args.Contains("clip") ? Console.OpenStandardOutput() : null;
+    byte[] part = new byte[4 << 20], rgba = new byte[2560 * 1440 * 4]; List<double> d = [], c = [], l = [];
+    for (int n = 0; n < 336; n++)
+    {
+        int from = BitConverter.ToInt32(film, 20 + 4 * n), to = BitConverter.ToInt32(film, 24 + 4 * n); Buffer.BlockCopy(film, from, part, 0, to - from);
+        var w = System.Diagnostics.Stopwatch.StartNew(); Planes p = h.Decode(part, to - from); d.Add(w.Elapsed.TotalMilliseconds);
+        w.Restart(); Colours.ToRgba(p, rgba, h.Threads); c.Add(w.Elapsed.TotalMilliseconds);
+        w.Restart(); light.Lay(art.Paintings[14], n, rgba); l.Add(w.Elapsed.TotalMilliseconds);
+        if (clip is not null) { clip.Write(rgba); continue; }
+        if (n is 205 or 260) File.WriteAllBytes($"{outDir}/lay{n}.rgba", rgba);
+    }
+    if (clip is not null) return;
+    void Say(string what, List<double> all) { for (int i = 0; i < 336; i += 42) Console.Write($"{all.Skip(i).Take(42).Average(),6:0.0}"); Console.WriteLine($"  {what}, longest {all.Skip(20).Max():0.0} ms"); }
+    Say("decode", d); Say("colours", c); Say("pet", l);
+    return;
+}
+if (args.Contains("opening")) // the opening of a card in each rarity, by the real clock, then with a skip, then ten at once
+{
+    object Get(string field) => typeof(PetShopTestClientMod).GetField(field, BindingFlags.NonPublic | BindingFlags.Instance)!.GetValue(mod)!;
+    void Real(double seconds) { var c = System.Diagnostics.Stopwatch.StartNew(); double last = 0; while (last < seconds) { Thread.Sleep(5); double now = c.Elapsed.TotalSeconds; World.Frame((float)(now - last)); last = now; } }
+    int At() => (Get("_movie") as IClip)?.Frame ?? -1;
+    int[] show = [.. (Environment.GetEnvironmentVariable("PETS") ?? "14,4,8").Split(',').Select(int.Parse)];
+    World.Menu!(); Run(1.0);
+    Queue<int> deck = (Queue<int>)Get("_deck");
+    foreach (int pet in Environment.GetEnvironmentVariable("ONLYTEN") is null ? show : [])
+    {
+        deck.Clear(); deck.Enqueue(pet);
+        Click(939, 945, true); int log = World.Log.Count;
+        for (int i = 0; i < 400 && (Get("_movie") as IClip) is not { Started: true }; i++) { World.Frame(1 / 144f); Thread.Sleep(5); }
+        foreach (int f in (Environment.GetEnvironmentVariable("AT") ?? "20,60,90,120,200,215,260").Split(',').Select(int.Parse)) { while (At() < f && !((IClip)Get("_movie")).Ended) Real(0.02); Shot($"o_{pet}_{f}"); }
+        var clock = System.Diagnostics.Stopwatch.StartNew(); while (!((IClip)Get("_movie")).Ended && clock.Elapsed.TotalSeconds < 9) Real(0.05); Real(0.6); Shot($"o_{pet}_end");
+        Click(420, 1016, false); Run(0.8); // back to the shop
+        deck.Clear(); deck.Enqueue(pet); Click(939, 945, true); Real(9); // undisturbed, for the numbers
+        Click(420, 1016, false); Run(0.8);
+        deck.Clear(); deck.Enqueue(pet); Click(939, 945, true); Real(0.5); int from = At(); clock.Restart(); Click(900, 500, false); while (((IClip)Get("_movie")).Frame <= from + 3 && clock.Elapsed.TotalSeconds < 3) Real(0.005); Real(0.15); Console.WriteLine($"CHECK skip from {from} to {At()} in {clock.ElapsedMilliseconds} ms"); Shot($"o_{pet}_skip"); Real(4); Click(420, 1016, false); Run(0.8);
+    }
+    if (Environment.GetEnvironmentVariable("TEN") is null) { mod.Unload(); foreach (string l in World.Log) Console.WriteLine(l); return; }
+    deck.Clear(); foreach (int p in (Environment.GetEnvironmentVariable("TEN") ?? "14").Split(',').Select(int.Parse)) deck.Enqueue(p);
+    Click(1225, 945, true); Real(1.2); Move(1835, 62, false); Shot("o_ten0"); Click(1835, 62, false); Real(3.2); Shot("o_table"); Move(690, 250, false); Run(0.6); Shot("o_table_over");
+    World.Key(0x1B); Run(0.3); mod.Unload(); Console.WriteLine($"after unload: {overlay.Textures.Count} textures left"); foreach (string l in World.Log) Console.WriteLine(l);
+    return;
+}
+if (args.Contains("nofilms")) // 0.37.0: no pet has a preview, My Pets shows every one as its card
+{
+    string At() => typeof(PetShopTestClientMod).GetField("_place", BindingFlags.NonPublic | BindingFlags.Instance)!.GetValue(mod)!.ToString()!;
+    World.Menu!(); Run(1.5);
+    for (int i = 0; i < 9; i++) { Click(150, 227 + 62 * i, true); Run(0.9); Move(1246, 783, true); Run(0.3); Shot("n_banner" + i); Click(1246, 783, true); Run(0.3); string at = At(); Console.WriteLine($"CHECK banner {i}: a click on Preview's place leads to {at} {(at == "Shop" ? "ok" : "BAD")}"); }
+    World.Key(0x1B); Run(0.3); World.Pets!(); Run(1.5); Shot("n_pets0");
+    for (int i = 1; i < 3; i++) { Click(130 + 160 * i, 600, false); Run(1.5); Shot("n_pets" + i); }
+    for (int i = 0; i < 3; i++) { Click(130 + 160 * i, 290, false); Run(i == 2 ? 5 : 1.5); Shot("n_battle" + i); }
+    Click(130, 290, false); Run(1.5); Shot("n_after_tortoise"); World.Key(0x1B); Run(0.3); Console.WriteLine($"CHECK closed: {At()}");
+    mod.Unload(); Console.WriteLine($"after unload: {overlay.Textures.Count} textures left"); foreach (string l in World.Log) Console.WriteLine(l);
+    return;
+}
+if (args.Contains("shop")) // every banner at rest, a switch step by step, hover looks
+{
+    World.Menu!(); Run(0.1); Shot("s_open"); Run(2);
+    for (int i = 0; i < 9; i++) { Click(150, 227 + 62 * i, true); Move(1900, 1000, true); Run(1.2); Shot("s_banner" + i); }
+    Click(150, 227, true); for (int i = 0; i < 6; i++) { Run(0.09); Shot("s_switch" + i); }
+    Move(900, 940, true); Run(0.4); Shot("s_hover_one"); Move(1200, 780, true); Run(0.4); Shot("s_hover_preview"); Move(150, 420, true); Run(0.4); Shot("s_hover_tab"); Move(100, 130, true); Run(0.4); Shot("s_hover_close");
+    var each = System.Diagnostics.Stopwatch.StartNew(); for (int i = 0; i < 200; i++) { World.Frame(1 / 60f); overlay.Draw(false); }
+    Console.WriteLine($"a frame of the shop: {each.Elapsed.TotalMilliseconds / 200:0.00} ms without the graphics card");
+    string Place() => typeof(PetShopTestClientMod).GetField("_place", BindingFlags.NonPublic | BindingFlags.Instance)!.GetValue(mod)!.ToString()!;
+    Click(150, 800, true); Run(0.6); string there = Place(); World.Key(0x1B); Run(0.3); Console.WriteLine($"tab My Pets opens {there}, Escape leads to {Place()}"); Shot("s_from_pets");
+    if (Place() == "Shop") World.Key(0x1B); Run(0.1); World.Pets!(); Run(0.5); there = Place(); World.Key(0x1B); Run(0.2); Console.WriteLine($"My Pets from the menu: {there}, then {Place()}");
+    GameArt shown = (GameArt)typeof(PetShopTestClientMod).GetField("_art", BindingFlags.NonPublic | BindingFlags.Instance)!.GetValue(mod)!;
+    if (Place() == "Closed") World.Menu!(); Run(1); float first = shown.Scale; overlay.Resize(1920, 1080); (W, H) = (1920, 1080);
+    for (int i = 0; i < 2000 && shown.Scale == first; i++) { World.Frame(1 / 60f); overlay.Draw(false); Thread.Sleep(5); }
+    Run(0.5); Shot("s_resized"); Console.WriteLine($"a smaller screen while the shop is open: pictures at {first:0.###}, then {shown.Scale:0.###}, {Place()}, {overlay.Textures.Count} textures");
+    World.Key(0x1B); Run(0.2); mod.Unload(); Console.WriteLine($"left after unload: {overlay.Textures.Count} textures");
+    return;
+}
 if (args.Contains("stall")) { StallSim.Go(mod, overlay, W, H, Shot); return; }
+if (args.Contains("tree")) { TreeSim.Go(mod, overlay, W, H, Shot); return; }
 if (args.Contains("cube")) { CubeSim.Go(mod, overlay, W, H, Shot, args); return; }
 if (args.Contains("pets"))
 {
-    World.Pets!(); Run(9.5); Shot("m1_slots_breach");
-    Click(290, 600, false); Run(8.5); Shot("m2_abyss");
-    Click(290, 778, false); Run(0.3); Shot("m3_effects"); World.Key(0x1B); Run(0.1);
-    Click(450, 600, false); Run(1.2); Shot("m4_empty_slot_list");
-    Click(130, 490, false); Run(1.2); Shot("m5_raven_card");
-    Click(1780, 652, false); Run(0.5); Shot("m6_equipped");
-    Click(1780, 652, false); Run(0.3); Click(450, 290, false); Run(10.5); Shot("m7_list_oversoul"); Click(130, 490, false); Run(0.2); Click(130, 290, false); Run(0.2); Click(130, 490 - 200, false); Run(0.5);
-    Click(290, 300, false); Run(0.1); Click(450, 290, false); Run(3); Shot("m8_after_fast_clicks");
-    World.Key(0x1B); Run(0.3); Shot("m9_back"); Move(1600, 652, false); Click(1600, 652, false); Run(0.4); Shot("m10_unequipped");
-    Click(450, 69, false); Run(1.2); Shot("m11_shop"); Click(150, 783, true); Run(1.0); Shot("m12_from_shop"); Click(110, 69, false); Run(0.4); Shot("m13_shop_again");
+    // The places are those of PetsWindow.cs: slots 0-2 are the drop pets, the buttons under the text move with its height.
+    int[] Worn() => (int[])typeof(PetShopTestClientMod).GetField("_slots", BindingFlags.NonPublic | BindingFlags.Instance)!.GetValue(mod)!;
+    int Shown() => (int)typeof(PetShopTestClientMod).GetField("_shown", BindingFlags.NonPublic | BindingFlags.Instance)!.GetValue(mod)!;
+    void Slot(int i) => Click(134 + 156 * (i % 3), i < 3 ? 608 : 296, false);
+    void Cell(int i, int columns) => Click(134 + 156 * (i % columns), 296 + 201 * (i / columns), false);
+    void Under(bool right) => Click(right ? 1780 : 1582, 88 + 621 + (Shown() is >= 12 and < 15 ? 30 : 0) + (Shown() == 15 ? 120 : 0) + 42, false);
+    void Say(string at) => Console.WriteLine($"{at}: slots {string.Join(",", Worn())}, shown {Shown()}");
+    World.Pets!(); Run(3); Say("opened"); Shot("m1_slots");
+    if (!args.Contains("late")) // the two halves can run side by side
+    {
+    Slot(1); Run(3); Say("second slot"); Shot("m2_second");
+    Click(290, 818, false); Run(0.4); Shot("m3_effects"); World.Key(0x1B); Run(0.3); Say("effects closed");
+    Under(true); Run(0.4); Say("change"); Shot("m4_list");
+    Cell(4, 4); Run(1.2); Say("a pet without a preview"); Shot("m5_card"); Under(true); Run(0.5); Say("equip"); Shot("m6_equipped");
+    Slot(0); Run(0.5); Under(true); Run(0.3); Cell(12, 4); Run(3); Say("the last of the list"); Shot("m7_bride"); Under(false); Run(0.5); Say("back");
+    }
+    if (!args.Contains("early"))
+    {
+    Slot(3); Run(3); Say("a battle pet"); Shot("m8_battle"); Move(484 - 188, 296, false); Run(0.3); Under(true); Run(0.4); Say("battle list"); Shot("m9_battle_list"); World.Key(0x1B); Run(0.3);
+    Under(false); Run(0.6); Say("unequip"); Shot("m10_empty_well"); Slot(3); Run(0.6); Shot("m11_list_for_empty");
+    Cell(0, 3); Run(0.1); Cell(1, 3); Run(0.1); Cell(2, 3); Run(3); Say("three fast clicks"); Shot("m12_fast");
+    }
+    World.Key(0x1B); Run(0.3); Click(448, 69, false); Run(1.2); Shot("m13_shop");
     World.Key(0x1B); Run(0.2); Console.WriteLine($"after closing: {overlay.Textures.Count} textures left, draws {overlay.Count()} images");
     mod.Unload(); Console.WriteLine($"after unload: {overlay.Textures.Count} textures left"); foreach (string l in World.Log) Console.WriteLine(l);
     return;
@@ -110,9 +220,9 @@ if (args.Contains("seals"))
     const string lesser = "Lesser Drake Seal", gate = "Twin Oath: The Sunken Gate";
     string[] oath = ["While two of this Seal are on your Pact Page:", "Immune to Elemental Ailments", "-20% to Chaos Resistance"];
     long id = 100; SealItem Item(int kind, int rarity, string name, string type, string[] lines, int place = -1, bool known = true) => new(id++, place, kind, rarity, known, 83, name, type, lines);
-    World.Seals = [Item(1, 2, "Wrath Vow", lesser, ["10% increased Chaos Damage", "11% increased Chaos Damage over Time", "+7% to Chaos Resistance", "5% chance to Poison on Hit"]), Item(1, 1, "Blighting Lesser Drake Seal of the Black Tongue", "", ["6% increased Chaos Damage", "5% chance to Poison on Hit"]),
-        Item(1, 0, lesser, "", []), Item(2, 3, gate, "Greater Tortoise Seal", oath), Item(2, 3, gate, "Greater Tortoise Seal", oath), Item(2, 3, gate, "Greater Tortoise Seal", oath), Item(3, 3, "Codicil", "", [], known: false),
-        Item(3, 3, "Unwritten Clause", "Codicil", ["Adds 2 Greater Seal Slots", "Adds 3 Lesser Seal Slots"]), Item(3, 3, "Unwritten Clause", "Codicil", ["Adds 1 Greater Seal Slot", "Adds 1 Lesser Seal Slot"])];
+    World.Seals = [Item(1, 2, "Wrath Vow", lesser, ["10% increased Chaos Damage", "11% increased Chaos Damage over Time", "+7% to Chaos Resistance", "5% chance to Poison on Hit"]), Item(5, 1, "Drake Seal of the Slaughter", "", ["17% chance to gain Onslaught for 4 seconds on Kill"]),
+        Item(5, 1, "Drake Seal of the Heavy Hand", "", ["5% chance to deal Double Damage"]), Item(2, 3, gate, "Greater Tortoise Seal", oath), Item(2, 3, gate, "Greater Tortoise Seal", oath), Item(2, 3, gate, "Greater Tortoise Seal", oath), Item(3, 3, "Codicil", "", [], known: false),
+        Item(3, 3, "Unwritten Clause", "Codicil", ["Adds 2 Greater Seal Slots", "Adds 3 Lesser Seal Slots"]), Item(3, 3, "Unwritten Clause", "Codicil", ["Adds 1 Greater Seal Slot", "Adds 1 Lesser Seal Slot"]), Item(6, 2, "Grim Oath", "Lion Seal", ["+1 to Maximum Frenzy Charges", "You have Tailwind if you have dealt a Critical Strike Recently"]) with { Limit = 1 }];
     FieldInfo F(string n) => typeof(PetShopTestClientMod).GetField(n, BindingFlags.NonPublic | BindingFlags.Instance)!;
     (float X, float Y) Node(int arm, float angle, float away) { float a = (new[] { 150, -90, 30 }[arm] + angle) * MathF.PI / 180; return (1005 + away * MathF.Cos(a), 540 + away * MathF.Sin(a)); }
     void At(float x, float y) { var (px, py) = ((float, float))F("_pan").GetValue(mod)!; Move(x + px, y + py, false); }
@@ -124,9 +234,9 @@ if (args.Contains("seals"))
     void Say(string at) => Console.WriteLine($"{at}: open {F("_sealPlace").GetValue(mod)}, on the page {string.Join(' ', World.Seals.Where(s => s.Place >= 0).Select(s => $"{s.Id}@{s.Place}"))}, passives {string.Join(",", ((int[])F("_pact").GetValue(mod)!).Skip(12))}, place {F("_place").GetValue(mod)}");
     World.Pets!(); Run(3); Click(130, 290, false); Run(0.3); Click(484, 158, false); Run(1); At(1000, 900); Run(0.3); Shot("e0_page");
     var n2 = Node(0, 51.2f, 290); var n0 = Node(0, 16, 290); var n5 = Node(0, 104, 290); var cod = Node(0, 32, 592);
-    At(n2.X, n2.Y); Run(0.3); Shot("e1_hint"); Right(n2.X, n2.Y); Say("right click on a notable one"); Shot("e2_menu"); Cell(0, false); Shot("e3_item");
+    At(n2.X, n2.Y); Run(0.3); Shot("e1_hint"); Right(n2.X, n2.Y); Say("right click on a notable one"); Shot("e2_menu"); Cell(0, false); Shot("e3_item"); Cell(3, false); Shot("e3b_lion"); Cell(3, true); Run(1); Say("a Lion Seal"); Menu(76, 126, false); Shot("e3c_lion_placed"); World.Key(0x1B); Run(0.8); Shot("e3d_lion_on_page"); Right(n2.X, n2.Y);
     World.Refuse = "At most 4 Greater Seals fit on the passives."; Cell(0, true); Run(0.2); Say("refused"); Shot("e4_refused"); World.Refuse = ""; Cell(0, true); Say("placed"); Run(1); Shot("e5_placed"); Menu(76, 126, false); Shot("e6_placed_item");
-    Right(n0.X, n0.Y); Say("right click on another"); Shot("e7_lesser"); Cell(0, true); Say("placed"); Cell(0, true); Say("swapped"); Run(0.5); Menu(235, 153, false); Shot("e8_remove"); Menu(235, 153, true); Say("removed"); Cell(0, true); Say("placed again");
+    Right(n0.X, n0.Y); Say("right click on another"); Shot("e7_lesser"); Cell(1, false); Shot("e7b_drake"); Cell(1, true); Run(1); World.Key(0x1B); Run(0.8); Shot("e7c_drake_on_page"); Right(n0.X, n0.Y); Cell(0, true); Say("placed"); Cell(0, true); Say("swapped"); Run(0.5); Menu(235, 153, false); Shot("e8_remove"); Menu(235, 153, true); Say("removed"); Cell(0, true); Say("placed again");
     World.Key(0x1B); Run(0.3); Say("escape closes the menu"); At(n0.X, n0.Y); Run(0.4); Shot("e9_sealed_passive");
     Right(n5.X, n5.Y); Cell(0, true); Say("the second oath"); Menu(76, 126, false); Shot("e10_two"); Click(1000, 1000, false); Run(0.3); Say("a click beside it closes it");
     // The Codicil, on the board moved to the right.
@@ -136,28 +246,28 @@ if (args.Contains("seals"))
     F("_pan").SetValue(mod, (0f, 0f)); Run(0.1); Right(Node(1, 32, 592).X, Node(1, 32, 592).Y); Cell(1, true); World.Key(0x1B); Run(0.8); At(Node(1, 32, 592).X, Node(1, 32, 592).Y); Run(0.4); Shot("e15_no_pet");
     F("_pan").SetValue(mod, (0f, 0f)); Click(1797, 368, false); Run(1.5); Shot("e16_reset"); At(n2.X, n2.Y); Run(0.4); Shot("e17_inactive");
     World.Free = false; Right(n2.X, n2.Y); Cell(0, true); Say("in a map nothing is sent"); Shot("e18_map"); World.Free = true; World.Key(0x1B); Right(n0.X, n0.Y); World.Key(0x1B); World.Answers = false; Right(n2.X, n2.Y); Menu(235, 153, true); Run(3.5); Shot("e19_no_answer"); World.Answers = true;
-    World.Seals = [.. World.Seals, .. Enumerable.Range(0, 23).Select(i => Item(1, 2, "Oath " + i, lesser, ["+2% to Chaos Resistance"]))]; Right(n0.X, n0.Y); Run(0.3); overlay.Mouse = overlay.Mouse with { Wheel = -1 }; overlay.Draw(false); overlay.Mouse = overlay.Mouse with { Wheel = 0 }; Cell(15, false); Shot("e20_many");
+    World.Seals = [.. World.Seals, .. Enumerable.Range(0, 23).Select(i => Item(5, 1, "Drake Seal of the Slaughter", "", [$"{15 + i % 6}% chance to gain Onslaught for 4 seconds on Kill"]))]; Right(n0.X, n0.Y); Run(0.3); overlay.Mouse = overlay.Mouse with { Wheel = -1 }; overlay.Draw(false); overlay.Mouse = overlay.Mouse with { Wheel = 0 }; Cell(15, false); Shot("e20_many");
     World.HearSeals!(new(true, null!, null!, null!, "")); World.HearSeals(new(true, [], [1], [], "")); Say("unsound messages change nothing"); World.Key(0x1B); Run(0.2); World.Key(0x1B); Run(0.3); Say("back"); World.Key(0x1B); Run(0.3);
     Console.WriteLine($"closed: {overlay.Count()} images"); mod.Unload(); Console.WriteLine($"after unload: {overlay.Textures.Count} textures left"); foreach (string l in World.Log) if (!l.StartsWith("sound") && !l.Contains(": frame") && !l.Contains("PetsWorn") && !l.Contains("\"Slots\"")) Console.WriteLine(l.Length > 200 ? l[..200] : l);
     return;
 }
 if (args.Contains("mythic")) // three Mythic Seals: their places, and the light that joins them
 {
-    long id = 100; SealItem Crown(int place = -1) => new(id++, place, 4, 3, true, 83, "Triune Oath: The Stolen Crown", "Mythic Seal", ["While three of this Seal are on your Pact Page:", "When you Kill a Rare monster, you gain its Modifiers for 60 seconds"]);
+    long id = 100; bool flame = Environment.GetEnvironmentVariable("FLAME") == "1"; int oath = flame ? 7 : 4; SealItem Crown(int place = -1) => flame ? new(id++, place, 7, 3, true, 83, "Triune Oath: The Threefold Flame", "Mythic Seal", ["While three of this Seal are on your Pact Page:", "+1 to Maximum Endurance Charges", "+1 to Maximum Frenzy Charges", "+1 to Maximum Power Charges"]) : new(id++, place, 4, 3, true, 83, "Triune Oath: The Stolen Crown", "Mythic Seal", ["While three of this Seal are on your Pact Page:", "When you Kill a Rare monster, you gain its Modifiers for 60 seconds"]);
     SealItem Small(int place = -1) => new(id++, place, 1, 2, true, 83, "Wrath Vow", "Lesser Drake Seal", ["10% increased Chaos Damage"]);
     World.Seals = [Crown(), Crown(), Crown(), Small(), new(id++, -1, 2, 3, true, 83, "Twin Oath: The Sunken Gate", "Greater Tortoise Seal", ["While two of this Seal are on your Pact Page:", "Immune to Elemental Ailments", "-20% to Chaos Resistance"])];
     FieldInfo F(string n) => typeof(PetShopTestClientMod).GetField(n, BindingFlags.NonPublic | BindingFlags.Instance)!;
     (float X, float Y) Node(int arm, float angle, float away) { float a = (new[] { 150, -90, 30 }[arm] + angle) * MathF.PI / 180; return (1005 + away * MathF.Cos(a), 540 + away * MathF.Sin(a)); }
     void Right((float X, float Y) p) { Move(p.X, p.Y, false); overlay.Mouse = overlay.Mouse with { RightClicked = true }; overlay.Draw(false); overlay.Mouse = overlay.Mouse with { RightClicked = false }; Run(0.4); }
     void Cell(int i, bool click) { object b = F("_menuBox").GetValue(mod)!; float P(string n) => (float)b.GetType().GetProperty(n)!.GetValue(b)!; float x = P("X") + 24 + 82 * (i % 4) + 38, y = P("Y") + 248 + 38; if (click) Click(x, y, false); else Move(x, y, false); Run(0.3); }
-    int Bells() => World.Log.Count(l => l.Contains("pact_mythic")); void Say(string at) => Console.WriteLine($"{at}: on the page {string.Join(' ', World.Seals.Where(s => s.Place >= 0).Select(s => $"{s.Kind}@{s.Place}"))}, joined {F("_crowned").GetValue(mod)}, bells {Bells()}, {overlay.Count()} images");
+    int Bells() => World.Log.Count(l => l.Contains("pact_mythic")); void Say(string at) => Console.WriteLine($"{at}: on the page {string.Join(' ', World.Seals.Where(s => s.Place >= 0).Select(s => $"{s.Kind}@{s.Place}"))}, joined {string.Join('/', (bool[])F("_crowned").GetValue(mod)!)}, bells {Bells()}, {overlay.Count()} images");
     void Close() { World.Key(0x1B); Run(0.2); }
     World.Pets!(); Run(1); Click(484, 158, false); Run(1); Click(1797, 368, false); Run(1.5); Click(1605, 368, false); Run(3.2); Say("nine passives");
     Right(Node(0, 51.2f, 290)); Cell(0, false); Shot("y1_menu"); Cell(0, true); Close(); Say("one"); Right(Node(0, 104, 290)); Cell(0, true); Close(); Run(0.5); Say("two"); Move(Node(0, 104, 290).X, Node(0, 104, 290).Y, false); Run(0.3); Shot("y2_two");
     Right(Node(0, 16, 290)); Run(0.2); Shot("y3_small_place"); Close(); Right(Node(0, 60, 430)); Cell(0, true); World.Key(0x1B); Move(1500, 900, false);
     for (int i = 0; i < 7; i++) { Run(0.25); Shot("z" + i); } Say("three"); Run(4); Shot("y4_calm"); Move(Node(0, 60, 430).X, Node(0, 60, 430).Y, false); Run(0.4); Shot("y5_tip");
     Close(); Close(); World.Pets!(); Run(1); Click(484, 158, false); Run(0.8); Shot("y6_opened_again"); Say("opened again: no new bell");
-    World.Seals = [.. World.Seals.Select(s => s.Place == 8 ? s with { Place = -1 } : s)]; World.Seal(new SealsAsk()); Run(0.3); Say("one taken out"); World.Seals = [.. World.Seals.Select(s => s.Kind == 4 && s.Place < 0 ? s with { Place = 8 } : s)]; World.Seal(new SealsAsk()); Run(0.3); Say("back again");
+    World.Seals = [.. World.Seals.Select(s => s.Place == 8 ? s with { Place = -1 } : s)]; World.Seal(new SealsAsk()); Run(0.3); Say("one taken out"); World.Seals = [.. World.Seals.Select(s => s.Kind == oath && s.Place < 0 ? s with { Place = 8 } : s)]; World.Seal(new SealsAsk()); Run(0.3); Say("back again");
     Close(); Close(); Close(); mod.Unload(); Console.WriteLine($"after unload: {overlay.Textures.Count} textures left"); foreach (string l in World.Log) if (!l.StartsWith("sound")) Console.WriteLine(l);
     return;
 }
@@ -255,7 +365,25 @@ if (args.Contains("buff"))
     void Point(float x, float y, bool over) => overlay.Mouse = new OverlayCanvasInput(x, y, 0, 0, 0, W, H, over, false, false, false);
     void Rows(string at) => Console.WriteLine($"{at}: {overlay.Count()} images");
     Point(900, 900, false); Run(0.5); Rows("before the server's word"); World.Panels = GamePanel.Hud | GamePanel.Stash | GamePanel.CraftingBench; World.Hear!(new(1)); World.Buffs = 0; Run(0.5); Rows("stash wrongly reported open from the start"); World.Panels = GamePanel.Hud; Run(0.5); Shot("i1_alone"); World.Buffs = 60; Run(1); Shot("i1b_sixty_buffs"); World.Buffs = 12; Run(1); Shot("i2_after_nine"); Point(900, 50, true); Run(0.4); Shot("i3_tip"); World.Hear(new(6)); Run(0.2); Shot("i4_tip_level6"); Point(900, 900, false); Run(0.4); Rows("mouse away");
-    World.Panels = GamePanel.Stash; Run(0.7); Rows("stash open"); World.Panels = GamePanel.Inventory; Run(0.7); Rows("inventory open"); World.Hear(new(0)); Run(0.1); Rows("buff gone"); World.Hear(new(6)); Run(0.4);
+    // The World map, 986 of 1600 wide as in the user's screenshot of 2026-12-26: there the first buff of the game stands 885 of 1440 further right.
+    object? F(string n) => typeof(PetShopTestClientMod).GetField(n, BindingFlags.NonPublic | BindingFlags.Instance)!.GetValue(mod);
+    int wrong = 0; void Is(string what, bool good) { Console.WriteLine((good ? "ok     " : "FAILED: ") + what); if (!good) wrong++; }
+    bool Shown() => (float)F("_buffFade")! > 0.99f; float Shift() => (float)F("_buffShift")!;
+    World.Buffs = 9; World.Panels = GamePanel.Hud; Run(1); Is("no panel: in its place", Shown() && Shift() == 0); Shot("j1_no_panel");
+    World.Left0 = new(0, 0, 986, 1600); World.Panels = GamePanel.Hud | GamePanel.LeftSide; Run(1 / 60.0); Is($"World map: pushed in the first frame by {Shift():0}", Math.Abs(Shift() - 885) < 5); Run(0.5); Is("World map: shown", Shown()); Shot("j2_world_map");
+    World.Panels |= GamePanel.Stash; Run(0.5); Is("stash at the left: shown beside it", Shown() && Shift() > 880);
+    World.Panels = GamePanel.Hud | GamePanel.LeftSide | GamePanel.Inventory; World.Buffs = 24; Run(0.7); Is("no room before the inventory: left out", !Shown());
+    World.Panels = GamePanel.Hud | GamePanel.PassiveTree | GamePanel.LeftSide; World.Buffs = 9; Run(0.7); Is("passive tree: left out", !Shown());
+    World.Panels = GamePanel.Hud | GamePanel.LeftSide; World.NoControl = true; Run(0.7); Is("a left panel without a known place: left out", !Shown()); World.NoControl = false;
+    World.Panels = GamePanel.Hud; Run(1 / 60.0); Is("closed: back in the first frame", Shift() == 0); Run(0.5); Is("closed: shown", Shown()); World.Left0 = new(0, 0, -1, 0); World.Panels |= GamePanel.LeftSide; Run(0.7); Is("a panel that is gone while it is read: left out, no fault", !Shown()); World.Panels = GamePanel.Hud; Run(0.5); Is("and back after it", Shown()); 
+    // All The Commands, 2400 x 1450 of 1600 in the middle, as in the user's second screenshot; then moved away.
+    int Pictures() { overlay.Draw(true); return overlay.Calls; }
+    int open = Pictures(); World.Commands = new((W * 1600f / H - 2400) / 2, 40, 2400, 1450); Run(0.1); int under = Pictures(); Is($"All The Commands over the icon: left out ({open} pictures, then {under})", open > 0 && under == 0); Shot("j3_commands");
+    World.Commands = new(400, 700, 2400, 1450); Run(0.1); Is("the window moved away: shown", Pictures() == open);
+    World.Commands = new((W * 1600f / H - 2400) / 2, 40, 2400, 1450); World.Buffs = 0; Run(1.5); int beside = Pictures(); Is($"the icon beside the window: shown, the plan under it: left out ({beside} picture)", beside == 1); Shot("j4_beside");
+    World.Commands = null; World.Buffs = 9; Run(1); Is("the window closed: shown", Pictures() == open);
+    Console.WriteLine(wrong == 0 ? "BUFF OK" : $"{wrong} FAILED");
+    World.Left0 = default; World.Panels = GamePanel.Stash; Run(0.7); Rows("stash open"); World.Panels = GamePanel.Inventory; Run(0.7); Rows("inventory open"); World.Hear(new(0)); Run(0.1); Rows("buff gone"); World.Hear(new(6)); Run(0.4);
     World.Pets!(); Run(1); Click(130, 290, false); Run(5); World.Log.Clear(); for (int i = 0; i < 6; i++) { Click(1324, 160, false); Run(0.3); Shot("i5_level" + (i + 2)); }
     Click(484, 158, false); Run(0.5); Click(1797, 368, false); Run(0.3); Click(1605, 368, false); Run(0.3); World.Key(0x1B); Run(0.2); World.Key(0x1B); Run(0.2); World.Key(0x1B); Run(0.3); Rows("window closed");
     mod.Unload(); Console.WriteLine($"after unload: {overlay.Textures.Count} textures left"); foreach (string l in World.Log) if (!l.StartsWith("sound")) Console.WriteLine(l);
@@ -368,7 +496,7 @@ static class World
 {
     public static FakeOverlay Overlay = null!;
     public static string Dir = "";
-    public static Action? Menu, Pets; public static int Buffs; public static GamePanel Panels; public static Action<Vaalytics.Mods.PetShopTest.PetBuffs>? Hear;
+    public static Action? Menu, Pets; public static int Buffs; public static GamePanel Panels; public static UiRect Left0; public static bool NoControl; public static UiRect? Commands; public static Action<Vaalytics.Mods.PetShopTest.PetBuffs>? Hear;
     public static Action<AreaEventArgs>? Entered;
     public static bool Answers = true;
     public static Vaalytics.Mods.PetShopTest.PetsPlans Saved = Vaalytics.Mods.PetShopTest.PetsPlans.New();
@@ -389,6 +517,7 @@ static class World
         Queue.Enqueue(() => HearSeals!(state));
     }
     public static Action<Vaalytics.Mods.PetShopTest.CubeState>? HearCube; public static Action<Vaalytics.Mods.PetShopTest.CubeShut>? HearShut; public static Action<object>? SendCube; public static Action<Vaalytics.Mods.PetShopTest.ShopState>? HearShop; public static Action<Vaalytics.Mods.PetShopTest.ShopShut>? HearShopShut; public static Action<object>? SendShop; public static byte[]? Backdrop; public static Action<string>? Left; public static readonly HashSet<int> Playing = []; public static int Channel;
+    public static Action<Vaalytics.Mods.PetShopTest.UpgradesState>? HearUpgrades; public static Action<object>? SendUpgrades;
     public static readonly List<string> Log = [];
     public static readonly List<Action<float>> Frames = [];
     public static Action<KeyEventArgs>? Keys;
@@ -398,17 +527,20 @@ static class World
 }
 
 /// <summary>Stands in for the LECE services: answers what the mod uses, gives other fakes for service properties.</summary>
+public interface IGameFiles : IFileOverlayService, IStockFileProvider;
+
 class Fake : DispatchProxy
 {
     public static T Of<T>() where T : class => (T)Make(typeof(T));
     static object Make(Type t) => typeof(DispatchProxy).GetMethods().First(m => m.Name == "Create" && m.GetGenericArguments().Length == 2).MakeGenericMethod(t, typeof(Fake)).Invoke(null, null)!;
-    readonly Dictionary<string, object> _made = [];
+    readonly Dictionary<string, object> _made = []; bool _window;
     protected override object? Invoke(MethodInfo? m, object?[]? a)
     {
         Type r = m!.ReturnType;
         switch (m.Name)
         {
             case "get_Overlay": return World.Overlay;
+            case "get_Files": return Make(typeof(IGameFiles));
             case "get_ModDirectory": return World.Dir;
             case "get_SdkVersion": return r == typeof(string) ? "sim" : new Version(1, 8, 0);
             case "RegisterHudMenuEntry": if ((string)a![0]! == "my-pets") World.Pets = (Action)a[3]!; else World.Menu = (Action)a[3]!; return Make(r);
@@ -418,6 +550,15 @@ class Fake : DispatchProxy
             case "get_IsHandshakeComplete": return true;
             case "GetBuffs": return Enumerable.Range(0, World.Buffs).Select(i => new ActiveBuffInfo("b" + i, "", 0, 0, 0, 1, 0, 0, (ushort)i, 0, 0, i % 4 == 3, i % 4 == 2, false, false)).ToArray();
             case "get_ActivePanels": return World.Panels;
+            case "GetPanelControl" when (GamePanel)a![0]! == GamePanel.Hud: return Make(typeof(IUiControl));
+            case "get_Parent": return null;
+            case "get_OpenWindows": return Array.Empty<IUiWindow>();
+            case "GetChildren": if (World.Commands is null) return Array.Empty<IUiControl>(); Fake window = (Fake)Make(typeof(IUiControl)); window._window = true; return new[] { (IUiControl)(object)window };
+            case "get_Id" when _window: return "all_the_commands_panel";
+            case "get_Rect" when _window: return World.Commands ?? default;
+            case "GetPanelControl": if (World.NoControl || (World.Panels & (GamePanel)a![0]!) == 0) return null; return Make(typeof(IUiControl));
+            case "get_Visible" when m.DeclaringType == typeof(IUiControl): return true;
+            case "get_Rect" when m.DeclaringType == typeof(IUiControl): return World.Left0.Width < 0 ? throw new ObjectDisposedException("panel") : World.Left0;
             case "OnGameThread":
                 if (a![0] is Action<Vaalytics.Mods.PetShopTest.PetBuffs> buffs) World.Hear = buffs;
                 if (a[0] is Action<Vaalytics.Mods.PetShopTest.PetsPlans> plans) World.HearPlans = plans;
@@ -428,6 +569,7 @@ class Fake : DispatchProxy
                 if (a[0] is Action<Vaalytics.Mods.PetShopTest.CubeShut> shut) World.HearShut = shut;
                 if (a[0] is Action<Vaalytics.Mods.PetShopTest.ShopState> trade) World.HearShop = trade;
                 if (a[0] is Action<Vaalytics.Mods.PetShopTest.ShopShut> closed) World.HearShopShut = closed;
+                if (a[0] is Action<Vaalytics.Mods.PetShopTest.UpgradesState> grown) World.HearUpgrades = grown;
                 return Make(r);
             case "get_CurrentAreaId": return "Hideout";
             case "GetEntityPosition": return new WorldPosition3D(1, 2, 3);
@@ -442,9 +584,15 @@ class Fake : DispatchProxy
                 if (a![0] is Vaalytics.Mods.PetShopTest.PetsAsk && World.Answers) World.Queue.Enqueue(() => World.HearPlans!(World.Saved));
                 if (a[0] is Vaalytics.Mods.PetShopTest.CubeAsk or Vaalytics.Mods.PetShopTest.CubeWish) World.SendCube?.Invoke(a[0]!);
                 if (a[0] is Vaalytics.Mods.PetShopTest.ShopAsk or Vaalytics.Mods.PetShopTest.ShopBuy or Vaalytics.Mods.PetShopTest.ShopRefresh) World.SendShop?.Invoke(a[0]!);
+                if (a[0] is Vaalytics.Mods.PetShopTest.UpgradesAsk or Vaalytics.Mods.PetShopTest.UpgradesTake or Vaalytics.Mods.PetShopTest.UpgradesRebirth) World.SendUpgrades?.Invoke(a[0]!);
                 if (a[0] is Vaalytics.Mods.PetShopTest.PetsPlans saved) World.Saved = saved;
                 World.Log.Add("sent " + System.Text.Json.JsonSerializer.Serialize(a![0])); return null;
             case "RunOnGameThread": World.Queue.Enqueue((Action)a![0]!); return null;
+            case "PlayEvent": World.Log.Add($"event {a![0]}"); return ++World.Channel;
+            case "ReadStockGameFile": // the files of the player's game, taken out of it beforehand: GAMEFILES is their folder
+                string stock = Path.Combine(Environment.GetEnvironmentVariable("GAMEFILES") ?? "game", ((string)a![0]!).ToLowerInvariant());
+                if (!File.Exists(stock)) World.Log.Add("NO GAME FILE " + a[0]);
+                return File.Exists(stock) ? File.ReadAllBytes(stock) : null;
             case "PlaySoundFile": World.Log.Add($"sound {a![0]}"); if (!File.Exists(Path.Combine(World.Dir, "files", (string)a[0]!))) World.Log.Add("MISSING SOUND " + a[0]); World.Playing.Add(++World.Channel); return World.Channel;
             case "Info" or "Warn" or "Error" or "Debug": World.Log.Add($"{m.Name} {a![0]}"); return null;
             case "Show": World.Log.Add($"TOAST {a![1]}"); return 0ul;
@@ -477,7 +625,8 @@ partial class FakeDraw(FakeOverlay o) : IOverlayDraw
 partial class FakeOverlay(int w, int h) : IOverlayService
 {
     public readonly Dictionary<uint, (int W, int H, byte[] Data)> Textures = [];
-    public readonly byte[] Screen = new byte[w * h * 4];
+    public byte[] Screen = new byte[w * h * 4];
+    public void Resize(int wide, int high) { (w, h) = (wide, high); Screen = new byte[w * h * 4]; }
     public OverlayCanvasInput Mouse;
     public int Calls;
     public (float X0, float Y0, float X1, float Y1) Clip;

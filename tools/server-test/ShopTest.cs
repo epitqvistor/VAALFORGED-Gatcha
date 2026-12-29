@@ -55,11 +55,13 @@ public static class ShopTest
         Saves.Atomically(() => Put(chaos, 20)); JsonElement gone = await Buy(0); check(Int(gone, "event") == 0 && Told(gone).Contains("out of stock") && Bag(chaos) == 20, "it is not sold a second time");
         gone = await Buy(3); check(Int(gone, "event") == 2 && Int(gone, "sold") == 9 && Bag(chaos) == 10, "another Magic Seal still is");
         var second = Seals()[^1]; Saves.Atomically(() => items.Remove(0, second.Id));
-        check(Seals() is [{ Item.Rarity: ItemRarity.Magic } one] && SealItems.KindOf(one.Item) == SealItems.Kind.Lesser && s.GetProperty("bought").GetProperty("id").GetInt64() == one.Id && s.GetProperty("bought").GetProperty("lines").GetArrayLength() is 1 or 2, "it is a magic Lesser Seal, lies in the inventory and is shown as it is");
+        check(Seals() is [{ Item.Rarity: ItemRarity.Magic } one] && SealItems.KindOf(one.Item) == SealItems.Kind.Drake && s.GetProperty("bought").GetProperty("id").GetInt64() == one.Id && s.GetProperty("bought").GetProperty("lines").GetArrayLength() == 1, "it is a Drake Seal, lies in the inventory and is shown as it is");
         Saves.Atomically(() => { Clear(); Put(divine, 4); }); s = await Buy(6); check(Int(s, "event") == 0 && Bag(divine) == 4, "4 Divine Orbs are too few");
-        Saves.Atomically(() => Put(divine, 1)); s = await Buy(6); check(Int(s, "event") == 2 && Bag(divine) == 0 && Seals() is [{ } crown] && SealItems.KindOf(crown.Item) == SealItems.Kind.Mythic, "a Mythical Seal costs 5 Divine Orbs");
+        Saves.Atomically(() => Put(divine, 1)); s = await Buy(6); check(Int(s, "event") == 2 && Bag(divine) == 0 && Seals() is [{ } crown] && SealItems.IsMythic(SealItems.KindOf(crown.Item)), "a Mythical Seal costs 5 Divine Orbs");
         JsonElement told = s.GetProperty("bought");
-        check(told.GetProperty("name").GetString() == "Triune Oath: The Stolen Crown" && told.GetProperty("lines").EnumerateArray().Select(l => l.GetString()).SequenceEqual(["While three of this Seal are on your Pact Page:", "When you Kill a Rare monster, you gain its Modifiers for 60 seconds"]), "it is The Stolen Crown, and its text is the theft of modifiers");
+        bool flame = SealItems.KindOf(Seals()[0].Item) == SealItems.Kind.Flame; string[] itsLines = flame ? ["+1 to Maximum Endurance Charges", "+1 to Maximum Frenzy Charges", "+1 to Maximum Power Charges"] : ["When you Kill a Rare monster, you gain its Modifiers for 60 seconds"];
+        check(Int(told, "kind") == (flame ? 7 : 4) && told.GetProperty("name").GetString() == (flame ? "Triune Oath: The Threefold Flame" : "Triune Oath: The Stolen Crown") && told.GetProperty("lines").EnumerateArray().Select(l => l.GetString()).SequenceEqual(["While three of this Seal are on your Pact Page:", .. itsLines]), "it is one of the two, with its own text");
+        int flames = Enumerable.Range(0, 400).Count(_ => SealItems.KindOf(SealShop.Roll(player, 2, new(), Random.Shared)!) == SealItems.Kind.Flame); check(flames is > 140 and < 260, $"each of the two comes as often: {flames} of 400 are the Threefold Flame");
         Saves.Atomically(() => Put(divine, 9)); s = await Buy(6); check(Int(s, "event") == 0 && Told(s).Contains("out of stock") && Bag(divine) == 9 && Seals().Length == 1, "the Mythical Seal is sold once, too");
 
         Saves.Atomically(() => { Clear(); Put(chaos, 10); });
@@ -96,10 +98,10 @@ public static class ShopTest
         // What the tiers hold.
         var random = new Random(5); var settings = new ShopSettings(); const int many = 6000;
         Item?[] magic = [.. Enumerable.Range(0, 300).Select(_ => SealShop.Roll(player, 0, settings, random))], rare = [.. Enumerable.Range(0, many).Select(_ => SealShop.Roll(player, 1, settings, random))];
-        check(magic.All(i => i is { Rarity: ItemRarity.Magic, Mods.Count: 1 or 2 }), "every Magic Seal has one or two modifiers");
+        check(magic.All(i => i is { Rarity: ItemRarity.Magic, Mods.Count: 1 } && SealItems.KindOf(i) == SealItems.Kind.Drake), "every Magic Seal is a Drake Seal with one modifier");
         double Share(SealItems.Kind kind) => rare.Count(i => SealItems.KindOf(i!) == kind) / (double)many;
         check(rare.All(i => i is not null) && Math.Abs(Share(SealItems.Kind.Greater) - .12) < .02 && Math.Abs(Share(SealItems.Kind.Codicil) - .08) < .015, $"a Rare Seal is a Twin Oath in {Share(SealItems.Kind.Greater):0.0%} and a Codicil in {Share(SealItems.Kind.Codicil):0.0%}");
-        check(rare.Where(i => SealItems.KindOf(i!) == SealItems.Kind.Lesser).All(i => i is { Rarity: ItemRarity.Rare, Mods.Count: 3 or 4 }), "the others have three or four modifiers");
+        check(rare.Where(i => SealItems.KindOf(i!) is not (SealItems.Kind.Greater or SealItems.Kind.Codicil)).All(i => i is { Rarity: ItemRarity.Rare, Mods.Count: 2 } && SealItems.KindOf(i) == SealItems.Kind.Lion), "the others are Lion Seals with two modifiers");
 
         var commands = GameEvents.RunCommandsBuilding(player, new ChatCommands { Send = (_, _) => Task.CompletedTask, Reply = _ => Task.CompletedTask });
         wire.Take(""); await commands.RunAsync("/hollow shop").WaitAsync(TimeSpan.FromSeconds(10)); check(wire.Take("ShopState").LastOrDefault() is { ValueKind: JsonValueKind.Object } state && Int(state, "event") == 1, "/hollow shop opens it anywhere");

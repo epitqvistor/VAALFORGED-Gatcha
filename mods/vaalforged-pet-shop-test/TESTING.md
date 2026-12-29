@@ -1,5 +1,106 @@
 # Testing
 
+## My Pets from the player's own game (0.36.0, 2026-12-28)
+
+Checked outside the game: `sim ... pets early` and `pets late` choose slots, open the lists, equip and take off, open the effects and go to the shop; `plans` names plans and sets their triggers. Seen at 1920 x 1080, 2560 x 1440 and 3440 x 1440 and compared with the old pictures (`OLDART=1`). In the game still to be looked at:
+
+- My Pets opens without a stutter and looks as before, with sharp letters;
+- lists, buttons, level rings and the underlined buff names lie where they should;
+- the plans' list, the window for a plan's name and the Auto Switch Settings;
+- the small display of the current plan on the game screen.
+
+## The shop from the player's own game (0.35.0, 2026-12-28)
+
+Checked outside the game: `sim ... shop` goes through every banner, the hover looks, the way to My Pets and back, and a change of the screen's size, at 1920 x 1080, 2560 x 1440 and 3440 x 1440. In the game still to be looked at:
+
+- the client's log says "the pictures from the game are ready" soon after the start, and the game does not stutter there;
+- the shop opens without a stutter, looks as before, and its letters are sharp;
+- the scene, the mist and the card move calmly, and switching banners quickly leaves nothing behind;
+- a draw, a preview and My Pets lead back to the shop.
+
+## The Pact Page from the player's own game (0.34.0, 2026-12-28)
+
+Checked outside the game: `sim ... art` makes all 255 pictures from extracted game files; `pact`, `seals`, `stall`, `tree`, `pets` and `plans` run without a missing file. `OLDART=1` shows the page with the old pictures for comparison, `GAMEFILES` names the folder of the extracted files. In the game still to be looked at:
+
+- the client's log says "the pictures from the game are ready" soon after the start, and the game does not stutter there;
+- the page, its tips, the Seals' menu and the plan names look as before;
+- its five sounds play: opening, a small passive, a notable one, a main buff, and giving points back.
+
+## The forged plate (0.33.0, 2026-12-26)
+
+Checked outside the game with `sim/cube.sh` (all parts, 1920x1080 and 2560x1440). In the game still to be looked at:
+
+- a single Draw: the gold runs without a stutter, stops where the reward is, and the sound fits it;
+- Auto Draw, also over a Red Skull;
+- rewards of odd shapes (two-handed weapons, flasks, belts) in the small sockets;
+- x2 and x3 with the Thornbound Bride, and her keeper before the plate;
+- the golden tile, the Hollow Omen, the Red Skull, a wager, and claiming.
+
+## The Reliquary's upgrades (0.29.0, 2026-12-26)
+
+Not tested in game yet. Outside the game, against LocalExile 0.9.1 and LECE 1.8.1:
+- `servertest tree, draws, hollow, cube, pets, shop, bride, effects`: the rules of the tree, saving, every built node, the odds with the strongest trees.
+- `sim/tree.sh` at 1920 x 1080, 2560 x 1440 and 3440 x 1440: the window with a server that follows the real rules; `sim/cube.sh`, `stall` and `seals`.
+
+What to look at in the game:
+0. (0.30.0) The window lists what a rebirth needs, and the number of Voidstones is that of the Atlas. `/hollow gathered 10000` gives the shards.
+0. (0.29.1) With all twelve chance nodes of The Door every new map has the Hollowed.
+1. **Upgrades** in the talk of the Reliquary opens the tree, and it moves and zooms smoothly.
+2. Hollow Shards picked up in a map raise the points.
+3. An applied tree is there after a relog and after a restart of the server.
+4. A node of each of The Hollowed, The Hand, The Offerings, The Omens and The Grave is felt in the next map.
+   Dead Man's Hand: only cards on the tiles, and after each Draw all of them are new and one more Red Skull lies there.
+5. The Long Fast: the first ten Draws in a map cost nothing.
+6. A rebirth keeps the points above 20 and the Hollow Point.
+7. Two players with different trees in one map.
+8. Two maps open at once: back in the first one its Reliquary is as it was left, and The Long Fast gives no new free Draws.
+
+## Rare Seals (0.28.0, 2026-12-26)
+
+Not tested in game yet. Outside the game:
+- `servertest cube`, 300,000 maps of six draws: any Seal or Codicil once in 6.1 maps, each Mythic Seal once in about 330, anything T0 once in 358, a Divine Orb once in 55. `hollow`, `pets`, `shop` passed too.
+- The window's simulator: all eight parts; a Seal's tile glows up when it comes, the veil lights up when the light stops on it, no late frames.
+- LECE's installer keeps every installed setting, so `deploy_mod.ps1 -Install` now gives settings that were never changed their new defaults. Tried on copies.
+
+## The start of the game (0.27.2, 2026-12-26)
+
+- 0.27.1 stopped the game with "Encountered an invalid description override". `python tools/check_descriptions.py <folder with the game's Metadata>` now finds that before an install.
+
+## Limited to: 1 (0.27.1, 2026-12-26)
+
+- `servertest`: with one Seal of Charges on the page a second is refused, whatever its kind, on a passive; another kind may take its place; Seals without Charges are not limited.
+- `sim seals, stall`: "Limited to: 1" stands above the item level in the mod's own item text.
+- Not seen in the game yet: the line in the inventory's item text, below the Charges.
+
+## The Threefold Flame (0.27.0, 2026-12-26)
+
+- `servertest`: two of it give nothing, also with a Stolen Crown as the third; three raise the maximum of each kind of Charges by 1; a fourth does not fit; it is saved and read back.
+- `servertest cube` and `shop`: each of the two Mythic Seals comes once in about 290 maps, and is about half of the shop's Mythical Seals.
+- Not seen in the game yet: the picture in the inventory, the item's text, the coloured light between three of it.
+
+## One kind of Charges on a Lion Seal (0.26.1, 2026-12-26)
+
+- `servertest effects`: each of the three new modifiers raises the maximum of its own Charges by 1 and of no others; the old one of saved Seals still works.
+- `servertest`: of 1,200 Lion Seals none has two kinds of Charges or the old modifier, and about a fifth has one kind. `cube` and `shop` passed as well.
+- Not seen in the game yet: the new lines on a Seal from `/seals give rare`, and the character with older Seals logs in.
+
+## Found Seals (0.26.0, 2026-12-26)
+
+Run without the game, against LocalExile 0.9.1 and LECE 1.8.1:
+
+- `servertest effects`: a Seal with each of the 22 modifiers alone goes on the page, and LocalExile's own code does what the line says, not without the Seal
+  and not after it was taken out. Chances were set to 100 for that; the 20% of Onslaught was measured over 20,000 kills. A whole kill gives Phasing and Life.
+- `servertest`, `cube`, `shop`, `bride`, `hollow`: all passed. One and two modifiers, no orb changes them, the limit of two alike, 9 and 4, saving, old Seals.
+- `sim seals, mythic, pact, stall, cube`: the window, the shop's reveal and the Reliquary show the new Seals.
+
+Not seen in the game yet:
+
+1. Log in with the character that has old Seals: it enters, and they are there.
+2. `/seals give magic` and `/seals give rare` in the hideout: tooltips, pictures, and a Chaos Orb is refused.
+3. Place some and fight: the buffs of Onslaught, Phasing, Elusive and Tailwind show, enemies explode, attacks fire one projectile more.
+4. A third Seal with the same modifier is refused with a message.
+5. Buy a Magic and a Rare Seal in the Reliquary's shop: the reveal shows them.
+
 ## In game
 
 - 2026-12-24, 0.1.0, LECE 1.8.0, DirectX 12, 2560 x 1369: the menu row, window, plaques and sounds worked. One opening in the

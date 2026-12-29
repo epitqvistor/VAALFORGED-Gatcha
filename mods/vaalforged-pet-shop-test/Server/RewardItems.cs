@@ -36,9 +36,10 @@ internal static class RewardItems
             for (int i = 0; i < count; i++)
                 made.Add((reward.Kind switch
                 {
-                    "Lesser Seal" => SealItems.MakeLesser(player),
+                    "Magic Seal" => SealItems.MakeDrake(player, rng),
+                    "Rare Seal" => SealItems.MakeLion(player, rng),
                     "Codicil" => SealItems.MakeCodicil(player, rng),
-                    "Mythic Seal" => SealItems.MakeCrown(player),
+                    "Mythic Seal" => reward.Id.EndsWith("/FlameSeal", StringComparison.Ordinal) ? SealItems.MakeFlame(player) : SealItems.MakeCrown(player),
                     _ => SealItems.MakeGate(player),
                 }) ?? throw Unmade());
             return made;

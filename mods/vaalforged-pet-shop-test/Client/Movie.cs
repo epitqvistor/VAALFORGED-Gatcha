@@ -54,7 +54,7 @@ sealed class Buffers
 
 /// <summary>Plays frame packs one after another at 30 or 60 frames a second. Frames are decoded ahead on the thread pool; a frame that is
 /// not ready in time is skipped, so the picture stays in step with the sound.</summary>
-sealed class Movie(FramePack[] packs, bool loop, Buffers buffers, int loopFrom = 0, int fps = 30, int start = 0, Action<byte[]>? finish = null) : IDisposable
+sealed class Movie(FramePack[] packs, bool loop, Buffers buffers, int loopFrom = 0, int fps = 30, int start = 0, Action<byte[]>? finish = null) : IClip
 {
     const int Ahead = 8, Workers = 4, Enough = 5;
 
@@ -94,7 +94,7 @@ sealed class Movie(FramePack[] packs, bool loop, Buffers buffers, int loopFrom =
                     if (n <= due && n > best) best = n;
             if (best > _shown)
             {
-                if (_shown >= start) Skipped += best - _shown - 1;
+                if (_shown >= start) Skipped += Math.Max(0, best - _shown - Math.Max(1, (fps + 59) / 60)); // a clip shown faster leaves pictures out by itself
                 show(_ready[best]);
                 Shown++;
                 _shown = best;

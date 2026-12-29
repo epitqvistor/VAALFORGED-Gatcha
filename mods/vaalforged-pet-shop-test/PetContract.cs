@@ -26,8 +26,13 @@ public sealed record PetsPlans(int Active, string[] Names, int[][] Drops, int[] 
 public sealed record PetsTrigger(int Kind);
 
 /// <summary>The Hollow Reliquary: the character's Hollow Shards, how many a draw takes, whether the mechanic is in this area, whether the
-/// Reliquary stands here, and what a slain monster just gave: how many shards, and that monster's object number (0: none).</summary>
-public sealed record HollowState(int Shards, int Cost, bool Shown, bool Waiting, int Gain, long From);
+/// Reliquary stands here, and what a slain monster just gave: how many shards, and that monster's object number (0: none).
+/// <paramref name="Free"/> are the first draws of the Reliquary of this map that still cost nothing.</summary>
+public sealed record HollowState(int Shards, int Cost, bool Shown, bool Waiting, int Gain, long From, int Free = 0)
+{
+    /// <summary>How many draws so many shards are enough for.</summary>
+    public int Draws(int shards) => Free + shards / Cost;
+}
 
 /// <summary>The client half asks how its Reliquary stands. The answer to this and to a <see cref="CubeWish"/> is a <see cref="CubeState"/>.</summary>
 public sealed record CubeAsk();
@@ -44,8 +49,9 @@ public sealed record CubeTile(string Name, string Kind, string Look, string Art,
 /// Red Skull. The haul holds the newest 40 of <paramref name="HaulCount"/>. After a draw the light stops on the offer <paramref name="Hit"/> of the
 /// state before; if that was the golden tile, eight rare ones follow, of which <paramref name="RareHit"/> was won.
 /// If it was the Hollow Omen, all <paramref name="Gifts"/> were won, two or three; they are the newest of the haul.
-/// Claimed rewards come <paramref name="Times"/> times: 1, or 2 or 3 when the Thornbound Bride stirred as the Reliquary was opened.</summary>
-public sealed record CubeState(int Turn, int Event, int Shards, int Cost, int Wagers, CubeTile[] Offers, CubeTile[] Haul, int HaulCount, int Hit, CubeTile[] Rare, int RareHit, string Refused, int Times, CubeTile[] Gifts);
+/// Claimed rewards come <paramref name="Times"/> times: 1, or 2 or 3 when the Thornbound Bride stirred as the Reliquary was opened.
+/// The <paramref name="Cost"/> is that of the next draw, 0 for a free one.</summary>
+public sealed record CubeState(int Turn, int Event, int Shards, int Cost, int Wagers, CubeTile[] Offers, CubeTile[] Haul, int HaulCount, int Hit, CubeTile[] Rare, int RareHit, string Refused, int Times, CubeTile[] Gifts, int MostWagers = 2);
 
 /// <summary>The window of the Reliquary closes: its player died, or there is no Reliquary here.</summary>
 public sealed record CubeShut();
@@ -58,8 +64,8 @@ public sealed record SealPut(int Place, long Id);
 
 public sealed record SealTake(int Place);
 
-/// <summary>A Seal on the page, or in the inventory when <paramref name="Place"/> is -1. <paramref name="Kind"/>: 1 Lesser, 2 Greater, 3 Codicil, 4 Mythic (it goes where Greater ones go).</summary>
-public sealed record SealItem(long Id, int Place, int Kind, int Rarity, bool Known, int Level, string Name, string Base, string[] Lines);
+/// <summary>A Seal on the page, or in the inventory when <paramref name="Place"/> is -1. <paramref name="Kind"/>: 1 Lesser, 2 Greater, 3 Codicil, 4 Mythic (it goes where Greater ones go), 5 a Drake Seal (where Lesser ones go), 6 a Lion Seal, 7 the Threefold Flame, the second Mythic one (both where Greater ones go). <paramref name="Limit"/>: how many of its sort fit on the page, 0 where nothing is written on it.</summary>
+public sealed record SealItem(long Id, int Place, int Kind, int Rarity, bool Known, int Level, string Name, string Base, string[] Lines, int Limit = 0);
 
 /// <summary>All the character's Seals; whether they can be changed here; how many Greater and Lesser slots the Codicil of each battle slot adds;
 /// and why the last wish was refused, if it was.</summary>
@@ -108,7 +114,7 @@ public static class Companions
     /// <summary>The object type of a pet of the window's list; null: this test has no walking model for it yet.</summary>
     public static string? TypeOf(int pet) => pet switch
     {
-        0 => "Metadata/Pet/GraspingHands/BreachSpawner",       // Breach Core
+        0 => "Metadata/Pet/GraspingHands/BreachSpawner",       // Ossuary Widow
         2 => "Metadata/Pet/BabyVaalOversoul/BabyVaalOversoul", // Baby Vaal Oversoul
         3 => "Metadata/Pet/VoidLarge/VoidLarge",               // Madness Propagator
         WitheringDrake => "Metadata/Pet/Dragon/TwilightNightfallDragon", // a battle pet
@@ -118,3 +124,17 @@ public static class Companions
         _ => null,
     };
 }
+
+/// <summary>The upgrades of the character: all Hollow Shards that count for points, the rebirths, and the ids of the taken nodes (<see cref="Upgrades.All"/>).
+/// <paramref name="Event"/>: 0 none, 1 the tree was applied, 2 reborn. <paramref name="Gathered"/> are all Hollow Shards ever, also those that rebirths have spent, and
+/// <paramref name="Stones"/> the Voidstones in the Atlas; a rebirth asks for both.</summary>
+public sealed record UpgradesState(int Event, int Total, int Reborn, string[] Taken, string Refused, int Gathered = 0, int Stones = 0);
+
+/// <summary>What the client half asks when it shows the upgrades. The answer to this and to the next two is an <see cref="UpgradesState"/>, or a <see cref="ShopShut"/> without a Reliquary.</summary>
+public sealed record UpgradesAsk();
+
+/// <summary>The whole tree as it is wished.</summary>
+public sealed record UpgradesTake(string[] Taken);
+
+/// <summary>A rebirth, with the number of rebirths the player saw; for another one nothing happens.</summary>
+public sealed record UpgradesRebirth(int Reborn);

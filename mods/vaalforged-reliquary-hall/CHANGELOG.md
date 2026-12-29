@@ -1,5 +1,40 @@
 # Changelog — Vaalforged Reliquary Hall
 
+## [0.7.0] - 2026-12-29
+
+### Removed
+- The film on entering the arena, with its player, its three settings and `/hall film`. The boss stands there as soon as the first player is in. The mod is 296 MB smaller.
+
+## [0.6.2] - 2026-12-28
+
+### Fixed
+- The hall knows the Hollow Bearer in his second body too, so the dais and the gate stay away until he is dead.
+
+## [0.6.1] - 2026-12-27
+
+### Fixed
+- The dais, the ring and the gate came back about ten seconds into the fight. The hall watched the boss by his number, which changes when his own mod
+  calls him anew; now any living Hollow Bearer in the arena keeps them away.
+
+## [0.6.0] - 2026-12-27
+
+### Changed
+- When the boss appears, the arena's gate closes and the dais with the bronze ring sinks into the floor, with dust, sound and a shake: the fight has the
+  whole floor. After his death they rise again and the gate back opens. Until then the only way out of the arena is `/hall` or dying.
+- The arena's dais is pressed flat. The game cannot change the height of its floor, so the player no longer wades through its steps.
+
+### Fixed
+- `art-src/build_mod.py` deleted the film's pack when it built the models. It keeps it now.
+
+## [0.5.0] - 2026-12-26
+
+### Added
+- A film on entering the arena: the boss kneels at the dead Reliquary with his back to the gate, hears the player on the steps, turns and roars.
+  17.5 seconds, 2560x1440, 60 pictures a second, with its own music. Keys and clicks do not reach the game while it plays.
+- The boss of `vaalforged-reliquary-boss` appears in the arena, where the film leaves him, once nobody there is watching any more. Without that mod the arena stays empty.
+- Settings: the film on or off, its volume, and whether Space or Escape skips it. Skipping turns itself on after the film was seen to the end once.
+- `/hall film` plays the film again, for tests.
+
 ## [0.4.1] - 2026-12-26
 
 ### Fixed

@@ -13,7 +13,7 @@ def text(rel, s, both=True):
         p = f"{MOD}/{side}/{rel}"; os.makedirs(os.path.dirname(p), exist_ok=True); open(p, "wb").write(b"\xff\xfe" + s.replace("\r\n", "\n").replace("\n", "\r\n").encode("utf-16le"))
 # ---- models
 PIECES = json.load(open(GLB + "/pieces.json")); names = sorted({m[0] for m in J["models"] + PIECES}); conv = WORK + "/conv"; shutil.rmtree(conv, ignore_errors=True)
-MISC = f"Metadata/MiscellaneousObjects/Mods/{ID}"; LIVE = {"altar": "HollowReliquary", "altar_light": "HollowReliquaryLight", "gate": "HollowGate", "gate_light": "HollowGateLight"}
+MISC = f"Metadata/MiscellaneousObjects/Mods/{ID}"; LIVE = {"altar": "HollowReliquary", "altar_light": "HollowReliquaryLight", "gate": "HollowGate", "gate_light": "HollowGateLight", "stage": "HollowStage"}
 for d in (f"{MOD}/client-assets/{ART}", f"{MOD}/client-assets/{TER}", f"{MOD}/files/{TER}", f"{MOD}/client-assets/{MISC}"): shutil.rmtree(d, ignore_errors=True)
 def convert(n):
     o = subprocess.run([EXE, "convert-glb-smd" if n in LIVE else "convert-glb-fmt", "--in", f"{GLB}/{n}.glb", "--out", f"{conv}/{n}", "--name", n, "--art-base", ART, "--no-ao", "--textures"] + (["--clips", f"{GLB}/{n}_clips.json"] if n in LIVE else []), capture_output=True, text=True)
@@ -78,11 +78,11 @@ RX, RY = metres(J["gate"]); AX, AY = (u - v for u, v in zip(metres(J["altar"]), 
 def stop_at(x, y, r): return stop(AX + x, AY + y, r)
 def steps_at(x, y): return ["\theight_circle = \"{:.2f} {:.2f} {} {:.2f}\"".format(*ground(x, y), h, r * 100 / CELL) for h, r in ((4, 6.4), (9, 5.6), (13, 4.8))]
 frame = [tri(k, t) for t in ([(-2.9, -.4), (2.9, -.4), (2.9, .4)], [(-2.9, -.4), (2.9, .4), (-2.9, .4)]) for k in ("walk_tri", "proj_tri")]
-HULL = {"column": stop(0, 0, 1.2), "column_broken": stop(0, 0, 1.2), "column_stump": stop(0, 0, 1.2, False), "ring": frame + stop_at(0, 0, 1.3) + stop_at(-1.8, -.9, .9) + stop_at(1.8, -.9, .9) + stop_at(-2, .2, .9) + stop_at(2, .2, .9) + steps_at(AX, AY), "ring_arena": frame + steps_at(AX, AY)} | {n: bay(int(n[5:]), x, y) for n, _, _, x, y in PIECES if n.startswith("wall_")}
+HULL = {"column": stop(0, 0, 1.2), "column_broken": stop(0, 0, 1.2), "column_stump": stop(0, 0, 1.2, False), "ring": frame + stop_at(0, 0, 1.3) + stop_at(-1.8, -.9, .9) + stop_at(1.8, -.9, .9) + stop_at(-2, .2, .9) + stop_at(2, .2, .9) + steps_at(AX, AY)} | {n: bay(int(n[5:]), x, y) for n, _, _, x, y in PIECES if n.startswith("wall_")}
 WARM, EMBER, COLD = "2.4 1.15 0.42", "1.9 0.62 0.18", "0.42 0.56 0.78"
-LAMP = {"ring": [lamp(AX + x, AY + y, h, c, r) for x, y, h, c, r in ((.8, -3.6, 4.6, "2.0 1.55 1.12", 850), (0, -1.5, 1.7, WARM, 620), (0, 2.1, 4.4, EMBER, 800), (-4.5, -1.5, 7.5, "0.75 0.95 1.25", 1150))], "ring_arena": [lamp(0, -3, 4.5, EMBER, 1000)]}
+LAMP = {"ring": [lamp(AX + x, AY + y, h, c, r) for x, y, h, c, r in ((.8, -3.6, 4.6, "2.0 1.55 1.12", 850), (0, -1.5, 1.7, WARM, 620), (0, 2.1, 4.4, EMBER, 800), (-4.5, -1.5, 7.5, "0.75 0.95 1.25", 1150))]}
 # the hall's own light hangs over the slabs nearest to these places (metres round the hall's middle)
-model = {n: n for n in names} | {"ring_arena": "ring"}; stand = [list(p[:3]) for p in PIECES]
+model = {n: n for n in names}; stand = [list(p[:3]) for p in PIECES]
 def hang(stand, name, lamps):
     for k, (x, y, h, c, rad) in enumerate(lamps):
         i = min((i for i, p in enumerate(PIECES) if stand[i][0] == "floor"), key=lambda i: math.hypot(PIECES[i][3] - MX - x, PIECES[i][4] - MY - y)); n = f"{name}{k}"; stand[i][0] = n; model[n] = "floor"; LAMP[n] = [lamp(MX + x - PIECES[i][3], MY + y - PIECES[i][4], h, c, rad)]
@@ -95,14 +95,14 @@ for n in model:
 z = zipfile.ZipFile(json.load(open(ROOT + "/vaalytics.config.json"))["localExileInstall"] + "/Data/game-files.zip"); low = {n.lower(): n for n in z.namelist()}
 arm = z.read(low["metadata/terrain/missions/hideouts/blankblack/rooms/hideout.arm"]).decode("utf-16").splitlines()
 at = next(i for i, l in enumerate(arm) if l.endswith('"default"')); first = next(i for i, l in enumerate(arm) if '.ao"' in l); last = max(i for i, l in enumerate(arm) if '.ao"' in l)
-# the arena: the same floor and wall; the dais with the ring stands at the back, whole cells away from its place in the hall
+# the arena: the same floor and wall. Its dais with the ring is one moving thing (arena_stage.py), which the server places and sinks for the fight
 SHX, SHY = J["arena_shift"]; obj = lambda x, y, turn, ao, kind, height="0": f'{x} {y} {turn:g} 0 0 {math.sin(turn / 2):.6g} {math.cos(turn / 2):.6g} 0 0 {height} 1 "{ao}" "Metadata/MiscellaneousObjects/{kind}"'   # "1 0": our own models stand at height 0. Without it the game puts a model on the ground under its origin, which the dais has raised
 def room(name, spawn, lines):
     a = list(arm); a[at] = "{} {} 2.18166 \"default\"".format(*place(*spawn)); text(f"{TER}/Rooms/{name}.arm", "\n".join(a[:first] + lines + a[last + 1:]) + "\n"); return a[at]
 prop = lambda n, x, y, k=0: obj(x, y, k * 1.7 % 6.28 if n.startswith("column") else 0, f"{TER}/Objects/{n}.ao", "Doodad", "1 0")
 lines = [obj(*place(*J["waypoint"]), 0, "Metadata/Terrain/Missions/Hideouts/Objects/WaypointVariants/waypointcore_reliquary.ao", "Waypoint")] + [prop(n, *place(x, y), k) for k, (n, x, y) in enumerate(J["models"])] + [prop(*p) for p in stand]
 arrive = room("hall", J["spawn"], lines); ga, gb = place(*J["gate"]); sa, sb = round((SHX + SHY) / q2 * 100 / CELL), round((SHY - SHX) / q2 * 100 / CELL); LOW = [m for m in J["models"] if m[0].startswith("column")]
-lines2 = [prop("ring_arena", ga + sa, gb + sb)] + [prop("column_stump" if y < 16 else n, *place(x, y), k + 3) for k, (n, x, y) in enumerate(LOW)] + [prop(n, a + sa * n.startswith("dais"), c + sb * n.startswith("dais")) for n, a, c in stand2]; room("arena", J["arena_spawn"], lines2)
+lines2 = [prop("column_stump" if y < 16 else n, *place(x, y), k + 3) for k, (n, x, y) in enumerate(LOW)] + [prop(n, a, c) for n, a, c in stand2 if not n.startswith("dais")]; room("arena", J["arena_spawn"], lines2)
 for d, name, dgr in (("", "hall", "AllBlack/Graphs/black_test.dgr"), ("Arena/", "arena", "ParticleShower/Graphs/particleshower.dgr")):
     text(f"{TER}/{d}generate.rs", f'version 2\n\n"{TER}/Rooms/{name}.arm"\n')
     text(f"{TER}/{d}master.tsi", f'version 3\nStoreyHeight\t16\nRoomUnitSize\t7\nOuterBufferSize 6\nOuterGroundType "Metadata/Terrain/impassable_ground.gt"\nRoomSet\t\t\t"generate.rs"\nFillTiles\t\t"random_fill_tiles.gft"\nTileSet\t\t\t"tiles.tst"\nMaterialsList\t"materials.mtd"\n')
@@ -114,9 +114,9 @@ for n in ("random_fill_tiles.gft", "tiles.tst", "materials.mtd"):
 e = json.loads(open(f"{WORK}/stock/Metadata_EnvironmentSettings_Labyrinth_Crypt.env", "rb").read().decode("utf-16")); f = e["fog"]; f["linear_fog_colour"] = [.0125, .0060, .0042]; f["exp_fog_colour"] = [.0185, .0086, .0060]; e["player_light"]["colour"] = [1.0, .74, .47]
 os.makedirs(f"{MOD}/client-assets/Metadata/EnvironmentSettings", exist_ok=True); open(f"{MOD}/client-assets/Metadata/EnvironmentSettings/ParticleShower.env", "wb").write(b"\xff\xfe" + json.dumps(e, indent=2).encode("utf-16le"))
 # ---- what moves: the object types the server makes. Its states are the clips; the client plays the next one when a state changes
-def living(name, states, size, box, label, ao_lights):   # without a label: only seen (the game draws nothing without Render). The mouse finds nothing there and the game draws no line round it
+def living(name, states, size, box, label, ao_lights, more=""):   # without a label: only seen (the game draws nothing without Render). The mouse finds nothing there and the game draws no line round it
     n = next(k for k, v in LIVE.items() if v == name)
-    text(f"{MISC}/{name}.ao", f'version 3\nextends "Metadata/Parent"\n\nAnimationController\n{{\n\tmetadata = "{ART}/{n}.amd"\n\tdefault_animation = "{states[0]}"\n}}\n\nclient\n{{\n\tClientAnimationController\n\t{{\n\t\tskeleton = "{ART}/{n}.ast"\n\t}}\n\n\tSkinMesh\n\t{{\n\t\tskin = "{ART}/{n}.sm"\n\t}}\n' + ("\n\tLights\n\t{\n" + "\n".join(ao_lights) + "\n\t}\n" if ao_lights else "") + "}\n", False)
+    text(f"{MISC}/{name}.ao", f'version 3\nextends "Metadata/Parent"\n\nAnimationController\n{{\n\tmetadata = "{ART}/{n}.amd"\n\tdefault_animation = "{states[0]}"\n}}\n\nclient\n{{\n\tClientAnimationController\n\t{{\n\t\tskeleton = "{ART}/{n}.ast"\n\t}}\n\n\tSkinMesh\n\t{{\n\t\tskin = "{ART}/{n}.sm"\n\t}}\n' + ("\n\tLights\n\t{\n" + "\n".join(ao_lights) + "\n\t}\n" if ao_lights else "") + more + "}\n", False)
     text(f"{MISC}/{name}.ot", f'version 3\nextends "nothing"\n\nPositioned\n{{\n\tobject_size = {size}\n\tblocking = false\n\tserialise_position = true\n}}\n\nBaseEvents\n{{\n\tserver_only = true\n}}\n\nAnimated\n{{\n\tanimated_object = "{MISC}/{name}.ao"\n\tturn_duration = 0.001\n}}\n\nStateMachine\n{{\n\tdefine_shared_state = "{states[1]};"\n}}\n\n' + (f'InteractionAction\n{{\n}}\n\nclient\n{{\n{states[2]}\tRender\n\t{{\n\t\tdisplay_text = "{label}"\n\t\tselection_size_override = "{box}"\n\t}}\n\n\tTargetable\n\t{{\n\t}}\n}}\n' if label else f'client\n{{\n{states[2].rstrip()}\n\n\tRender {{}}\n}}\n'), False)
 # a clip taken up in the middle of a loop fades in, instead of jumping there (the game's own files name the argument so)
 play = lambda *q, fade=0: "{ %s %s}" % (f"PlayAnimationEx( '{q[0]}', blend_time_override:{fade} );" if fade else f"PlayAnimationByName( {q[0]} );", "".join(f"QueueAnimation( {x} ); " for x in q[1:]))
@@ -124,7 +124,15 @@ turns = ("idle", "open", f"\tStateMachine\n\t{{\n\t\ton_state_open_1 = {play('op
 gates = ("open", "closing", f"\tAnimated\n\t{{\n\t\ton_end_open = {play('idle')}\n\t}}\n\n\tStateMachine\n\t{{\n\t\ton_state_closing_1 = {play('close', fade=.3)}\n\t}}\n\n")
 living("HollowReliquary", turns, 8, "210,210,470", "VaalforgedHallReliquary", None); living("HollowReliquaryLight", turns, 1, None, None, None)
 living("HollowGate", gates, 6, "300,300,600", "VaalforgedHallGate", [lamp(0, -1.4, 3.4, "1.5 0.40 0.14", 900)]); living("HollowGateLight", gates, 1, None, None, None)
+stage = ("stand", "sunk", f"\tStateMachine\n\t{{\n\t\ton_state_sunk_1 = {play('sink', 'sunk', fade=.1)}\n\t\tcreate_state_sunk_1 = {play('sunk')}\n\t\ton_state_sunk_0 = {play('rise', 'stand', fade=.1)}\n\t\tcreate_state_sunk_0 = {play('stand')}\n\t}}\n\n")
+SK = "Audio/Sound Effects/Skills/"; RIM = [f"d{i}" for i in range(8)]; ev = lambda name, *a: json.dumps([{"name": c, "events": e} for c, e in a], indent=1).replace("\n", "\n\t\t").join((f"\t{name}\n\t{{\n\t\tanimations = '", "'\n\t}\n"))
+shake = lambda t, a, s: {"type": "ScreenShakeEventType", "time": t, "frequency": 30., "amplitude": a, "duration": s, "damp": "LinearDown"}; snd = lambda t, n: {"type": "SoundEventType", "time": t, "filename": SK + n, "bone_name": "dais"}; pet = lambda t, i: {"type": "ParticleEffectEventType", "time": round(t + .03 * (i * 3 % 8), 2), "filename": f"{MISC}/stage_dust.pet", "bone_group": f"d{i}"}
+living("HollowStage", stage, 1, None, None, [lamp(0, -3, 4.5, EMBER, 1000)], "\tBoneGroups\n\t{\n" + "".join(f'\t\tbone_group = "{b} false {b}"\n' for b in RIM) + "\t}\n"
+    + ev("ParticleEffects", ("sink", [pet(t, i) for t in (.35, 2.0) for i in range(8)]), ("rise", [pet(t, i) for t in (.1, 1.2) for i in range(8)]))
+    + ev("ScreenShake", ("sink", [shake(.3, 2.5, 2.2), shake(2.9, 4., .4)]), ("rise", [shake(.1, 2.5, 2.6), shake(3.2, 3., .4)]))
+    + ev("SoundEvents", ("sink", [snd(.3, "TectonicSlam/EdgeCrack"), snd(1.6, "TectonicSlam/EdgeCrack"), snd(2.95, "LeapSlamRework/HitDebris")]), ("rise", [snd(.1, "TectonicSlam/EdgeCrack"), snd(1.4, "TectonicSlam/EdgeCrack"), snd(3.2, "LeapSlamRework/HitDebris")])))
+text(f"{MISC}/stage_dust.pet", open(HERE + "/stage_dust.pet", encoding="utf-8").read(), False)
 # ---- where these stand, for the server half: cells of the area, whose level generator puts the room's first cell at 138,138
 cell = lambda n, a, c: f"    public static readonly (int X, int Y) {n} = ({a + 138}, {c + 138});\n"
-open(f"{MOD}/Server/Places.cs", "w", encoding="utf-8", newline="\n").write("/// <summary>Made by tools/reliquary-hall/build_mod.py: places in the hall and in the arena, in cells of the area.</summary>\nstatic class Places\n{\n" + cell("Altar", *place(*J["altar"])) + cell("Gate", ga, gb) + cell("BeforeAltar", *place(*J["back"])) + cell("ArenaGate", ga + sa, gb + sb) + cell("ArenaSpawn", *place(*J["arena_spawn"])) + "}\n")
+open(f"{MOD}/Server/Places.cs", "w", encoding="utf-8", newline="\n").write("/// <summary>Made by tools/reliquary-hall/build_mod.py: places in the hall and in the arena, in cells of the area.</summary>\nstatic class Places\n{\n" + cell("Altar", *place(*J["altar"])) + cell("Gate", ga, gb) + cell("BeforeAltar", *place(*J["back"])) + cell("ArenaGate", ga + sa, gb + sb) + cell("ArenaSpawn", *place(*J["arena_spawn"])) + cell("ArenaBoss", *place(2.03, -1.61)) + "}\n")
 n = [os.path.join(d, f) for d, _, fs in os.walk(MOD + "/client-assets") for f in fs]; print(len(n), "client files,", sum(map(os.path.getsize, n)) >> 20, "MB; pictures kept once:", len(same), "; arrival", arrive, "; waypoint", lines[0][:8])

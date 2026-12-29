@@ -1,5 +1,45 @@
 # Testing — Vaalforged Reliquary Hall
 
+## 0.7.0, 2026-12-29, without the film
+
+Installed 2026-12-29 (LocalExile-src), all client files compared; in game NOT TESTED. Outside the game: both halves build (server on LocalExile 0.9.1-beta and 0.10.0-beta); LECE 1.9.0 `nativemods validate`: 0 errors;
+`../clienttest` in LECE's simulated client: nothing lies over the game on entering, keys and clicks are free, the hall is asked for once and its sounds play. The server's call of the boss has no test of its own.
+
+Planned checks in the game:
+- [ ] through the gate: the arena at once, no dark and no film, the boss there, his first words, then the fight
+- [ ] the dais and the gate go down as before, and come back after his death
+
+## 0.6.0, 2026-12-27
+
+Installed on 2026-12-27 in the local LocalExile, not seen in game yet. Outside the game: both halves build (server on LocalExile 0.9.1-beta and 0.10.0-beta), the film's test and the client test in LECE 1.9.0's
+simulated client pass, the rehearsed install reports 0 errors, the server's generator makes the arena with its middle flat and free. The sinking and rising
+were looked at as pictures from Blender; the server half that starts them has no test of its own.
+
+Planned checks in the game:
+- [ ] the boss appears: gate, dais and ring go down, nothing of them is left on the floor or in the way
+- [ ] he dies (also by a minion or a totem): they come up again and the gate leads back
+- [ ] leaving in the middle of the fight and coming back: the dais is still gone
+- [ ] the dais lies on the floor without flicker
+
+## 0.5.0, 2026-12-26
+
+Outside the game:
+- Both halves build. LECE 1.8.1 `nativemods validate` (without the film's file, which is over its size limit): 0 errors. LECE's installer, rehearsal only: 0 errors, upgrade from 0.4.1.
+- `../tests` (the player): 1048 of 1048 pictures in real time at 60 a second, 21 ms to decode one on one thread; too slow a computer gets every second picture.
+- `../clienttest` (the client half in the simulated client of LECE 1.9.0): dark at once on entering, keys and clicks held, Alt+F4 passes, the film ends after 17.5 s and is
+  reported once, cannot be skipped the first time, can the second, the game comes back when the server is silent, on leaving and on a reload of the mod.
+- Installed into the LocalExile install, 20:25: the installer reports 0 errors, the installed film and sound are identical to the source, no other mod's entry changed.
+- Not tested: the server half (who is told to play the film, the call of the boss).
+
+Planned checks in the game:
+- [ ] `/hall`, `/hall open`, through the gate: dark straight after the loading screen, then the film, without a glimpse of the arena
+- [ ] the film is smooth; picture and sound together; the log line `film seen to the end` names the pictures shown
+- [ ] keys and clicks do nothing during the film; the character has not moved
+- [ ] the game fades in, the boss stands before the player, facing them
+- [ ] back to the hall and through the gate again: no film, the boss still there
+- [ ] `/hall film`: a hint in the corner, Space skips
+- [ ] two players: the boss waits for both
+
 ## 0.4.1, 2026-12-26
 
 Outside the game: builds, `nativemods validate`, both areas and the trial merge as for 0.4.0. Every object type of ours has a `Render` part now.

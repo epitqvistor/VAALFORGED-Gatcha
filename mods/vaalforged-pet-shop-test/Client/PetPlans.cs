@@ -9,16 +9,16 @@ namespace Vaalytics.Mods.PetShopTest.Client;
 /// </summary>
 public sealed partial class PetShopTestClientMod
 {
-    const string Alphabet = " !\"#$%&'()*+,-./0123456789:;<=>?@ABCDEFGHIJKLMNOPQRSTUVWXYZ[\\]^_`abcdefghijklmnopqrstuvwxyz{|}~ąćęłńóśżźĄĆĘŁŃÓŚŻŹö";
+    internal const string Alphabet = " !\"#$%&'()*+,-./0123456789:;<=>?@ABCDEFGHIJKLMNOPQRSTUVWXYZ[\\]^_`abcdefghijklmnopqrstuvwxyz{|}~ąćęłńóśżźĄĆĘŁŃÓŚŻŹö";
     /// <summary>How far each letter of plan_text.png moves the next one, at the 22 units it is drawn in.</summary>
     static readonly float[] LetterWidths =
     [
         6.81f, 5.80f, 8.62f, 15.48f, 10.07f, 17.55f, 16.69f, 5.10f, 7.25f, 7.25f, 8.84f, 10.36f, 4.54f, 6.64f, 4.54f, 6.39f, 12.51f, 7.08f, 9.85f, 9.68f,
-        11.00f, 9.74f, 11.87f, 9.14f, 11.26f, 12.05f, 5.67f, 5.67f, 8.11f, 10.56f, 8.11f, 9.12f, 19.84f, 12.98f, 12.22f, 13.40f, 14.89f, 11.00f, 10.44f,
-        14.21f, 16.61f, 7.01f, 6.91f, 12.77f, 10.36f, 19.80f, 16.63f, 14.95f, 12.16f, 15.02f, 13.08f, 10.56f, 11.89f, 15.52f, 13.75f, 20.41f, 11.59f, 11.43f,
-        12.45f, 5.45f, 7.83f, 5.47f, 13.72f, 9.89f, 7.43f, 10.95f, 12.16f, 10.38f, 12.22f, 10.82f, 7.21f, 11.53f, 12.85f, 6.16f, 6.07f, 11.83f, 6.16f,
-        19.57f, 12.91f, 12.16f, 12.41f, 12.12f, 8.91f, 9.14f, 8.29f, 12.93f, 11.04f, 18.29f, 10.42f, 10.95f, 10.25f, 7.32f, 1.75f, 7.32f, 11.59f, 9.76f,
-        9.76f, 9.76f, 6.11f, 11.00f, 12.16f, 8.56f, 9.76f, 9.76f, 15.89f, 14.67f, 13.44f, 11.00f, 15.89f, 14.95f, 12.24f, 13.44f, 13.44f, 12.16f
+        11.00f, 9.74f, 11.87f, 9.14f, 11.26f, 12.05f, 5.67f, 5.67f, 8.11f, 10.56f, 8.11f, 9.12f, 19.84f, 12.98f, 12.22f, 13.40f, 14.89f, 11.00f, 10.44f, 14.21f,
+        16.61f, 7.01f, 6.91f, 12.77f, 10.36f, 19.80f, 16.63f, 14.95f, 12.16f, 15.02f, 13.08f, 10.56f, 11.89f, 15.52f, 13.75f, 20.41f, 11.59f, 11.43f, 12.45f,
+        5.45f, 7.83f, 5.47f, 13.72f, 9.89f, 7.43f, 10.95f, 12.16f, 10.38f, 12.22f, 10.82f, 7.21f, 11.53f, 12.85f, 6.16f, 6.07f, 11.83f, 6.16f, 19.57f, 12.91f,
+        12.16f, 12.41f, 12.12f, 8.91f, 9.14f, 8.29f, 12.93f, 11.04f, 18.29f, 10.42f, 10.95f, 10.25f, 7.32f, 1.75f, 7.32f, 11.59f, 10.95f, 10.38f, 10.82f, 6.16f,
+        12.91f, 12.16f, 9.14f, 10.25f, 10.25f, 12.98f, 13.40f, 11.00f, 10.36f, 16.63f, 14.95f, 10.56f, 12.45f, 12.45f, 12.16f
     ];
     const float LetterSize = 22, LetterCellW = 36, LetterCellH = 34, LettersW = 576, LettersH = 272;
     const int LettersInRow = 16, Enter = 0x0D;
@@ -183,7 +183,7 @@ public sealed partial class PetShopTestClientMod
             int pet = _plans.Drops[plan][i];
             fit.Image(Picture("pets_veil"), x - 1, y - 1, size + 2, size + 2, (pet < 0 ? 0.45f : 1) * alpha, Rim);
             fit.Image(Picture("pets_veil"), x, y, size, size, alpha, 0x080A0C);
-            if (pet >= 0) fit.Image(Picture("pets_cell" + pet), x, y, size, size, alpha, 0xFFFFFF, 14 / 141f, 14 / 195f, 127 / 141f, 127 / 195f);
+            if (pet >= 0) fit.Image(Picture("pets_art" + pet), x, y, size, size, alpha, 0xFFFFFF, 12 / 137f, 12 / 149f, 125 / 137f, 125 / 149f);
         }
     }
 
@@ -287,34 +287,39 @@ public sealed partial class PetShopTestClientMod
     /// <summary>The text field itself is LECE's own, laid over the drawn one: only it gets the typed letters.</summary>
     void DrawNameField(IOverlayDraw ui, float width, float height)
     {
-        Fit fit = Shrink(Cinema(ui, width, height), ArtWidth / 2, ArtHeight / 2);
-        float w = (NameField.W - 28) * fit.Scale, h = (NameField.H - 8) * fit.Scale, letters = 26 * fit.Scale;
-        ui.SetCursorPosX(fit.Left + (NameField.X + 14) * fit.Scale);
-        ui.SetCursorPosY(fit.Top + (NameField.Y + 4) * fit.Scale);
+        if (TypeIn(ui, Shrink(Cinema(ui, width, height), ArtWidth / 2, ArtHeight / 2), NameField, "pet-plan-name", 26, Companions.NameLength, ref _name, ref _focusName, ref _cutName)) _context!.Scheduler.RunOnGameThread(ConfirmName);
+    }
+
+    /// <summary>LECE's text field in a drawn one. Letters the window cannot draw, and those past <paramref name="most"/>, are taken out again. Whether Enter was pressed.</summary>
+    bool TypeIn(IOverlayDraw ui, Fit fit, Box field, string id, float size, int most, ref string text, ref int focus, ref bool cut)
+    {
+        float w = (field.W - 28) * fit.Scale, h = (field.H - 8) * fit.Scale, letters = size * fit.Scale;
+        ui.SetCursorPosX(fit.Left + (field.X + 14) * fit.Scale);
+        ui.SetCursorPosY(fit.Top + (field.Y + 4) * fit.Scale);
         OverlayStyleColor[] clear = [OverlayStyleColor.ChildBg, OverlayStyleColor.FrameBg, OverlayStyleColor.FrameBgHovered, OverlayStyleColor.FrameBgActive, OverlayStyleColor.Border];
         foreach (OverlayStyleColor color in clear) ui.PushStyleColor(color, 0);
         ui.PushStyleColor(OverlayStyleColor.Text, 0xFF000000 | Cream);
         ui.PushStyleColor(OverlayStyleColor.InputTextCursor, 0xFF000000 | Gold);
         ui.PushStyleVar(OverlayStyleVar.FrameBorderSize, 0);
         ui.PushStyleVar(OverlayStyleVar.FramePadding, 0, Math.Max(0, (h - letters) / 2));
-        ui.BeginChild("name", w, h, OverlayChildFlags.None, OverlayWindowFlags.NoScrollbar | OverlayWindowFlags.NoScrollWithMouse | OverlayWindowFlags.NoSavedSettings);
+        ui.BeginChild(id, w, h, OverlayChildFlags.None, OverlayWindowFlags.NoScrollbar | OverlayWindowFlags.NoScrollWithMouse | OverlayWindowFlags.NoSavedSettings);
         ui.PushFont(_font, letters);
         ui.SetNextItemWidth(w);
-        if (_focusName > 0) { _focusName--; ui.SetKeyboardFocusHere(); }
-        string typed = _name;
-        OverlayInputTextResult result = ui.InputText("##pet-plan-name", ref typed, null, 64, OverlayInputTextFlags.EnterReturnsTrue, _cutName);
+        if (focus > 0) { focus--; ui.SetKeyboardFocusHere(); }
+        string typed = text;
+        OverlayInputTextResult result = ui.InputText("##" + id, ref typed, null, 64, OverlayInputTextFlags.EnterReturnsTrue, cut);
         ui.PopFont();
         ui.EndChild();
         ui.PopStyleVar(2);
         ui.PopStyleColor(clear.Length + 2);
-        _cutName = false;
+        cut = false;
         if (result.Changed || result.Submitted)
         {
-            string name = new([.. typed.Where(c => Alphabet.Contains(c)).Take(Companions.NameLength)]);
-            _cutName = name != typed;
-            _name = name;
+            string kept = new([.. typed.Where(c => Alphabet.Contains(c)).Take(most)]);
+            cut = kept != typed;
+            text = kept;
         }
-        if (result.Submitted) _context!.Scheduler.RunOnGameThread(ConfirmName);
+        return result.Submitted;
     }
 
     static uint Mix(uint a, uint b, float t)
@@ -342,8 +347,9 @@ public sealed partial class PetShopTestClientMod
     {
         float height = ui.State.DisplayHeight;
         if (_place != Place.Closed || _hudFade <= 0 || height < 1) return;
-        float s = height / ArtHeight * HudScale;
-        OverlayWindow(ui, "plan", MathF.Round(HudLeft * height / BuffScreen), MathF.Round(HudTop * height / BuffScreen), 340 * s, 46 * s, OverlayWindowFlags.NoInputs, _ =>
+        float s = height / ArtHeight * HudScale, left = MathF.Round(HudLeft * height / BuffScreen), top = MathF.Round(HudTop * height / BuffScreen);
+        if (Covered(left, top, 340 * s, 46 * s, height)) return;
+        OverlayWindow(ui, "plan", left, top, 340 * s, 46 * s, OverlayWindowFlags.NoInputs, _ =>
         {
             Fit fit = new(ui, 0, 0, s);
             fit.Image(Picture("plan_hud"), 0, 0, 340, 46, _hudFade);
