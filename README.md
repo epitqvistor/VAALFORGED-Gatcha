@@ -4,7 +4,7 @@
 mechanic that pays in loot, a place and a unique belt of its own, and a new login screen. In-game currency only, never real money.**
 
 > [!CAUTION]
-> **This is a test build and it cannot be installed from here.** Its art is not in this repository (see
+> **This is a test build and it cannot be installed from here.** Most of its art is not in this repository (see
 > [The art is not here](#the-art-is-not-here)). Draws are free, drawn pets are not saved, and some bonuses are text only.
 
 ## What is in the modpack
@@ -51,8 +51,10 @@ plate and quiet music. The same hall stands behind the characters on the charact
 
 ## The art is not here
 
+One mod has its art here: the pictures of [Reliquary Items](mods/vaalforged-reliquary-items) are wholly our own work, and so are its texts and rows.
+
 Many of the pictures, models, animations and sounds are made from Path of Exile's own art and recordings, which belong to Grinding Gear
-Games. No art is in this repository and none may be added to it: the `build` check rejects it. Without it the mods build, but they cannot be
+Games. None of that is in this repository and none may be added to it: the `build` check rejects it. Without it those mods build, but they cannot be
 installed: their windows, rows, rooms and models are missing. So `mods.json` is empty and Waypoint's Browse panel lists nothing
 from here. This changes when the mods have art that may be shared.
 

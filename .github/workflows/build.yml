@@ -23,22 +23,31 @@ jobs:
     steps:
       - uses: actions/checkout@v4
 
-      # The mod's art is made from Path of Exile's own art and recordings, so it must never be committed. Only these kinds of
-      # text files are allowed; anything else, or a file that is not text, fails.
-      - name: Check that no art, sounds or binaries are committed
+      # Most of the mods' art is made from Path of Exile's own art and recordings, so it must never be committed. Only these kinds of
+      # text files are allowed; anything else, or a file that is not text, fails. The one exception is art that is wholly our own, in
+      # exactly these places: the belt's pictures, texts and rows.
+      - name: Check that no other art, sounds or binaries are committed
         shell: pwsh
         run: |
           $ErrorActionPreference = 'Stop'
           $allowed = '.cs', '.csproj', '.props', '.slnx', '.json', '.md', '.py', '.yml', '.ui', '.sql'
           $named = 'LICENSE', '.gitignore', '.gitattributes'
+          $belt = 'mods/vaalforged-reliquary-items'
+          $own = "^$belt/art-src/[A-Za-z]+\.png$",
+            "^$belt/client-assets/Art/(2DItems/Belts|2DArt/BuffIcons)/Mods/vaalforged-reliquary-items/[A-Za-z]+\.dds(\.header)?$",
+            "^$belt/client-assets/Metadata/Items/Belts/Mods/vaalforged-reliquary-items/[A-Za-z]+\.it$",
+            "^$belt/client-assets/Metadata/StatDescriptions/Mods/vaalforged-reliquary-items/[a-z_]+\.txt$"
           $bad = @(git ls-files | Where-Object {
+            $path = $_
+            -not (($own | Where-Object { $path -cmatch $_ }) -and (Get-Item -LiteralPath (Join-Path $PWD $path) -Force).Length -le 1MB)
+          } | Where-Object {
             $full = Join-Path $PWD $_
             ($named -cnotcontains $_ -and $allowed -notcontains [IO.Path]::GetExtension($_).ToLowerInvariant()) -or
             (Get-Item -LiteralPath $full -Force).Length -gt 1MB -or
             ([IO.Path]::GetExtension($_) -ne '.ui' -and [IO.File]::ReadAllBytes($full) -contains 0)
           })
           if ($bad.Count) { $bad | ForEach-Object { Write-Host "error: $_ may not be in this repository" }; exit 1 }
-          Write-Host 'Only text files are committed.'
+          Write-Host 'Only text files and our own art are committed.'
 
       # Waypoint's Browse panel lists the mods from mods.json, so every entry must match its mods/<id>/mod.json.
       - name: Check mods.json and mod folders

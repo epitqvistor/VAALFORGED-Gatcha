@@ -1,0 +1,1606 @@
+{
+  "schemaVersion": 1,
+  "modId": "vaalforged-reliquary-items",
+  "allocateDeadStat": [
+    {
+      "key": "eight_faces_every_ms",
+      "preferredSlot": 2139
+    },
+    {
+      "key": "eight_faces_length_ms",
+      "preferredSlot": 2174
+    },
+    {
+      "key": "eight_faces_slot_1",
+      "preferredSlot": 2176
+    },
+    {
+      "key": "eight_faces_slot_2",
+      "preferredSlot": 2177
+    },
+    {
+      "key": "eight_faces_slot_3",
+      "preferredSlot": 2182
+    },
+    {
+      "key": "eight_faces_slot_4",
+      "preferredSlot": 2193
+    },
+    {
+      "key": "eight_faces_slot_5",
+      "preferredSlot": 2254
+    },
+    {
+      "key": "eight_faces_slot_6",
+      "preferredSlot": 2427
+    }
+  ],
+  "tables": {
+    "ItemVisualIdentity": {
+      "append": [
+        {
+          "key": "visual_belt",
+          "cloneFromId": "UniqueBelt56",
+          "fields": {
+            "Id": "ReliquaryItemsEightFaces",
+            "DDSFile": "Art/2DItems/Belts/Mods/vaalforged-reliquary-items/GirdleOfTheEightFaces.dds",
+            "HASH16": 24458
+          }
+        }
+      ]
+    },
+    "BaseItemTypes": {
+      "append": [
+        {
+          "key": "base_belt",
+          "cloneFromId": "Metadata/Items/Belts/Belt4",
+          "fields": {
+            "Id": "Metadata/Items/Belts/Mods/vaalforged-reliquary-items/EightFacesBelt",
+            "DropLevel": 0
+          }
+        }
+      ]
+    },
+    "FlavourText": {
+      "append": [
+        {
+          "key": "flavour_belt",
+          "cloneFromId": "UniqueTwoHandAxe1",
+          "fields": {
+            "Id": "ReliquaryItemsEightFaces",
+            "__col1": 24458,
+            "Text": "It does not choose.\r\nIt only stops turning."
+          }
+        }
+      ]
+    },
+    "Words": {
+      "append": [
+        {
+          "key": "name_belt",
+          "cloneFromRow": 1584,
+          "fields": {
+            "Text": "Girdle of the Eight Faces",
+            "Text2": "Girdle of the Eight Faces"
+          }
+        }
+      ]
+    },
+    "Mods": {
+      "append": [
+        {
+          "key": "ReliquaryItemsEightFacesLife",
+          "cloneFromId": "IncreasedLifeUnique__34",
+          "fields": {
+            "Id": "ReliquaryItemsEightFacesLife",
+            "Name": "",
+            "Level": 1,
+            "StatsKey1": 124,
+            "Stat1Min": 40,
+            "Stat1Max": 120
+          }
+        },
+        {
+          "key": "ReliquaryItemsEightFacesResistances_2",
+          "cloneFromId": "AllResistancesUnique__1",
+          "fields": {
+            "Id": "ReliquaryItemsEightFacesResistances_2",
+            "Name": "",
+            "Level": 1,
+            "StatsKey1": 142,
+            "Stat1Min": 1,
+            "Stat1Max": 30
+          }
+        },
+        {
+          "key": "ReliquaryItemsEightFacesTurning_2",
+          "cloneFromId": "IncreasedLifeUnique__34",
+          "fields": {
+            "Id": "ReliquaryItemsEightFacesTurning_2",
+            "Name": "",
+            "Level": 80,
+            "StatsKey1": "$ref:Stats:eight_faces_every_ms",
+            "Stat1Min": 16000,
+            "Stat1Max": 16000,
+            "StatsKey2": "$ref:Stats:eight_faces_length_ms",
+            "Stat2Min": 8001,
+            "Stat2Max": 8001,
+            "ImplicitTagsKeys": []
+          }
+        },
+        {
+          "key": "ReliquaryItemsEightFacesSlot1_7",
+          "cloneFromId": "IncreasedLifeUnique__34",
+          "fields": {
+            "Id": "ReliquaryItemsEightFacesSlot1_7",
+            "Name": "",
+            "Level": 1,
+            "StatsKey1": "$ref:Stats:eight_faces_slot_1",
+            "Stat1Min": 1,
+            "Stat1Max": 66,
+            "ImplicitTagsKeys": []
+          }
+        },
+        {
+          "key": "ReliquaryItemsEightFacesSlot2",
+          "cloneFromId": "IncreasedLifeUnique__34",
+          "fields": {
+            "Id": "ReliquaryItemsEightFacesSlot2",
+            "Name": "",
+            "Level": 1,
+            "StatsKey1": "$ref:Stats:eight_faces_slot_2",
+            "Stat1Min": 1,
+            "Stat1Max": 66,
+            "ImplicitTagsKeys": []
+          }
+        },
+        {
+          "key": "ReliquaryItemsEightFacesSlot3_3",
+          "cloneFromId": "IncreasedLifeUnique__34",
+          "fields": {
+            "Id": "ReliquaryItemsEightFacesSlot3_3",
+            "Name": "",
+            "Level": 1,
+            "StatsKey1": "$ref:Stats:eight_faces_slot_3",
+            "Stat1Min": 1,
+            "Stat1Max": 66,
+            "ImplicitTagsKeys": []
+          }
+        },
+        {
+          "key": "ReliquaryItemsEightFacesSlot4",
+          "cloneFromId": "IncreasedLifeUnique__34",
+          "fields": {
+            "Id": "ReliquaryItemsEightFacesSlot4",
+            "Name": "",
+            "Level": 1,
+            "StatsKey1": "$ref:Stats:eight_faces_slot_4",
+            "Stat1Min": 1,
+            "Stat1Max": 66,
+            "ImplicitTagsKeys": []
+          }
+        },
+        {
+          "key": "ReliquaryItemsEightFacesSlot5_5",
+          "cloneFromId": "IncreasedLifeUnique__34",
+          "fields": {
+            "Id": "ReliquaryItemsEightFacesSlot5_5",
+            "Name": "",
+            "Level": 1,
+            "StatsKey1": "$ref:Stats:eight_faces_slot_5",
+            "Stat1Min": 1,
+            "Stat1Max": 66,
+            "ImplicitTagsKeys": []
+          }
+        },
+        {
+          "key": "ReliquaryItemsEightFacesSlot6",
+          "cloneFromId": "IncreasedLifeUnique__34",
+          "fields": {
+            "Id": "ReliquaryItemsEightFacesSlot6",
+            "Name": "",
+            "Level": 1,
+            "StatsKey1": "$ref:Stats:eight_faces_slot_6",
+            "Stat1Min": 1,
+            "Stat1Max": 66,
+            "ImplicitTagsKeys": []
+          }
+        }
+      ]
+    },
+    "BuffVisuals": {
+      "append": [
+        {
+          "key": "icon_Malice",
+          "cloneFromId": "shrine_massive",
+          "fields": {
+            "Id": "reliquary_items_malice",
+            "BuffDDSFile": "Art/2DArt/BuffIcons/Mods/vaalforged-reliquary-items/Malice.dds",
+            "BuffVisualOrbs": []
+          }
+        },
+        {
+          "key": "icon_Fervour",
+          "cloneFromId": "shrine_massive",
+          "fields": {
+            "Id": "reliquary_items_fervour",
+            "BuffDDSFile": "Art/2DArt/BuffIcons/Mods/vaalforged-reliquary-items/Fervour.dds",
+            "BuffVisualOrbs": []
+          }
+        },
+        {
+          "key": "icon_Road",
+          "cloneFromId": "shrine_massive",
+          "fields": {
+            "Id": "reliquary_items_road",
+            "BuffDDSFile": "Art/2DArt/BuffIcons/Mods/vaalforged-reliquary-items/Road.dds",
+            "BuffVisualOrbs": []
+          }
+        },
+        {
+          "key": "icon_Iron",
+          "cloneFromId": "shrine_massive",
+          "fields": {
+            "Id": "reliquary_items_iron",
+            "BuffDDSFile": "Art/2DArt/BuffIcons/Mods/vaalforged-reliquary-items/Iron.dds",
+            "BuffVisualOrbs": []
+          }
+        },
+        {
+          "key": "icon_Fortune",
+          "cloneFromId": "shrine_massive",
+          "fields": {
+            "Id": "reliquary_items_fortune",
+            "BuffDDSFile": "Art/2DArt/BuffIcons/Mods/vaalforged-reliquary-items/Fortune.dds",
+            "BuffVisualOrbs": []
+          }
+        },
+        {
+          "key": "icon_Needles",
+          "cloneFromId": "shrine_massive",
+          "fields": {
+            "Id": "reliquary_items_needles",
+            "BuffDDSFile": "Art/2DArt/BuffIcons/Mods/vaalforged-reliquary-items/Needles.dds",
+            "BuffVisualOrbs": []
+          }
+        },
+        {
+          "key": "icon_Cruelty",
+          "cloneFromId": "shrine_massive",
+          "fields": {
+            "Id": "reliquary_items_cruelty",
+            "BuffDDSFile": "Art/2DArt/BuffIcons/Mods/vaalforged-reliquary-items/Cruelty.dds",
+            "BuffVisualOrbs": []
+          }
+        },
+        {
+          "key": "icon_Reach",
+          "cloneFromId": "shrine_massive",
+          "fields": {
+            "Id": "reliquary_items_reach",
+            "BuffDDSFile": "Art/2DArt/BuffIcons/Mods/vaalforged-reliquary-items/Reach.dds",
+            "BuffVisualOrbs": []
+          }
+        },
+        {
+          "key": "icon_Resolve",
+          "cloneFromId": "shrine_massive",
+          "fields": {
+            "Id": "reliquary_items_resolve",
+            "BuffDDSFile": "Art/2DArt/BuffIcons/Mods/vaalforged-reliquary-items/Resolve.dds",
+            "BuffVisualOrbs": []
+          }
+        },
+        {
+          "key": "icon_Hours",
+          "cloneFromId": "shrine_massive",
+          "fields": {
+            "Id": "reliquary_items_hours",
+            "BuffDDSFile": "Art/2DArt/BuffIcons/Mods/vaalforged-reliquary-items/Hours.dds",
+            "BuffVisualOrbs": []
+          }
+        },
+        {
+          "key": "icon_Wanderer",
+          "cloneFromId": "shrine_massive",
+          "fields": {
+            "Id": "reliquary_items_wanderer",
+            "BuffDDSFile": "Art/2DArt/BuffIcons/Mods/vaalforged-reliquary-items/Wanderer.dds",
+            "BuffVisualOrbs": []
+          }
+        },
+        {
+          "key": "icon_Avarice",
+          "cloneFromId": "shrine_massive",
+          "fields": {
+            "Id": "reliquary_items_avarice",
+            "BuffDDSFile": "Art/2DArt/BuffIcons/Mods/vaalforged-reliquary-items/Avarice.dds",
+            "BuffVisualOrbs": []
+          }
+        },
+        {
+          "key": "icon_Slaughter",
+          "cloneFromId": "shrine_massive",
+          "fields": {
+            "Id": "reliquary_items_slaughter",
+            "BuffDDSFile": "Art/2DArt/BuffIcons/Mods/vaalforged-reliquary-items/Slaughter.dds",
+            "BuffVisualOrbs": []
+          }
+        },
+        {
+          "key": "icon_Haste",
+          "cloneFromId": "shrine_massive",
+          "fields": {
+            "Id": "reliquary_items_haste",
+            "BuffDDSFile": "Art/2DArt/BuffIcons/Mods/vaalforged-reliquary-items/Haste.dds",
+            "BuffVisualOrbs": []
+          }
+        },
+        {
+          "key": "icon_Blood",
+          "cloneFromId": "shrine_massive",
+          "fields": {
+            "Id": "reliquary_items_blood",
+            "BuffDDSFile": "Art/2DArt/BuffIcons/Mods/vaalforged-reliquary-items/Blood.dds",
+            "BuffVisualOrbs": []
+          }
+        },
+        {
+          "key": "icon_Thirst",
+          "cloneFromId": "shrine_massive",
+          "fields": {
+            "Id": "reliquary_items_thirst",
+            "BuffDDSFile": "Art/2DArt/BuffIcons/Mods/vaalforged-reliquary-items/Thirst.dds",
+            "BuffVisualOrbs": []
+          }
+        },
+        {
+          "key": "icon_Scythe",
+          "cloneFromId": "shrine_massive",
+          "fields": {
+            "Id": "reliquary_items_scythe",
+            "BuffDDSFile": "Art/2DArt/BuffIcons/Mods/vaalforged-reliquary-items/Scythe.dds",
+            "BuffVisualOrbs": []
+          }
+        },
+        {
+          "key": "icon_Unmaking",
+          "cloneFromId": "shrine_massive",
+          "fields": {
+            "Id": "reliquary_items_unmaking",
+            "BuffDDSFile": "Art/2DArt/BuffIcons/Mods/vaalforged-reliquary-items/Unmaking.dds",
+            "BuffVisualOrbs": []
+          }
+        },
+        {
+          "key": "icon_Grudge",
+          "cloneFromId": "shrine_massive",
+          "fields": {
+            "Id": "reliquary_items_grudge",
+            "BuffDDSFile": "Art/2DArt/BuffIcons/Mods/vaalforged-reliquary-items/Grudge.dds",
+            "BuffVisualOrbs": []
+          }
+        },
+        {
+          "key": "icon_Hourglass",
+          "cloneFromId": "shrine_massive",
+          "fields": {
+            "Id": "reliquary_items_hourglass",
+            "BuffDDSFile": "Art/2DArt/BuffIcons/Mods/vaalforged-reliquary-items/Hourglass.dds",
+            "BuffVisualOrbs": []
+          }
+        },
+        {
+          "key": "icon_Pendulum",
+          "cloneFromId": "shrine_massive",
+          "fields": {
+            "Id": "reliquary_items_pendulum",
+            "BuffDDSFile": "Art/2DArt/BuffIcons/Mods/vaalforged-reliquary-items/Pendulum.dds",
+            "BuffVisualOrbs": []
+          }
+        },
+        {
+          "key": "icon_Ruin",
+          "cloneFromId": "shrine_massive",
+          "fields": {
+            "Id": "reliquary_items_ruin",
+            "BuffDDSFile": "Art/2DArt/BuffIcons/Mods/vaalforged-reliquary-items/Ruin.dds",
+            "BuffVisualOrbs": []
+          }
+        },
+        {
+          "key": "icon_Stone",
+          "cloneFromId": "shrine_massive",
+          "fields": {
+            "Id": "reliquary_items_stone",
+            "BuffDDSFile": "Art/2DArt/BuffIcons/Mods/vaalforged-reliquary-items/Stone.dds",
+            "BuffVisualOrbs": []
+          }
+        },
+        {
+          "key": "icon_Embers",
+          "cloneFromId": "shrine_massive",
+          "fields": {
+            "Id": "reliquary_items_embers",
+            "BuffDDSFile": "Art/2DArt/BuffIcons/Mods/vaalforged-reliquary-items/Embers.dds",
+            "BuffVisualOrbs": []
+          }
+        },
+        {
+          "key": "icon_Die",
+          "cloneFromId": "shrine_massive",
+          "fields": {
+            "Id": "reliquary_items_die",
+            "BuffDDSFile": "Art/2DArt/BuffIcons/Mods/vaalforged-reliquary-items/Die.dds",
+            "BuffVisualOrbs": []
+          }
+        },
+        {
+          "key": "icon_Debt",
+          "cloneFromId": "shrine_massive",
+          "fields": {
+            "Id": "reliquary_items_debt",
+            "BuffDDSFile": "Art/2DArt/BuffIcons/Mods/vaalforged-reliquary-items/Debt.dds",
+            "BuffVisualOrbs": []
+          }
+        },
+        {
+          "key": "icon_Twin",
+          "cloneFromId": "shrine_massive",
+          "fields": {
+            "Id": "reliquary_items_twin",
+            "BuffDDSFile": "Art/2DArt/BuffIcons/Mods/vaalforged-reliquary-items/Twin.dds",
+            "BuffVisualOrbs": []
+          }
+        },
+        {
+          "key": "icon_Echo",
+          "cloneFromId": "shrine_massive",
+          "fields": {
+            "Id": "reliquary_items_echo",
+            "BuffDDSFile": "Art/2DArt/BuffIcons/Mods/vaalforged-reliquary-items/Echo.dds",
+            "BuffVisualOrbs": []
+          }
+        },
+        {
+          "key": "icon_Breath",
+          "cloneFromId": "shrine_massive",
+          "fields": {
+            "Id": "reliquary_items_breath",
+            "BuffDDSFile": "Art/2DArt/BuffIcons/Mods/vaalforged-reliquary-items/Breath.dds",
+            "BuffVisualOrbs": []
+          }
+        },
+        {
+          "key": "icon_Annihilation",
+          "cloneFromId": "shrine_massive",
+          "fields": {
+            "Id": "reliquary_items_annihilation",
+            "BuffDDSFile": "Art/2DArt/BuffIcons/Mods/vaalforged-reliquary-items/Annihilation.dds",
+            "BuffVisualOrbs": []
+          }
+        },
+        {
+          "key": "icon_Incantation",
+          "cloneFromId": "shrine_massive",
+          "fields": {
+            "Id": "reliquary_items_incantation",
+            "BuffDDSFile": "Art/2DArt/BuffIcons/Mods/vaalforged-reliquary-items/Incantation.dds",
+            "BuffVisualOrbs": []
+          }
+        },
+        {
+          "key": "icon_Current",
+          "cloneFromId": "shrine_massive",
+          "fields": {
+            "Id": "reliquary_items_current",
+            "BuffDDSFile": "Art/2DArt/BuffIcons/Mods/vaalforged-reliquary-items/Current.dds",
+            "BuffVisualOrbs": []
+          }
+        },
+        {
+          "key": "icon_Omens",
+          "cloneFromId": "shrine_massive",
+          "fields": {
+            "Id": "reliquary_items_omens",
+            "BuffDDSFile": "Art/2DArt/BuffIcons/Mods/vaalforged-reliquary-items/Omens.dds",
+            "BuffVisualOrbs": []
+          }
+        },
+        {
+          "key": "icon_Quiver",
+          "cloneFromId": "shrine_massive",
+          "fields": {
+            "Id": "reliquary_items_quiver",
+            "BuffDDSFile": "Art/2DArt/BuffIcons/Mods/vaalforged-reliquary-items/Quiver.dds",
+            "BuffVisualOrbs": []
+          }
+        },
+        {
+          "key": "icon_Lance",
+          "cloneFromId": "shrine_massive",
+          "fields": {
+            "Id": "reliquary_items_lance",
+            "BuffDDSFile": "Art/2DArt/BuffIcons/Mods/vaalforged-reliquary-items/Lance.dds",
+            "BuffVisualOrbs": []
+          }
+        },
+        {
+          "key": "icon_Volley",
+          "cloneFromId": "shrine_massive",
+          "fields": {
+            "Id": "reliquary_items_volley",
+            "BuffDDSFile": "Art/2DArt/BuffIcons/Mods/vaalforged-reliquary-items/Volley.dds",
+            "BuffVisualOrbs": []
+          }
+        },
+        {
+          "key": "icon_Return",
+          "cloneFromId": "shrine_massive",
+          "fields": {
+            "Id": "reliquary_items_return",
+            "BuffDDSFile": "Art/2DArt/BuffIcons/Mods/vaalforged-reliquary-items/Return.dds",
+            "BuffVisualOrbs": []
+          }
+        },
+        {
+          "key": "icon_Spellbow",
+          "cloneFromId": "shrine_massive",
+          "fields": {
+            "Id": "reliquary_items_spellbow",
+            "BuffDDSFile": "Art/2DArt/BuffIcons/Mods/vaalforged-reliquary-items/Spellbow.dds",
+            "BuffVisualOrbs": []
+          }
+        },
+        {
+          "key": "icon_Warhorn",
+          "cloneFromId": "shrine_massive",
+          "fields": {
+            "Id": "reliquary_items_warhorn",
+            "BuffDDSFile": "Art/2DArt/BuffIcons/Mods/vaalforged-reliquary-items/Warhorn.dds",
+            "BuffVisualOrbs": []
+          }
+        },
+        {
+          "key": "icon_Exertion",
+          "cloneFromId": "shrine_massive",
+          "fields": {
+            "Id": "reliquary_items_exertion",
+            "BuffDDSFile": "Art/2DArt/BuffIcons/Mods/vaalforged-reliquary-items/Exertion.dds",
+            "BuffVisualOrbs": []
+          }
+        },
+        {
+          "key": "icon_Quake",
+          "cloneFromId": "shrine_massive",
+          "fields": {
+            "Id": "reliquary_items_quake",
+            "BuffDDSFile": "Art/2DArt/BuffIcons/Mods/vaalforged-reliquary-items/Quake.dds",
+            "BuffVisualOrbs": []
+          }
+        },
+        {
+          "key": "icon_Meteor",
+          "cloneFromId": "shrine_massive",
+          "fields": {
+            "Id": "reliquary_items_meteor",
+            "BuffDDSFile": "Art/2DArt/BuffIcons/Mods/vaalforged-reliquary-items/Meteor.dds",
+            "BuffVisualOrbs": []
+          }
+        },
+        {
+          "key": "icon_Longarm",
+          "cloneFromId": "shrine_massive",
+          "fields": {
+            "Id": "reliquary_items_longarm",
+            "BuffDDSFile": "Art/2DArt/BuffIcons/Mods/vaalforged-reliquary-items/Longarm.dds",
+            "BuffVisualOrbs": []
+          }
+        },
+        {
+          "key": "icon_Ripple",
+          "cloneFromId": "shrine_massive",
+          "fields": {
+            "Id": "reliquary_items_ripple",
+            "BuffDDSFile": "Art/2DArt/BuffIcons/Mods/vaalforged-reliquary-items/Ripple.dds",
+            "BuffVisualOrbs": []
+          }
+        },
+        {
+          "key": "icon_Rage",
+          "cloneFromId": "shrine_massive",
+          "fields": {
+            "Id": "reliquary_items_rage",
+            "BuffDDSFile": "Art/2DArt/BuffIcons/Mods/vaalforged-reliquary-items/Rage.dds",
+            "BuffVisualOrbs": []
+          }
+        },
+        {
+          "key": "icon_Phantoms",
+          "cloneFromId": "shrine_massive",
+          "fields": {
+            "Id": "reliquary_items_phantoms",
+            "BuffDDSFile": "Art/2DArt/BuffIcons/Mods/vaalforged-reliquary-items/Phantoms.dds",
+            "BuffVisualOrbs": []
+          }
+        },
+        {
+          "key": "icon_Talent",
+          "cloneFromId": "shrine_massive",
+          "fields": {
+            "Id": "reliquary_items_talent",
+            "BuffDDSFile": "Art/2DArt/BuffIcons/Mods/vaalforged-reliquary-items/Talent.dds",
+            "BuffVisualOrbs": []
+          }
+        },
+        {
+          "key": "icon_Discipline",
+          "cloneFromId": "shrine_massive",
+          "fields": {
+            "Id": "reliquary_items_discipline",
+            "BuffDDSFile": "Art/2DArt/BuffIcons/Mods/vaalforged-reliquary-items/Discipline.dds",
+            "BuffVisualOrbs": []
+          }
+        },
+        {
+          "key": "icon_Precision",
+          "cloneFromId": "shrine_massive",
+          "fields": {
+            "Id": "reliquary_items_precision",
+            "BuffDDSFile": "Art/2DArt/BuffIcons/Mods/vaalforged-reliquary-items/Precision.dds",
+            "BuffVisualOrbs": []
+          }
+        },
+        {
+          "key": "icon_Balance",
+          "cloneFromId": "shrine_massive",
+          "fields": {
+            "Id": "reliquary_items_balance",
+            "BuffDDSFile": "Art/2DArt/BuffIcons/Mods/vaalforged-reliquary-items/Balance.dds",
+            "BuffVisualOrbs": []
+          }
+        },
+        {
+          "key": "icon_Wellspring",
+          "cloneFromId": "shrine_massive",
+          "fields": {
+            "Id": "reliquary_items_wellspring",
+            "BuffDDSFile": "Art/2DArt/BuffIcons/Mods/vaalforged-reliquary-items/Wellspring.dds",
+            "BuffVisualOrbs": []
+          }
+        },
+        {
+          "key": "icon_Abundance",
+          "cloneFromId": "shrine_massive",
+          "fields": {
+            "Id": "reliquary_items_abundance",
+            "BuffDDSFile": "Art/2DArt/BuffIcons/Mods/vaalforged-reliquary-items/Abundance.dds",
+            "BuffVisualOrbs": []
+          }
+        },
+        {
+          "key": "icon_Bulwark",
+          "cloneFromId": "shrine_massive",
+          "fields": {
+            "Id": "reliquary_items_bulwark",
+            "BuffDDSFile": "Art/2DArt/BuffIcons/Mods/vaalforged-reliquary-items/Bulwark.dds",
+            "BuffVisualOrbs": []
+          }
+        },
+        {
+          "key": "icon_Mindforce",
+          "cloneFromId": "shrine_massive",
+          "fields": {
+            "Id": "reliquary_items_mindforce",
+            "BuffDDSFile": "Art/2DArt/BuffIcons/Mods/vaalforged-reliquary-items/Mindforce.dds",
+            "BuffVisualOrbs": []
+          }
+        },
+        {
+          "key": "icon_Rot",
+          "cloneFromId": "shrine_massive",
+          "fields": {
+            "Id": "reliquary_items_rot",
+            "BuffDDSFile": "Art/2DArt/BuffIcons/Mods/vaalforged-reliquary-items/Rot.dds",
+            "BuffVisualOrbs": []
+          }
+        },
+        {
+          "key": "icon_Fever",
+          "cloneFromId": "shrine_massive",
+          "fields": {
+            "Id": "reliquary_items_fever",
+            "BuffDDSFile": "Art/2DArt/BuffIcons/Mods/vaalforged-reliquary-items/Fever.dds",
+            "BuffVisualOrbs": []
+          }
+        },
+        {
+          "key": "icon_Plague",
+          "cloneFromId": "shrine_massive",
+          "fields": {
+            "Id": "reliquary_items_plague",
+            "BuffDDSFile": "Art/2DArt/BuffIcons/Mods/vaalforged-reliquary-items/Plague.dds",
+            "BuffVisualOrbs": []
+          }
+        },
+        {
+          "key": "icon_Contagion",
+          "cloneFromId": "shrine_massive",
+          "fields": {
+            "Id": "reliquary_items_contagion",
+            "BuffDDSFile": "Art/2DArt/BuffIcons/Mods/vaalforged-reliquary-items/Contagion.dds",
+            "BuffVisualOrbs": []
+          }
+        },
+        {
+          "key": "icon_Herd",
+          "cloneFromId": "shrine_massive",
+          "fields": {
+            "Id": "reliquary_items_herd",
+            "BuffDDSFile": "Art/2DArt/BuffIcons/Mods/vaalforged-reliquary-items/Herd.dds",
+            "BuffVisualOrbs": []
+          }
+        },
+        {
+          "key": "icon_Frenzy",
+          "cloneFromId": "shrine_massive",
+          "fields": {
+            "Id": "reliquary_items_frenzy",
+            "BuffDDSFile": "Art/2DArt/BuffIcons/Mods/vaalforged-reliquary-items/Frenzy.dds",
+            "BuffVisualOrbs": []
+          }
+        },
+        {
+          "key": "icon_Legion",
+          "cloneFromId": "shrine_massive",
+          "fields": {
+            "Id": "reliquary_items_legion",
+            "BuffDDSFile": "Art/2DArt/BuffIcons/Mods/vaalforged-reliquary-items/Legion.dds",
+            "BuffVisualOrbs": []
+          }
+        },
+        {
+          "key": "icon_Kinship",
+          "cloneFromId": "shrine_massive",
+          "fields": {
+            "Id": "reliquary_items_kinship",
+            "BuffDDSFile": "Art/2DArt/BuffIcons/Mods/vaalforged-reliquary-items/Kinship.dds",
+            "BuffVisualOrbs": []
+          }
+        },
+        {
+          "key": "icon_Tinker",
+          "cloneFromId": "shrine_massive",
+          "fields": {
+            "Id": "reliquary_items_tinker",
+            "BuffDDSFile": "Art/2DArt/BuffIcons/Mods/vaalforged-reliquary-items/Tinker.dds",
+            "BuffVisualOrbs": []
+          }
+        },
+        {
+          "key": "icon_Blast",
+          "cloneFromId": "shrine_massive",
+          "fields": {
+            "Id": "reliquary_items_blast",
+            "BuffDDSFile": "Art/2DArt/BuffIcons/Mods/vaalforged-reliquary-items/Blast.dds",
+            "BuffVisualOrbs": []
+          }
+        },
+        {
+          "key": "icon_Workshop",
+          "cloneFromId": "shrine_massive",
+          "fields": {
+            "Id": "reliquary_items_workshop",
+            "BuffDDSFile": "Art/2DArt/BuffIcons/Mods/vaalforged-reliquary-items/Workshop.dds",
+            "BuffVisualOrbs": []
+          }
+        },
+        {
+          "key": "icon_Clockwork",
+          "cloneFromId": "shrine_massive",
+          "fields": {
+            "Id": "reliquary_items_clockwork",
+            "BuffDDSFile": "Art/2DArt/BuffIcons/Mods/vaalforged-reliquary-items/Clockwork.dds",
+            "BuffVisualOrbs": []
+          }
+        }
+      ]
+    },
+    "BuffDefinitions": {
+      "append": [
+        {
+          "key": "buff_Malice",
+          "cloneFromId": "adrenaline",
+          "fields": {
+            "Id": "reliquary_items_malice",
+            "Name": "Face of Malice",
+            "Description": "40% increased Damage.",
+            "StatsKeys": [],
+            "GrantedStats": [],
+            "BuffVisualsKey": "$ref:BuffVisuals:icon_Malice"
+          }
+        },
+        {
+          "key": "buff_Fervour",
+          "cloneFromId": "adrenaline",
+          "fields": {
+            "Id": "reliquary_items_fervour",
+            "Name": "Face of Fervour",
+            "Description": "15% increased Attack and Cast Speed.",
+            "StatsKeys": [],
+            "GrantedStats": [],
+            "BuffVisualsKey": "$ref:BuffVisuals:icon_Fervour"
+          }
+        },
+        {
+          "key": "buff_Road",
+          "cloneFromId": "adrenaline",
+          "fields": {
+            "Id": "reliquary_items_road",
+            "Name": "Face of the Road",
+            "Description": "20% increased Movement Speed.",
+            "StatsKeys": [],
+            "GrantedStats": [],
+            "BuffVisualsKey": "$ref:BuffVisuals:icon_Road"
+          }
+        },
+        {
+          "key": "buff_Iron",
+          "cloneFromId": "adrenaline",
+          "fields": {
+            "Id": "reliquary_items_iron",
+            "Name": "Face of Iron",
+            "Description": "10% additional Physical Damage Reduction.",
+            "StatsKeys": [],
+            "GrantedStats": [],
+            "BuffVisualsKey": "$ref:BuffVisuals:icon_Iron"
+          }
+        },
+        {
+          "key": "buff_Fortune",
+          "cloneFromId": "adrenaline",
+          "fields": {
+            "Id": "reliquary_items_fortune",
+            "Name": "Face of Fortune",
+            "Description": "30% increased Rarity of Items found.",
+            "StatsKeys": [],
+            "GrantedStats": [],
+            "BuffVisualsKey": "$ref:BuffVisuals:icon_Fortune"
+          }
+        },
+        {
+          "key": "buff_Needles",
+          "cloneFromId": "adrenaline",
+          "fields": {
+            "Id": "reliquary_items_needles",
+            "Name": "Face of Needles",
+            "Description": "60% increased Critical Strike Chance.",
+            "StatsKeys": [],
+            "GrantedStats": [],
+            "BuffVisualsKey": "$ref:BuffVisuals:icon_Needles"
+          }
+        },
+        {
+          "key": "buff_Cruelty",
+          "cloneFromId": "adrenaline",
+          "fields": {
+            "Id": "reliquary_items_cruelty",
+            "Name": "Face of Cruelty",
+            "Description": "+30% to Critical Strike Multiplier.",
+            "StatsKeys": [],
+            "GrantedStats": [],
+            "BuffVisualsKey": "$ref:BuffVisuals:icon_Cruelty"
+          }
+        },
+        {
+          "key": "buff_Reach",
+          "cloneFromId": "adrenaline",
+          "fields": {
+            "Id": "reliquary_items_reach",
+            "Name": "Face of Reach",
+            "Description": "20% increased Area of Effect.",
+            "StatsKeys": [],
+            "GrantedStats": [],
+            "BuffVisualsKey": "$ref:BuffVisuals:icon_Reach"
+          }
+        },
+        {
+          "key": "buff_Resolve",
+          "cloneFromId": "adrenaline",
+          "fields": {
+            "Id": "reliquary_items_resolve",
+            "Name": "Face of Resolve",
+            "Description": "You cannot be Stunned.",
+            "StatsKeys": [],
+            "GrantedStats": [],
+            "BuffVisualsKey": "$ref:BuffVisuals:icon_Resolve"
+          }
+        },
+        {
+          "key": "buff_Hours",
+          "cloneFromId": "adrenaline",
+          "fields": {
+            "Id": "reliquary_items_hours",
+            "Name": "Face of Hours",
+            "Description": "25% increased Cooldown Recovery Rate.",
+            "StatsKeys": [],
+            "GrantedStats": [],
+            "BuffVisualsKey": "$ref:BuffVisuals:icon_Hours"
+          }
+        },
+        {
+          "key": "buff_Wanderer",
+          "cloneFromId": "adrenaline",
+          "fields": {
+            "Id": "reliquary_items_wanderer",
+            "Name": "The Wanderer",
+            "Description": "Your next Hit deals 1% more Damage for each step you took, up to 100%.",
+            "StatsKeys": [],
+            "GrantedStats": [],
+            "BuffVisualsKey": "$ref:BuffVisuals:icon_Wanderer"
+          }
+        },
+        {
+          "key": "buff_Avarice",
+          "cloneFromId": "adrenaline",
+          "fields": {
+            "Id": "reliquary_items_avarice",
+            "Name": "Avarice",
+            "Description": "10% increased Rarity of Items found for each Kill, up to 300%. Lost when you are Hit.",
+            "StatsKeys": [],
+            "GrantedStats": [],
+            "BuffVisualsKey": "$ref:BuffVisuals:icon_Avarice"
+          }
+        },
+        {
+          "key": "buff_Slaughter",
+          "cloneFromId": "adrenaline",
+          "fields": {
+            "Id": "reliquary_items_slaughter",
+            "Name": "Face of Slaughter",
+            "Description": "15% chance to deal Triple Damage.",
+            "StatsKeys": [],
+            "GrantedStats": [],
+            "BuffVisualsKey": "$ref:BuffVisuals:icon_Slaughter"
+          }
+        },
+        {
+          "key": "buff_Haste",
+          "cloneFromId": "adrenaline",
+          "fields": {
+            "Id": "reliquary_items_haste",
+            "Name": "Face of Haste",
+            "Description": "30% increased Action Speed.",
+            "StatsKeys": [],
+            "GrantedStats": [],
+            "BuffVisualsKey": "$ref:BuffVisuals:icon_Haste"
+          }
+        },
+        {
+          "key": "buff_Blood",
+          "cloneFromId": "adrenaline",
+          "fields": {
+            "Id": "reliquary_items_blood",
+            "Name": "Face of Blood",
+            "Description": "Regenerate 10% of Life per second.",
+            "StatsKeys": [],
+            "GrantedStats": [],
+            "BuffVisualsKey": "$ref:BuffVisuals:icon_Blood"
+          }
+        },
+        {
+          "key": "buff_Thirst",
+          "cloneFromId": "adrenaline",
+          "fields": {
+            "Id": "reliquary_items_thirst",
+            "Name": "Face of Thirst",
+            "Description": "2% of Damage Leeched as Life.",
+            "StatsKeys": [],
+            "GrantedStats": [],
+            "BuffVisualsKey": "$ref:BuffVisuals:icon_Thirst"
+          }
+        },
+        {
+          "key": "buff_Scythe",
+          "cloneFromId": "adrenaline",
+          "fields": {
+            "Id": "reliquary_items_scythe",
+            "Name": "The Scythe",
+            "Description": "Your Hits Kill Enemies that are left below 10% Life.",
+            "StatsKeys": [],
+            "GrantedStats": [],
+            "BuffVisualsKey": "$ref:BuffVisuals:icon_Scythe"
+          }
+        },
+        {
+          "key": "buff_Unmaking",
+          "cloneFromId": "adrenaline",
+          "fields": {
+            "Id": "reliquary_items_unmaking",
+            "Name": "Face of Unmaking",
+            "Description": "Damage Penetrates 20% Elemental Resistances.",
+            "StatsKeys": [],
+            "GrantedStats": [],
+            "BuffVisualsKey": "$ref:BuffVisuals:icon_Unmaking"
+          }
+        },
+        {
+          "key": "buff_Grudge",
+          "cloneFromId": "adrenaline",
+          "fields": {
+            "Id": "reliquary_items_grudge",
+            "Name": "The Grudge",
+            "Description": "Your Hits deal 120% more Damage to the Enemy that Hit you last, and 20% less to others.",
+            "StatsKeys": [],
+            "GrantedStats": [],
+            "BuffVisualsKey": "$ref:BuffVisuals:icon_Grudge"
+          }
+        },
+        {
+          "key": "buff_Hourglass",
+          "cloneFromId": "adrenaline",
+          "fields": {
+            "Id": "reliquary_items_hourglass",
+            "Name": "The Hourglass",
+            "Description": "3% more Damage for each Kill, up to 60%. Each Kill also holds all your Faces for 1 second longer, up to 20 seconds.",
+            "StatsKeys": [],
+            "GrantedStats": [],
+            "BuffVisualsKey": "$ref:BuffVisuals:icon_Hourglass"
+          }
+        },
+        {
+          "key": "buff_Pendulum",
+          "cloneFromId": "adrenaline",
+          "fields": {
+            "Id": "reliquary_items_pendulum",
+            "Name": "The Pendulum",
+            "Description": "Each second swings between 80% more Damage and 50% less Damage taken.",
+            "StatsKeys": [],
+            "GrantedStats": [],
+            "BuffVisualsKey": "$ref:BuffVisuals:icon_Pendulum"
+          }
+        },
+        {
+          "key": "buff_Ruin",
+          "cloneFromId": "adrenaline",
+          "fields": {
+            "Id": "reliquary_items_ruin",
+            "Name": "Face of Ruin",
+            "Description": "60% more Damage.",
+            "StatsKeys": [],
+            "GrantedStats": [],
+            "BuffVisualsKey": "$ref:BuffVisuals:icon_Ruin"
+          }
+        },
+        {
+          "key": "buff_Stone",
+          "cloneFromId": "adrenaline",
+          "fields": {
+            "Id": "reliquary_items_stone",
+            "Name": "Face of Stone",
+            "Description": "40% less Damage taken.",
+            "StatsKeys": [],
+            "GrantedStats": [],
+            "BuffVisualsKey": "$ref:BuffVisuals:icon_Stone"
+          }
+        },
+        {
+          "key": "buff_Embers",
+          "cloneFromId": "adrenaline",
+          "fields": {
+            "Id": "reliquary_items_embers",
+            "Name": "Face of Embers",
+            "Description": "Enemies you Kill Explode, dealing 20% of their Life as Physical Damage.",
+            "StatsKeys": [],
+            "GrantedStats": [],
+            "BuffVisualsKey": "$ref:BuffVisuals:icon_Embers"
+          }
+        },
+        {
+          "key": "buff_Die",
+          "cloneFromId": "adrenaline",
+          "fields": {
+            "Id": "reliquary_items_die",
+            "Name": "The Die",
+            "Description": "Each Hit rolls a die: a one deals no Damage, a six deals six times the Damage.",
+            "StatsKeys": [],
+            "GrantedStats": [],
+            "BuffVisualsKey": "$ref:BuffVisuals:icon_Die"
+          }
+        },
+        {
+          "key": "buff_Debt",
+          "cloneFromId": "adrenaline",
+          "fields": {
+            "Id": "reliquary_items_debt",
+            "Name": "The Debt",
+            "Description": "Hits of Monsters deal no Damage to you. When it turns away you lose half of that as Life, but never your last. Each Kill forgives a tenth.",
+            "StatsKeys": [],
+            "GrantedStats": [],
+            "BuffVisualsKey": "$ref:BuffVisuals:icon_Debt"
+          }
+        },
+        {
+          "key": "buff_Twin",
+          "cloneFromId": "adrenaline",
+          "fields": {
+            "Id": "reliquary_items_twin",
+            "Name": "The Twin",
+            "Description": "Every second Hit deals 150% more Damage.",
+            "StatsKeys": [],
+            "GrantedStats": [],
+            "BuffVisualsKey": "$ref:BuffVisuals:icon_Twin"
+          }
+        },
+        {
+          "key": "buff_Echo",
+          "cloneFromId": "adrenaline",
+          "fields": {
+            "Id": "reliquary_items_echo",
+            "Name": "The Echo",
+            "Description": "Remembers the Damage you deal with Hits. When it turns away, your next Hit repeats 30% of it, up to ten times that Hit.",
+            "StatsKeys": [],
+            "GrantedStats": [],
+            "BuffVisualsKey": "$ref:BuffVisuals:icon_Echo"
+          }
+        },
+        {
+          "key": "buff_Breath",
+          "cloneFromId": "adrenaline",
+          "fields": {
+            "Id": "reliquary_items_breath",
+            "Name": "The Last Breath",
+            "Description": "A Monster's Hit that would Kill you restores all your Life instead. Once each minute.",
+            "StatsKeys": [],
+            "GrantedStats": [],
+            "BuffVisualsKey": "$ref:BuffVisuals:icon_Breath"
+          }
+        },
+        {
+          "key": "buff_Annihilation",
+          "cloneFromId": "adrenaline",
+          "fields": {
+            "Id": "reliquary_items_annihilation",
+            "Name": "Face of Annihilation",
+            "Description": "Your Hits are always Critical Strikes and deal Double Damage.",
+            "StatsKeys": [],
+            "GrantedStats": [],
+            "BuffVisualsKey": "$ref:BuffVisuals:icon_Annihilation"
+          }
+        },
+        {
+          "key": "buff_Incantation",
+          "cloneFromId": "adrenaline",
+          "fields": {
+            "Id": "reliquary_items_incantation",
+            "Name": "Face of Incantation",
+            "Description": "25% increased Cast Speed.",
+            "StatsKeys": [],
+            "GrantedStats": [],
+            "BuffVisualsKey": "$ref:BuffVisuals:icon_Incantation"
+          }
+        },
+        {
+          "key": "buff_Current",
+          "cloneFromId": "adrenaline",
+          "fields": {
+            "Id": "reliquary_items_current",
+            "Name": "Face of the Current",
+            "Description": "Increases to Cast Speed also apply to Projectile Speed at 50% of their value.",
+            "StatsKeys": [],
+            "GrantedStats": [],
+            "BuffVisualsKey": "$ref:BuffVisuals:icon_Current"
+          }
+        },
+        {
+          "key": "buff_Omens",
+          "cloneFromId": "adrenaline",
+          "fields": {
+            "Id": "reliquary_items_omens",
+            "Name": "Face of Omens",
+            "Description": "Damage with your Spells is Lucky.",
+            "StatsKeys": [],
+            "GrantedStats": [],
+            "BuffVisualsKey": "$ref:BuffVisuals:icon_Omens"
+          }
+        },
+        {
+          "key": "buff_Quiver",
+          "cloneFromId": "adrenaline",
+          "fields": {
+            "Id": "reliquary_items_quiver",
+            "Name": "Face of the Empty Quiver",
+            "Description": "Additional Arrows also apply as additional Projectiles to your Spells.",
+            "StatsKeys": [],
+            "GrantedStats": [],
+            "BuffVisualsKey": "$ref:BuffVisuals:icon_Quiver"
+          }
+        },
+        {
+          "key": "buff_Lance",
+          "cloneFromId": "adrenaline",
+          "fields": {
+            "Id": "reliquary_items_lance",
+            "Name": "Face of the Lance",
+            "Description": "Arrows Pierce all Targets.",
+            "StatsKeys": [],
+            "GrantedStats": [],
+            "BuffVisualsKey": "$ref:BuffVisuals:icon_Lance"
+          }
+        },
+        {
+          "key": "buff_Volley",
+          "cloneFromId": "adrenaline",
+          "fields": {
+            "Id": "reliquary_items_volley",
+            "Name": "Face of the Volley",
+            "Description": "Bow Attacks fire an additional Arrow.",
+            "StatsKeys": [],
+            "GrantedStats": [],
+            "BuffVisualsKey": "$ref:BuffVisuals:icon_Volley"
+          }
+        },
+        {
+          "key": "buff_Return",
+          "cloneFromId": "adrenaline",
+          "fields": {
+            "Id": "reliquary_items_return",
+            "Name": "Face of the Return",
+            "Description": "Projectiles Return to you.",
+            "StatsKeys": [],
+            "GrantedStats": [],
+            "BuffVisualsKey": "$ref:BuffVisuals:icon_Return"
+          }
+        },
+        {
+          "key": "buff_Spellbow",
+          "cloneFromId": "adrenaline",
+          "fields": {
+            "Id": "reliquary_items_spellbow",
+            "Name": "Face of the Spellbow",
+            "Description": "Increases to Spell Damage also apply to your Bow Attacks.",
+            "StatsKeys": [],
+            "GrantedStats": [],
+            "BuffVisualsKey": "$ref:BuffVisuals:icon_Spellbow"
+          }
+        },
+        {
+          "key": "buff_Warhorn",
+          "cloneFromId": "adrenaline",
+          "fields": {
+            "Id": "reliquary_items_warhorn",
+            "Name": "Face of the Warhorn",
+            "Description": "40% increased Warcry Speed.",
+            "StatsKeys": [],
+            "GrantedStats": [],
+            "BuffVisualsKey": "$ref:BuffVisuals:icon_Warhorn"
+          }
+        },
+        {
+          "key": "buff_Exertion",
+          "cloneFromId": "adrenaline",
+          "fields": {
+            "Id": "reliquary_items_exertion",
+            "Name": "Face of Exertion",
+            "Description": "Exerted Attacks deal 60% increased Damage.",
+            "StatsKeys": [],
+            "GrantedStats": [],
+            "BuffVisualsKey": "$ref:BuffVisuals:icon_Exertion"
+          }
+        },
+        {
+          "key": "buff_Quake",
+          "cloneFromId": "adrenaline",
+          "fields": {
+            "Id": "reliquary_items_quake",
+            "Name": "Face of the Quake",
+            "Description": "Slam Skills have 50% increased Area of Effect.",
+            "StatsKeys": [],
+            "GrantedStats": [],
+            "BuffVisualsKey": "$ref:BuffVisuals:icon_Quake"
+          }
+        },
+        {
+          "key": "buff_Meteor",
+          "cloneFromId": "adrenaline",
+          "fields": {
+            "Id": "reliquary_items_meteor",
+            "Name": "Face of the Meteor",
+            "Description": "Leap Slam Triggers your Main Hand Slam Skill on landing, with a 0.2 second Cooldown.",
+            "StatsKeys": [],
+            "GrantedStats": [],
+            "BuffVisualsKey": "$ref:BuffVisuals:icon_Meteor"
+          }
+        },
+        {
+          "key": "buff_Longarm",
+          "cloneFromId": "adrenaline",
+          "fields": {
+            "Id": "reliquary_items_longarm",
+            "Name": "Face of the Long Arm",
+            "Description": "+1 metre to Melee Strike Range.",
+            "StatsKeys": [],
+            "GrantedStats": [],
+            "BuffVisualsKey": "$ref:BuffVisuals:icon_Longarm"
+          }
+        },
+        {
+          "key": "buff_Ripple",
+          "cloneFromId": "adrenaline",
+          "fields": {
+            "Id": "reliquary_items_ripple",
+            "Name": "Face of the Ripple",
+            "Description": "Strike Skills deal Splash Damage to surrounding Targets.",
+            "StatsKeys": [],
+            "GrantedStats": [],
+            "BuffVisualsKey": "$ref:BuffVisuals:icon_Ripple"
+          }
+        },
+        {
+          "key": "buff_Rage",
+          "cloneFromId": "adrenaline",
+          "fields": {
+            "Id": "reliquary_items_rage",
+            "Name": "Face of Rage",
+            "Description": "Gain 3 Rage on Melee Hit.",
+            "StatsKeys": [],
+            "GrantedStats": [],
+            "BuffVisualsKey": "$ref:BuffVisuals:icon_Rage"
+          }
+        },
+        {
+          "key": "buff_Phantoms",
+          "cloneFromId": "adrenaline",
+          "fields": {
+            "Id": "reliquary_items_phantoms",
+            "Name": "Face of Phantoms",
+            "Description": "Additional Arrows also count as additional Strike Targets. Increases to Projectile Speed also apply to Strike targeting range.",
+            "StatsKeys": [],
+            "GrantedStats": [],
+            "BuffVisualsKey": "$ref:BuffVisuals:icon_Phantoms"
+          }
+        },
+        {
+          "key": "buff_Talent",
+          "cloneFromId": "adrenaline",
+          "fields": {
+            "Id": "reliquary_items_talent",
+            "Name": "Face of Talent",
+            "Description": "1% increased Damage per 20 of your highest Attribute.",
+            "StatsKeys": [],
+            "GrantedStats": [],
+            "BuffVisualsKey": "$ref:BuffVisuals:icon_Talent"
+          }
+        },
+        {
+          "key": "buff_Discipline",
+          "cloneFromId": "adrenaline",
+          "fields": {
+            "Id": "reliquary_items_discipline",
+            "Name": "Face of Discipline",
+            "Description": "1% increased Attack and Cast Speed per 100 of your highest Attribute.",
+            "StatsKeys": [],
+            "GrantedStats": [],
+            "BuffVisualsKey": "$ref:BuffVisuals:icon_Discipline"
+          }
+        },
+        {
+          "key": "buff_Precision",
+          "cloneFromId": "adrenaline",
+          "fields": {
+            "Id": "reliquary_items_precision",
+            "Name": "Face of Precision",
+            "Description": "1% increased Critical Strike Chance per 10 of your highest Attribute.",
+            "StatsKeys": [],
+            "GrantedStats": [],
+            "BuffVisualsKey": "$ref:BuffVisuals:icon_Precision"
+          }
+        },
+        {
+          "key": "buff_Balance",
+          "cloneFromId": "adrenaline",
+          "fields": {
+            "Id": "reliquary_items_balance",
+            "Name": "Face of Balance",
+            "Description": "Your two lower Attributes are at least half of your highest Attribute.",
+            "StatsKeys": [],
+            "GrantedStats": [],
+            "BuffVisualsKey": "$ref:BuffVisuals:icon_Balance"
+          }
+        },
+        {
+          "key": "buff_Wellspring",
+          "cloneFromId": "adrenaline",
+          "fields": {
+            "Id": "reliquary_items_wellspring",
+            "Name": "Face of the Wellspring",
+            "Description": "Regenerate 3% of Life, Mana and Energy Shield per second.",
+            "StatsKeys": [],
+            "GrantedStats": [],
+            "BuffVisualsKey": "$ref:BuffVisuals:icon_Wellspring"
+          }
+        },
+        {
+          "key": "buff_Abundance",
+          "cloneFromId": "adrenaline",
+          "fields": {
+            "Id": "reliquary_items_abundance",
+            "Name": "Face of Abundance",
+            "Description": "1% increased Damage per 100 of the highest of your maximum Life, Mana and Energy Shield.",
+            "StatsKeys": [],
+            "GrantedStats": [],
+            "BuffVisualsKey": "$ref:BuffVisuals:icon_Abundance"
+          }
+        },
+        {
+          "key": "buff_Bulwark",
+          "cloneFromId": "adrenaline",
+          "fields": {
+            "Id": "reliquary_items_bulwark",
+            "Name": "Face of the Bulwark",
+            "Description": "Damage taken from Hits is reduced by 2% of the highest of your maximum Life, Mana and Energy Shield.",
+            "StatsKeys": [],
+            "GrantedStats": [],
+            "BuffVisualsKey": "$ref:BuffVisuals:icon_Bulwark"
+          }
+        },
+        {
+          "key": "buff_Mindforce",
+          "cloneFromId": "adrenaline",
+          "fields": {
+            "Id": "reliquary_items_mindforce",
+            "Name": "Face of Mindforce",
+            "Description": "Increases to maximum Mana also apply to Damage at 30% of their value.",
+            "StatsKeys": [],
+            "GrantedStats": [],
+            "BuffVisualsKey": "$ref:BuffVisuals:icon_Mindforce"
+          }
+        },
+        {
+          "key": "buff_Rot",
+          "cloneFromId": "adrenaline",
+          "fields": {
+            "Id": "reliquary_items_rot",
+            "Name": "Face of Rot",
+            "Description": "+20% to Damage over Time Multiplier.",
+            "StatsKeys": [],
+            "GrantedStats": [],
+            "BuffVisualsKey": "$ref:BuffVisuals:icon_Rot"
+          }
+        },
+        {
+          "key": "buff_Fever",
+          "cloneFromId": "adrenaline",
+          "fields": {
+            "Id": "reliquary_items_fever",
+            "Name": "Face of Fever",
+            "Description": "Damaging Ailments you inflict deal Damage 30% faster.",
+            "StatsKeys": [],
+            "GrantedStats": [],
+            "BuffVisualsKey": "$ref:BuffVisuals:icon_Fever"
+          }
+        },
+        {
+          "key": "buff_Plague",
+          "cloneFromId": "adrenaline",
+          "fields": {
+            "Id": "reliquary_items_plague",
+            "Name": "Face of the Plague",
+            "Description": "+60% to Damage over Time Multiplier.",
+            "StatsKeys": [],
+            "GrantedStats": [],
+            "BuffVisualsKey": "$ref:BuffVisuals:icon_Plague"
+          }
+        },
+        {
+          "key": "buff_Contagion",
+          "cloneFromId": "adrenaline",
+          "fields": {
+            "Id": "reliquary_items_contagion",
+            "Name": "Face of Contagion",
+            "Description": "Enemies you Kill spread their Damaging Ailments to nearby Enemies.",
+            "StatsKeys": [],
+            "GrantedStats": [],
+            "BuffVisualsKey": "$ref:BuffVisuals:icon_Contagion"
+          }
+        },
+        {
+          "key": "buff_Herd",
+          "cloneFromId": "adrenaline",
+          "fields": {
+            "Id": "reliquary_items_herd",
+            "Name": "Face of the Herd",
+            "Description": "Minions have 40% increased maximum Life.",
+            "StatsKeys": [],
+            "GrantedStats": [],
+            "BuffVisualsKey": "$ref:BuffVisuals:icon_Herd"
+          }
+        },
+        {
+          "key": "buff_Frenzy",
+          "cloneFromId": "adrenaline",
+          "fields": {
+            "Id": "reliquary_items_frenzy",
+            "Name": "Face of Frenzy",
+            "Description": "Minions have 25% increased Attack and Cast Speed.",
+            "StatsKeys": [],
+            "GrantedStats": [],
+            "BuffVisualsKey": "$ref:BuffVisuals:icon_Frenzy"
+          }
+        },
+        {
+          "key": "buff_Legion",
+          "cloneFromId": "adrenaline",
+          "fields": {
+            "Id": "reliquary_items_legion",
+            "Name": "Face of the Legion",
+            "Description": "Minions deal 80% increased Damage.",
+            "StatsKeys": [],
+            "GrantedStats": [],
+            "BuffVisualsKey": "$ref:BuffVisuals:icon_Legion"
+          }
+        },
+        {
+          "key": "buff_Kinship",
+          "cloneFromId": "adrenaline",
+          "fields": {
+            "Id": "reliquary_items_kinship",
+            "Name": "Face of Kinship",
+            "Description": "Increases to Minion Damage, Attack Speed and Cast Speed also affect you.",
+            "StatsKeys": [],
+            "GrantedStats": [],
+            "BuffVisualsKey": "$ref:BuffVisuals:icon_Kinship"
+          }
+        },
+        {
+          "key": "buff_Tinker",
+          "cloneFromId": "adrenaline",
+          "fields": {
+            "Id": "reliquary_items_tinker",
+            "Name": "Face of the Tinker",
+            "Description": "30% increased Totem Placement, Trap and Mine Throwing Speed.",
+            "StatsKeys": [],
+            "GrantedStats": [],
+            "BuffVisualsKey": "$ref:BuffVisuals:icon_Tinker"
+          }
+        },
+        {
+          "key": "buff_Blast",
+          "cloneFromId": "adrenaline",
+          "fields": {
+            "Id": "reliquary_items_blast",
+            "Name": "Face of the Blast",
+            "Description": "60% increased Totem, Trap and Mine Damage.",
+            "StatsKeys": [],
+            "GrantedStats": [],
+            "BuffVisualsKey": "$ref:BuffVisuals:icon_Blast"
+          }
+        },
+        {
+          "key": "buff_Workshop",
+          "cloneFromId": "adrenaline",
+          "fields": {
+            "Id": "reliquary_items_workshop",
+            "Name": "Face of the Workshop",
+            "Description": "+1 to maximum number of Summoned Totems. Throw an additional Trap or Mine.",
+            "StatsKeys": [],
+            "GrantedStats": [],
+            "BuffVisualsKey": "$ref:BuffVisuals:icon_Workshop"
+          }
+        },
+        {
+          "key": "buff_Clockwork",
+          "cloneFromId": "adrenaline",
+          "fields": {
+            "Id": "reliquary_items_clockwork",
+            "Name": "Face of Clockwork",
+            "Description": "Increases to Cast Speed also apply to Trap and Mine Throwing Speed.",
+            "StatsKeys": [],
+            "GrantedStats": [],
+            "BuffVisualsKey": "$ref:BuffVisuals:icon_Clockwork"
+          }
+        }
+      ]
+    }
+  }
+}

@@ -37,3 +37,8 @@ mods/*/files/
 *.ttf
 *.otf
 *.db
+
+# The belt's pictures are Vaalytics' own work, made from nothing by our scripts, and its texts and rows are our own.
+!mods/vaalforged-reliquary-items/client-assets/
+!mods/vaalforged-reliquary-items/client-assets/**
+!mods/vaalforged-reliquary-items/art-src/*.png
