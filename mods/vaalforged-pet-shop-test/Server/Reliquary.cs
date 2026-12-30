@@ -46,6 +46,10 @@ internal sealed class Reliquary(Func<Player, string> keyOf, Func<Player, bool> h
         internal bool Completed { get => Get("completed", false); set => kept["completed"] = value; }
         internal uint Cube { get => Get("cube", 0u); set => kept["cube"] = value; }
         internal (int X, int Y) CubeAt { get => Get("cubeAt", (0, 0)); set => kept["cubeAt"] = value; }
+        /// <summary>How many Hollowed were slain, how many of those called another, and whether the last one has fallen.</summary>
+        internal int Slain { get => Get("slain", 0); set => kept["slain"] = value; }
+        internal int Called { get => Get("called", 0); set => kept["called"] = value; }
+        internal bool LastFell { get => Get("lastFell", false); set => kept["lastFell"] = value; }
         internal string Kind { get => (string)kept.GetOrAdd("kind", ""); set => kept["kind"] = value; }
         /// <summary>This Reliquary, for what a character saves about it.</summary>
         internal string Key { get => (string)kept.GetOrAdd("key", _ => Guid.NewGuid().ToString("N")); set => kept["key"] = value; }
@@ -76,6 +80,40 @@ internal sealed class Reliquary(Func<Player, string> keyOf, Func<Player, bool> h
     /// <summary>Whether the mechanic is in every map, and its chance if it is not.</summary>
     internal bool Always;
     internal double MapChance = .25;
+
+    /// <summary>What the opener's own atlas tree (The Eight Roads of vaalforged-map-device) gives this map: more chance for the mechanic, more shards, more Hollowed. That mod writes it
+    /// on the map as "chance;shards;hollowed" in per cent; without the note, or with one that cannot be read, nothing changes.</summary>
+    internal readonly record struct RoadGift(double Chance, double Shards, double Hollowed)
+    {
+        internal const string Note = "vaalforged-map-device/hollow";
+        internal static readonly RoadGift None = new(0, 1, 1);
+        internal static RoadGift Read(string? note)
+        {
+            if (note?.Split(';') is not { Length: 3 } parts) return None;
+            int[] n = new int[3];
+            for (int i = 0; i < 3; i++) if (!int.TryParse(parts[i], NumberStyles.AllowLeadingSign, CultureInfo.InvariantCulture, out n[i]) || n[i] is < -90 or > 1000) return None;
+            return new(n[0] / 100.0, 1 + n[1] / 100.0, 1 + n[2] / 100.0);
+        }
+        internal static RoadGift Of(Player player) => Read(Game.MapRunOf(player)?.ContentData?.GetValueOrDefault(Note));
+    }
+
+    /// <summary>The rest of what that tree does here, written beside the first note: more chance for each map without the mechanic and at most how much, whether the last Hollowed drops
+    /// twice, how many slain call another and how many times in a map, more Toughness and more Damage of the Hollowed.</summary>
+    internal readonly record struct RoadPact(int Wait, int WaitMost, bool Last, int Call, int CallMost, int Tough, int Might)
+    {
+        internal const string Note = "vaalforged-map-device/hollow-more";
+        internal static RoadPact Read(string? note)
+        {
+            if (note?.Split(';') is not { Length: 7 } parts) return default;
+            int[] n = new int[7];
+            for (int i = 0; i < 7; i++) if (!int.TryParse(parts[i], NumberStyles.None, CultureInfo.InvariantCulture, out n[i]) || n[i] > 1000) return default;
+            return new(n[0], n[1], n[2] > 0, n[3], n[4], n[5], n[6]);
+        }
+        internal static RoadPact Of(Player player) => Read(Game.MapRunOf(player)?.ContentData?.GetValueOrDefault(Note));
+        /// <summary>More chance after so many maps without the mechanic.</summary>
+        internal double Waited(int missed) => Math.Min(WaitMost, (long)Wait * missed) / 100.0;
+    }
+
     /// <summary>For /hollow shop: the trade of the hideout's Reliquary, without one.</summary>
     internal Func<Player, Task> Trade = _ => Task.CompletedTask;
 
@@ -84,6 +122,7 @@ internal sealed class Reliquary(Func<Player, string> keyOf, Func<Player, bool> h
         // What the client reads of the type: the parts of its .ot that are not only for the client.
         yield return ObjectTypes.RegisterOverlay(owner, new(Own, ["Positioned", "BaseEvents", "Animated", "InteractionAction"], ObjectSize: 4));
         yield return GameEvents.AreaPopulated.Add(owner, PopulateAsync);
+        yield return GameEvents.MonsterSpawnStats.Add(owner, Harder);
         yield return GameEvents.MonsterKilled.Add(owner, KilledAsync);
         yield return GameEvents.AreaTick.Add(owner, GameEvents.Always((player, _) => StrollAsync(player)));
         yield return GameEvents.MapCompleted.Add(owner, CompletedAsync);
@@ -188,29 +227,26 @@ internal sealed class Reliquary(Func<Player, string> keyOf, Func<Player, bool> h
     }
 
     /// <summary>Whether this map has the mechanic, by the upgrades of the player who opened it and how many maps before had none.</summary>
-    internal bool Lands(AreaPopulated area, UpgradeRules opener, int missed) => Always || new Random(area.Seed ^ 0x446f6f72).NextDouble() < opener.ChanceOfMap(MapChance, missed);
+    internal bool Lands(AreaPopulated area, UpgradeRules opener, int missed) => Always || new Random(area.Seed ^ 0x446f6f72).NextDouble() < opener.ChanceOfMap(MapChance, missed) + RoadGift.Of(area.Player).Chance + RoadPact.Of(area.Player).Waited(missed);
 
     async Task<bool> StartAsync(AreaPopulated area)
     {
         Player player = area.Player;
         if (player.Instance is not { } instance || player.Layout.Walkable is null || RunOf(player) is not null) return false;
-        if (Game.Monsters.Find(Common) is not { Supported: true } common || Game.Monsters.Find(Magic) is not { Supported: true } magic
-            || Game.Monsters.Find(Rare) is not { Supported: true } rare) { log("Hollow Reliquary: its monsters are not in this game version."); return false; }
+        if (new[] { Common, Magic, Rare }.Any(kind => Game.Monsters.Find(kind) is not { Supported: true })) { log("Hollow Reliquary: its monsters are not in this game version."); return false; }
         ConcurrentDictionary<string, object> kept = new();
         var run = new Run(kept);
         if (!_runs.TryAdd(instance, run)) return false;
         Kept.AddOrUpdate(instance, kept);
         var rng = new Random(area.Seed ^ 0x486f6c6c);
         List<(int X, int Y)> taken = [];
-        int monsters = UpgradeRules.Round(Monsters * UpgradeBook.Now(player).Hollowed, rng);
+        int monsters = UpgradeRules.Round(Monsters * UpgradeBook.Now(player).Hollowed * RoadGift.Of(player).Hollowed, rng);
         for (int i = 0; i < monsters; i++)
         {
             // Anywhere in the map, among its own monsters too; only not on top of each other.
             if (AreaPopulation.EncounterSpot(area, taken, rng, Apart) is not { } at) break;
             taken.Add(at);
-            MonsterRarity rarity = RarityOf(rng);
-            (MonsterCatalog.Variety variety, int mark) = rarity switch { MonsterRarity.Rare => (rare, LargeMark), MonsterRarity.Magic => (magic, MediumMark), _ => (common, SmallMark) };
-            await SpawnAsync(player, run, variety, area.Level, rarity, at, mark);
+            await SpawnAsync(player, run, area.Level, RarityOf(rng), at);
         }
         log($"Hollow Reliquary: {run.Placed} monsters all over {player.Layout.Id}.");
         if (run.Placed == 0) { _runs.Remove(instance); Kept.Remove(instance); return false; }
@@ -221,8 +257,23 @@ internal sealed class Reliquary(Func<Player, string> keyOf, Func<Player, bool> h
     /// <summary>Each monster's rarity is its own roll.</summary>
     internal static MonsterRarity RarityOf(Random rng) => rng.Next(100) switch { < 8 => MonsterRarity.Rare, < 33 => MonsterRarity.Magic, _ => MonsterRarity.Normal };
 
-    static async Task SpawnAsync(Player player, Run run, MonsterCatalog.Variety variety, byte level, MonsterRarity rarity, (int X, int Y) at, int mark)
+    /// <summary>What the Hollowed that is being made now gets from the opener's tree. Extra stats of a spawn are only shown to the client; those that count in a fight are asked for by event.</summary>
+    static readonly AsyncLocal<RoadPact> Spawning = new();
+    static Dictionary<uint, int>? Harder(Player player, string variety, MonsterRarity rarity)
     {
+        RoadPact pact = Spawning.Value;
+        if (pact.Tough == 0 && pact.Might == 0) return null;
+        Dictionary<uint, int> stats = [];
+        if (pact.Tough > 0) stats[Stat.MonsterDifficultyTankinessPlusPct] = pact.Tough;
+        if (pact.Might > 0) stats[Stat.MonsterDamagePlusPctFinalFromAzmeriDust] = pact.Might;
+        return stats;
+    }
+
+    static async Task SpawnAsync(Player player, Run run, byte level, MonsterRarity rarity, (int X, int Y) at)
+    {
+        (string kind, int mark) = rarity switch { MonsterRarity.Rare => (Rare, LargeMark), MonsterRarity.Magic => (Magic, MediumMark), _ => (Common, SmallMark) };
+        if (Game.Monsters.Find(kind) is not { } variety) return;
+        Spawning.Value = RoadPact.Of(player); // lasts for this call alone, see Harder
         uint id = await Game.SpawnMonster(player, variety with { MinAgroRange = Notice, AggroRange = Follow }, level, rarity, at.X, at.Y, log: false, alone: false,
             extraStats: [(Stat.MonsterMinimapIcon, mark)], bulk: true);
         if (id == 0) return;
@@ -277,7 +328,7 @@ internal sealed class Reliquary(Func<Player, string> keyOf, Func<Player, bool> h
     }
 
     /// <summary>Rare monsters give most, Magic ones more often than Normal ones.</summary>
-    internal static int Roll(MonsterRarity rarity, Random rng, UpgradeRules rules) => UpgradeRules.Round(rules.Shards * rarity switch
+    internal static int Roll(MonsterRarity rarity, Random rng, UpgradeRules rules, double more = 1) => UpgradeRules.Round(more * rules.Shards * rarity switch
     {
         MonsterRarity.Rare => rng.Next(4, 7) + rules.RareMore,
         MonsterRarity.Magic => rules.MagicAlways || rng.Next(100) < 60 ? rng.Next(1, 3) : 0,
@@ -288,7 +339,8 @@ internal sealed class Reliquary(Func<Player, string> keyOf, Func<Player, bool> h
     async Task KilledAsync(MonsterKill kill)
     {
         if (RunOf(kill.Player) is not { } run) return;
-        bool ours;
+        bool ours, calls = false, last = false;
+        RoadPact pact = RoadPact.Of(kill.Player);
         lock (run)
         {
             // The event comes once for each player who shares the kill; the first one counts, for everyone.
@@ -296,15 +348,23 @@ internal sealed class Reliquary(Func<Player, string> keyOf, Func<Player, bool> h
             run.Rests.Remove(kill.Monster.ObjectId);
             // The map's completion may be told before its boss's death, so the last one counts until the Reliquary stands.
             if (!ours && kill.Monster.Rarity == MonsterRarity.Unique && run.Cube == 0) run.Boss = (kill.Monster.X, kill.Monster.Y);
+            if (ours)
+            {
+                run.Slain++;
+                if (calls = pact.Call > 0 && run.Called < pact.CallMost && run.Slain % pact.Call == 0) run.Called++;
+                if (last = pact.Last && !calls && run.Alive.Count == 0 && !run.LastFell) run.LastFell = true;
+            }
         }
         if (!ours) return;
         foreach (Player player in Clients(kill.Player)) // each by their own upgrades and luck
         {
             Enter(player, run);
             lock (run) if (run.Handed.Contains(keyOf(player))) continue;
-            if (Roll(kill.Monster.Rarity, Random.Shared, RulesOf(player, run)) is > 0 and int gain)
+            if (Roll(kill.Monster.Rarity, Random.Shared, RulesOf(player, run), RoadGift.Of(kill.Player).Shards * (last ? 2 : 1)) is > 0 and int gain)
                 await GainAsync(player, BrideEffects.MoreShards(gain, BrideOf(player), Random.Shared), kill.Monster.ObjectId);
         }
+        if (calls && Program.WorldOf(Program.PlayerOf(kill.Player)).FindOpenSpot((kill.Monster.X, kill.Monster.Y), minRadius: 12, maxRadius: 30) is { } near)
+            await SpawnAsync(kill.Player, run, (byte)Math.Clamp((int)kill.Monster.Level, 1, 100), RarityOf(Random.Shared), near);
     }
 
     /// <summary>Come to Hand: the map is completed, and a part of what the living Hollowed hold comes to whoever has the upgrade.</summary>

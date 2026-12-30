@@ -1,20 +1,27 @@
 # VAALFORGED: Gatcha
 
 **A modpack for [LocalExile](https://github.com/LocalExile/LocalExile), by Vaalytics: pets to draw, equip and build around, a league
-mechanic that pays in loot, with a place, a boss and a unique belt of its own, and a new login screen. In-game currency only, never real money.**
+mechanic that pays in loot, with a place, a boss and a unique belt of its own, a mapping menu with its own atlas tree, and a new login screen. In-game currency only, never real money.**
 
 > [!CAUTION]
 > **This is a test build and it cannot be installed from here.** Most of its art is not in this repository (see
 > [The art is not here](#the-art-is-not-here)). Draws are free, drawn pets are not saved, and some bonuses are text only.
 
+## What is new (2026-12-30)
+
+- **Map Device 0.6.0** is new in the pack: our own device in the hideout, the Riven Lands with their Faces, map cards and Thresholds, and **The Eight Roads**, our own atlas tree.
+- **Toughness**: where a passive makes monsters harder, they take less from every hit instead of having increased Life or Damage. The strongest bargains let them deal more Damage too, and pay more for it.
+- **Gatcha 0.42.0**: the circle "The Hollow" of The Eight Roads changes the Hollow Reliquary. It can appear more often and hold more Hollowed and Hollow Shards; after maps without it the next one is
+  likelier; slain Hollowed can call others, the last one can drop twice as much, and they can be tougher.
+- **Gatcha 0.40.0**: pets no longer walk beside the character, because those models were the game's own. Their cards, levels and bonuses are as before.
+
 ## What is in the modpack
 
-### [Gatcha](mods/vaalforged-pet-shop-test) (`vaalforged-pet-shop-test`, 0.39.0)
+### [Gatcha](mods/vaalforged-pet-shop-test) (`vaalforged-pet-shop-test`, 0.42.0)
 
 - **Pet Shop**: nine banners, single and ten draws. A card stands sealed with wax between candles until its seal breaks and its wings open;
   each rarity opens in its own way, with its own sounds. All sixteen pets have a painting of our own on their card.
-- **My Pets**: three battle pets and three drop pets at once, levels 1 to 6, and Active Effects for all of them. Seven pets walk
-  beside the character. Twelve named plans, which can change by themselves when a map, a Ritual, a Breach or another mechanic starts.
+- **My Pets**: three battle pets and three drop pets at once, levels 1 to 6, and Active Effects for all of them. Twelve named plans, which can change by themselves when a map, a Ritual, a Breach or another mechanic starts.
 - **Battle pets**: Withering Drake (chaos damage), Bladeforged Lion (attacks) and Bulwark Tortoise (defence).
 - **Pact Page**: a path of ten passives for each battle pet, ending in its main buff.
 - **Pact Seals**: real items that are placed on the Pact Page. They are found or bought, never crafted: magic Drake Seals with one modifier,
@@ -33,6 +40,15 @@ mechanic that pays in loot, with a place, a boss and a unique belt of its own, a
 | Bladeforged Lion, Bulwark Tortoise, all other drop pets | Text only so far |
 
 All changes, version by version: [CHANGELOG](mods/vaalforged-pet-shop-test/CHANGELOG.md).
+
+### [Map Device](mods/vaalforged-map-device) (`vaalforged-map-device`, 0.6.0)
+
+A map device of our own that stands in every hideout and opens **The Riven Lands** instead of the Atlas: four lands of twelve maps, the Eight Faces that
+set how deep the maps go, map cards that are dealt for played maps, and a Threshold in each land for its guardians, bosses and Voidstone. G opens it anywhere.
+
+**The Eight Roads** is its atlas tree (Ctrl+G): 901 passives in 32 circles, one theme to a circle, with masteries, bargains that give more at a price, and
+crowns, of which two can be worn. 145 points at most. Every mechanic can be brought to all maps without a scarab. With Gatcha 0.42.0 the circle "The Hollow" works on the Hollow Reliquary. Tested outside the game; in game still to
+be tried. All changes: [CHANGELOG](mods/vaalforged-map-device/CHANGELOG.md).
 
 ### [Reliquary Hall](mods/vaalforged-reliquary-hall) (`vaalforged-reliquary-hall`, 0.7.0)
 
@@ -79,6 +95,7 @@ from here. This changes when the mods have art that may be shared.
 | [tools/server-test](tools/server-test) | Runs the server half on LocalExile's own code. Needs a copy of `client.db`. |
 | [tools/items-test](tools/items-test) | Runs the items mod's server half on LocalExile's own code. Needs a copy of `client.db` and LECE's merged cache. |
 | [tools/boss-test](tools/boss-test) | Runs the boss's server half and simulated fights on LocalExile's own code. Needs a copy of `client.db`, LECE's merged cache and the art. |
+| [tools/map-device-test](tools/map-device-test) | Runs the map device's server half on LocalExile's own code. Needs a copy of `client.db`, LECE's merged cache and the linear map, which is not here yet. |
 | [tools/decoder-test](tools/decoder-test) | Checks the picture decoder and the player. Needs the art. |
 | [tools/login-test](tools/login-test) | Checks the login screen's own logic. Needs its film. |
 | [tools/reliquary-hall](tools/reliquary-hall) | Blender and Python scripts that make the hall's models, rooms and sounds. Need the game's files. |
@@ -90,7 +107,7 @@ from here. This changes when the mods have art that may be shared.
 | Needed | Version |
 |---|---|
 | [LocalExile](https://github.com/LocalExile/LocalExile) | 0.9.1-beta |
-| [LECE](https://github.com/LocalExile/LocalExile-ClientExtender) | 1.8.0 or later (below 2.0.0), DirectX 12 or Vulkan |
+| [LECE](https://github.com/LocalExile/LocalExile-ClientExtender) | 1.8.0 or later (below 2.0.0), 1.9.0 for the Map Device; DirectX 12 or Vulkan |
 
 ## Build
 
@@ -99,7 +116,7 @@ dotnet build mods/vaalforged-pet-shop-test/Server -c Release -p:LocalExileRoot=<
 dotnet build mods/vaalforged-pet-shop-test/Client -c Release -p:NativeModsRoot=<LECE 1.8.0 checkout>
 ```
 
-The same for the other mods.
+The same for the other mods; the Map Device's client half needs a LECE 1.9.0 checkout.
 
 ## Contributing
 

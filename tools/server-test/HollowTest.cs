@@ -23,6 +23,11 @@ public static class HollowTest
 
         // The rolls.
         var rng = new Random(3);
+        // What our own atlas tree writes on a map.
+        Reliquary.RoadGift gift = Reliquary.RoadGift.Read("40;100;-30"), none = Reliquary.RoadGift.None;
+        check(gift == new Reliquary.RoadGift(.4, 2, .7), "the tree's note is read: +40% chance, twice the shards, 30% fewer Hollowed");
+        check(((string?[])[null, "", "1;2", "a;b;c", "1;2;3;4", "5000;0;0", "0;-100;0"]).All(n => Reliquary.RoadGift.Read(n) == none), "a missing or broken note changes nothing");
+        { Random one = new(5), two = new(5); double once = Enumerable.Range(0, 20000).Average(_ => Reliquary.Roll(MonsterRarity.Rare, one, UpgradeRules.None)), twice = Enumerable.Range(0, 20000).Average(_ => Reliquary.Roll(MonsterRarity.Rare, two, UpgradeRules.None, gift.Shards)); check(Math.Abs(twice / once - 2) < .02, $"twice the shards: {once:0.00} becomes {twice:0.00}"); }
         double Average(MonsterRarity r, out int least, out int most) { int[] n = [.. Enumerable.Range(0, 20000).Select(_ => Reliquary.Roll(r, rng, UpgradeRules.None))]; (least, most) = (n.Min(), n.Max()); return n.Average(); }
         double normal = Average(MonsterRarity.Normal, out int n0, out int n1), magic = Average(MonsterRarity.Magic, out int m0, out int m1), rare = Average(MonsterRarity.Rare, out int r0, out int r1);
         check(normal < magic && magic < rare && (n0, n1, m0, m1, r0, r1) == (0, 1, 0, 2, 4, 6), $"shards by rarity: {normal:0.00}, {magic:0.00}, {rare:0.00} on average");
@@ -131,6 +136,24 @@ public static class HollowTest
             Player two = make(); two.Character.Name = "PetOther"; typeof(Player).GetProperty("Instance")!.SetValue(two, player.Instance); two.Use(player.Layout); two.Connection.PlayerSent = true;
             await GameEvents.RunMonsterKilled(new(two, new("x", "x", 83, MonsterRarity.Rare, 100, 100) { ObjectId = left[1] })); check(Reliquary.ShardsOf(two) >= 4, "to another player without the upgrade they still do");
             Tree(); UpgradeBook.Change(player, _ => UpgradeSave.Empty);
+
+            // ---- the rest of our own atlas tree's words
+            check(Reliquary.RoadPact.Read("1;10;1;5;4;60;40") == new Reliquary.RoadPact(1, 10, true, 5, 4, 60, 40) && ((string?[])[null, "", "1;2;3", "1;2;3;4;5;6;x", "1;2;3;4;5;6;7;8", "-1;10;1;5;4;60;40", "1;10;1;5;4;5000;40"]).All(n => Reliquary.RoadPact.Read(n) == default), "the tree's second note is read, and a missing or broken one changes nothing");
+            MapDevice.MapArea area = (MapDevice.MapArea)System.Runtime.CompilerServices.RuntimeHelpers.GetUninitializedObject(typeof(MapDevice.MapArea)); area = area with { Hash16 = hash };
+            void Noted(string hollow, string more) { player = make(); Enter(hash, "MapWorldsStrand"); player.Instance!.OpenedWith(new MapDevice.Run(player.Character.Name, area, MapMods.None) { ContentData = new Dictionary<string, string> { [Reliquary.RoadGift.Note] = hollow, [Reliquary.RoadPact.Note] = more } }); }
+            HashSet<uint> Living() => Of<HashSet<uint>>("Alive"); int Stat_(uint id, uint stat) => player.Area.Monsters[id].Mods.Effects[stat];
+            mechanic.Always = false; Noted("0;0;0", "1;10;0;0;0;0;0");
+            check(Math.Abs(Share(UpgradeRules.None, 0) - .25) < .01 && Math.Abs(Share(UpgradeRules.None, 6) - .31) < .01 && Math.Abs(Share(UpgradeRules.None, 40) - .35) < .01, "each map without it gives the next 1% more, up to 10%");
+            Noted("-90;0;0", "1;10;0;0;0;0;0"); check(Share(UpgradeRules.None, 40) == 0, "Straight to the Throne: never");
+            mechanic.Always = true; Noted("0;0;0", "0;0;1;5;4;60;40"); await GameEvents.RunAreaPopulated(Area()); int stood = Living().Count;
+            check(stood == 60 && Living().All(i => Stat_(i, Stat.MonsterDifficultyTankinessPlusPct) == 60 && Stat_(i, Stat.MonsterDamagePlusPctFinalFromAzmeriDust) == 40), "every Hollowed has 60% Toughness and 40% more Damage"); { uint other = await global::Game.SpawnMonster(player, global::Game.Monsters.Find(Reliquary.Common)!, 83, MonsterRarity.Normal, 300, 300, log: false, alone: false, bulk: true); check(Stat_(other, Stat.MonsterDifficultyTankinessPlusPct) == 0, "a monster of the same kind that is none of them has not"); player.Area.Monsters.Remove(other); }
+            async Task Fell(uint id, MonsterRarity r) { var where = player.Area.Monsters[id].Walk.Position(0); await GameEvents.RunMonsterKilled(new(player, new("x", "x", 83, r, where.X, where.Y) { ObjectId = id })); }
+            HashSet<uint> first60 = [.. Living()]; foreach (uint id in first60.Take(4)) await Fell(id, MonsterRarity.Normal); check(Living().Count == 56, "four slain call nobody"); await Fell(first60.ElementAt(4), MonsterRarity.Normal); uint called = Living().Except(first60).SingleOrDefault();
+            check(Living().Count == 56 && called != 0 && Stat_(called, Stat.MonsterDifficultyTankinessPlusPct) == 60 && Walk(player.Area.Monsters[called].Walk.Position(0).X, player.Area.Monsters[called].Walk.Position(0).Y), "the fifth calls another, as tough as they");
+            int slain = 5; List<int> sums = []; while (Living().Count > 1) { await Fell(Living().First(), MonsterRarity.Normal); slain++; } slain++; await Say("reset"); await Fell(Living().Single(), MonsterRarity.Rare); int lastOne = Shards();
+            check(slain == 64 && Living().Count == 0 && Of<int>("Called") == 4, $"four are called in a map, {slain} slain"); check(lastOne is >= 8 and <= 12, $"the last one, a Rare one, drops twice as many: {lastOne}");
+            Noted("0;0;0", "0;0;0;0;0;0;0"); await GameEvents.RunAreaPopulated(Area()); check(Living().All(i => Stat_(i, Stat.MonsterDifficultyTankinessPlusPct) == 0 && Stat_(i, Stat.MonsterDamagePlusPctFinalFromAzmeriDust) == 0), "without those passives they are as they were");
+            foreach (uint id in Living().Skip(1).ToArray()) await Fell(id, MonsterRarity.Normal); await Say("reset"); await Fell(Living().Single(), MonsterRarity.Rare); check(Shards() is >= 4 and <= 6 && Living().Count == 0, "and the last one drops as any other");
         }
         finally { player = first; player.Use(old); Put(instance); }
     }

@@ -1,5 +1,20 @@
 # Changelog — Pet Shop Test
 
+## [0.42.0] - 2026-12-30
+
+### Added
+- The rest of the circle "The Hollow" of The Eight Roads (`vaalforged-map-device` 0.6.0) works: maps without the Hollow Reliquary make the next ones likelier to have it, the last Hollowed drops twice as many Hollow Shards, slain Hollowed call others, and Hollowed can have more Toughness and deal more Damage. Without that mod nothing changes.
+
+## [0.41.0] - 2026-12-30
+
+### Added
+- The arm "The Hollow" of our own atlas tree (The Eight Roads, `vaalforged-map-device` 0.5.0) works: a map opened with it has the Hollow Reliquary more often, with more Hollowed and more Hollow Shards. Without that mod nothing changes.
+
+## [0.40.0] - 2026-12-30
+
+### Removed
+- The pets no longer walk beside the character. The seven walking models were the game's own; equipped pets keep their cards, levels and bonuses.
+
 ## [0.39.0] - 2026-12-29
 
 ### Changed

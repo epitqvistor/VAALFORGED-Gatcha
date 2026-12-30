@@ -133,49 +133,40 @@ public static class PetServerTest
             return _failed;
         }
         await Send("""{"Slots":[2,3,0,-1,-1,-1],"Levels":[1,1,1,1,1,1],"Points":[0,0,0,0,0,0]}"""); Console.WriteLine("  " + Now());
-        Check(Count() == 3, "three pets walk after the first message");
-        Check(player.Pets.Values.Select(p => p.Side).Order().SequenceEqual([-1, 1, 2]), "each has its own place");
+        Check(Count() == 0, "no pet in the world: after the first message");
         string before = Now(); await Send("""{"slots":[2,3,0,-1,-1,-1],"Levels":[1,1,1,1,1,1],"Points":[0,0,0,0,0,0]}"""); Check(Now() == before, "the same choice again changes nothing");
-        await Send("""{"Slots":[2,-1,0,-1,-1,-1],"Levels":[1,1,1,1,1,1],"Points":[0,0,0,0,0,0]}"""); Check(Count() == 2, "an unequipped pet leaves");
-        await Send("""{"Slots":[2,3,1,-1,-1,-1],"Levels":[1,1,1,1,1,1],"Points":[0,0,0,0,0,0]}"""); Check(Count() == 2, "a pet without a walking model is skipped");
-        await Send("""{"Slots":[2,3,0,12,13,14],"Levels":[1,1,1,1,1,1],"Points":[0,0,0,0,0,0]}"""); Check(Count() == 6, "all three battle pets walk beside three drop pets");
-        await Send("""{"Slots":[2,3,0,-1,-1,-1],"Levels":[1,1,1,1,1,1],"Points":[0,0,0,0,0,0]}"""); Check(Count() == 3, "back to three");
+        await Send("""{"Slots":[2,-1,0,-1,-1,-1],"Levels":[1,1,1,1,1,1],"Points":[0,0,0,0,0,0]}"""); Check(Count() == 0, "no pet in the world: one unequipped");
+        await Send("""{"Slots":[2,3,1,-1,-1,-1],"Levels":[1,1,1,1,1,1],"Points":[0,0,0,0,0,0]}"""); Check(Count() == 0, "no pet in the world: another set");
+        await Send("""{"Slots":[2,3,0,12,13,14],"Levels":[1,1,1,1,1,1],"Points":[0,0,0,0,0,0]}"""); Check(Count() == 0, "no pet in the world: six equipped");
+        await Send("""{"Slots":[2,3,0,-1,-1,-1],"Levels":[1,1,1,1,1,1],"Points":[0,0,0,0,0,0]}"""); Check(Count() == 0, "no pet in the world: three equipped");
         foreach (string bad in new[] { "{", "[]", "{}", """{"Slots":[1]}""", """{"Slots":[2,3,0]}""", """{"Slots":["a",1,2,-1,-1,-1]}""", """{"Slots":[1e99,1,2,-1,-1,-1]}""", """{"Slots":null}""", """{"Slots":[2,-1,0,-1,-1,-1]}""", """{"Slots":[2,-1,0,-1,-1,-1],"Levels":[1,1,1,7,1,1],"Points":[0,0,0,0,0,0]}""", """{"Slots":[2,-1,0,-1,-1,-1],"Levels":[1,1,1,1,1,1],"Points":[0,0,0,11,0,0]}""" }) await Send(bad);
-        Check(Count() == 3, "unreadable messages change nothing");
-        await Send("""{"Slots":[2,2,2,-1,-1,-1],"Levels":[1,1,1,1,1,1],"Points":[0,0,0,0,0,0]}"""); Check(Count() == 1, "one pet cannot walk three times");
-        await Send("""{"Slots":[99,-7,2147483647,-1,-1,-1],"Levels":[1,1,1,1,1,1],"Points":[0,0,0,0,0,0]}"""); Check(Count() == 0, "unknown pets are nothing");
+        Check(Count() == 0, "no pet in the world: unreadable messages");
+        await Send("""{"Slots":[2,2,2,-1,-1,-1],"Levels":[1,1,1,1,1,1],"Points":[0,0,0,0,0,0]}"""); Check(Count() == 0, "no pet in the world: one pet three times");
+        await Send("""{"Slots":[99,-7,2147483647,-1,-1,-1],"Levels":[1,1,1,1,1,1],"Points":[0,0,0,0,0,0]}"""); Check(Count() == 0, "no pet in the world: unknown pets");
         await Send("""{"Slots":[2,3,0,-1,-1,-1],"Levels":[1,1,1,1,1,1],"Points":[0,0,0,0,0,0]}""");
 
-        await Send("""{"Slots":[2,3,0,12,-1,-1],"Levels":[1,1,1,1,1,1],"Points":[0,0,0,0,0,0]}"""); Check(Count() == 4, "a battle pet walks beside three drop pets"); Check(player.Pets.Values.Select(p => p.Side).Distinct().Count() == 4, "all four have their own place");
-        await Send("""{"Slots":[2,3,0,-1,12,-1],"Levels":[1,1,1,1,1,1],"Points":[0,0,0,0,0,0]}"""); Check(Count() == 4, "a battle pet moved to another slot still walks");
-        await Send("""{"Slots":[2,3,0,12,13,-1],"Levels":[1,1,1,1,1,1],"Points":[0,0,0,0,0,0]}"""); Check(Count() == 5, "both battle pets walk beside three drop pets");
-        await Send("""{"Slots":[2,3,-1,12,13,-1],"Levels":[1,1,1,1,1,1],"Points":[0,0,0,10,10,0]}"""); Check(Count() == 4, "both battle pets can have their whole path");
-        await Send("""{"Slots":[-1,-1,-1,13,-1,-1],"Levels":[1,1,1,6,1,1],"Points":[0,0,0,10,0,0]}"""); Check(Count() == 1, "the lion walks alone, with its whole path allocated");
-        await Send("""{"Slots":[2,3,0,-1,-1,-1],"Levels":[1,1,1,1,1,1],"Points":[0,0,0,0,0,0]}"""); Check(Count() == 3, "the battle pet leaves alone");
+        await Send("""{"Slots":[2,3,0,12,-1,-1],"Levels":[1,1,1,1,1,1],"Points":[0,0,0,0,0,0]}"""); Check(Count() == 0, "no pet in the world: one battle pet");
+        await Send("""{"Slots":[2,3,0,-1,12,-1],"Levels":[1,1,1,1,1,1],"Points":[0,0,0,0,0,0]}"""); Check(Count() == 0, "no pet in the world: a battle pet in another slot");
+        await Send("""{"Slots":[2,3,0,12,13,-1],"Levels":[1,1,1,1,1,1],"Points":[0,0,0,0,0,0]}"""); Check(Count() == 0, "no pet in the world: two battle pets");
+        await Send("""{"Slots":[2,3,-1,12,13,-1],"Levels":[1,1,1,1,1,1],"Points":[0,0,0,10,10,0]}"""); Check(Count() == 0, "no pet in the world: whole paths");
+        await Send("""{"Slots":[-1,-1,-1,13,-1,-1],"Levels":[1,1,1,6,1,1],"Points":[0,0,0,10,0,0]}"""); Check(Count() == 0, "no pet in the world: the lion with its whole path");
+        await Send("""{"Slots":[2,3,0,-1,-1,-1],"Levels":[1,1,1,1,1,1],"Points":[0,0,0,0,0,0]}"""); Check(Count() == 0, "no pet in the world: no battle pet");
 
         lock (player.Pets) player.Pets.Clear(); // as Cosmetics' SpawnPets does
-        await GameEvents.RunCosmeticChanged(new(player, 18, 0, 0)); Check(Count() == 3, "they return after a change of a worn cosmetic pet");
+        await GameEvents.RunCosmeticChanged(new(player, 18, 0, 0)); Check(Count() == 0, "no pet in the world: after a change of a worn cosmetic pet");
         lock (player.Pets) player.Pets.Clear();
-        await GameEvents.RunClientReady(player); Check(Count() == 3, "they return when an area was entered");
-
-        // The stock follow code walks them.
-        var step = typeof(GameServer.Modules.CosmeticsAndPets.CosmeticsFeature).GetMethod("StepPetFollow", BindingFlags.NonPublic | BindingFlags.Static)!;
-        double t = player.Clock.Elapsed.TotalSeconds; var start = player.Walk.Position(t);
-        player.Walk.Teleport(start.X + 40, start.Y + 10, t);
-        for (int i = 0; i < 25; i++) { await ((Task)step.Invoke(null, [player])!).WaitAsync(TimeSpan.FromSeconds(5)); await Task.Delay(100); }
-        t = player.Clock.Elapsed.TotalSeconds; var at = player.Walk.Position(t);
-        foreach (var pet in player.Pets.Values) { var p = pet.Walk.Position(t); double d = Math.Sqrt(Math.Pow(p.X - at.X, 2) + Math.Pow(p.Y - at.Y, 2)); Check(d <= 14, $"side {pet.Side}: {d:0.0} cells from the player after the player moved 41 cells"); }
+        await GameEvents.RunClientReady(player); Check(Count() == 0, "no pet in the world: after an area was entered");
 
         await Effects(player, Send);
         await SealTest.Run(player, Send, async (type, json) => { foreach (var (_, run) in GameEvents.Packet(InstanceRulesets.ActionId).Subscribers(player)) await run(player, Packet(json, type: type)).WaitAsync(TimeSpan.FromSeconds(5)); }, Check);
         await Plans(player, folder);
         if (part != "pets") await HollowTest.Run(player, Make, mod, async (type, json) => { foreach (var (_, run) in GameEvents.Packet(InstanceRulesets.ActionId).Subscribers(player)) await run(player, Packet(json, type: type)).WaitAsync(TimeSpan.FromSeconds(5)); }, Check);
 
-        player.LeavingArea = true; await Send("""{"Slots":[-1,-1,-1,-1,-1,-1],"Levels":[1,1,1,1,1,1],"Points":[0,0,0,0,0,0]}"""); Check(Count() == 3, "nothing is changed while the player leaves"); player.LeavingArea = false;
+        player.LeavingArea = true; await Send("""{"Slots":[-1,-1,-1,-1,-1,-1],"Levels":[1,1,1,1,1,1],"Points":[0,0,0,0,0,0]}"""); Check(Count() == 0, "no pet in the world: while the player leaves"); player.LeavingArea = false;
         await Send("""{"Slots":[2,3,0,-1,-1,-1],"Levels":[1,1,1,1,1,1],"Points":[0,0,0,0,0,0]}""");
-        await Drake(Send, 6, 10); mod.Dispose(); Check(Count() == 0, "unloading the mod removes them");
+        await Drake(Send, 6, 10); mod.Dispose(); Check(Count() == 0, "no pet in the world: after unloading the mod");
         Check(Game.CharacterPlayerStats(player).GetValueOrDefault(Stat.WitheredEffectPlusPct) == 0 && GameEvents.ExtraSkills(player).Count == 0, "unloading the mod takes the drake's bonuses away");
-        await Send("""{"Slots":[2,3,0,-1,-1,-1],"Levels":[1,1,1,1,1,1],"Points":[0,0,0,0,0,0]}"""); Check(Count() == 0, "an unloaded mod makes none");
+        await Send("""{"Slots":[2,3,0,-1,-1,-1],"Levels":[1,1,1,1,1,1],"Points":[0,0,0,0,0,0]}"""); Check(Count() == 0, "no pet in the world: a message to an unloaded mod");
         Console.WriteLine(_failed == 0 ? "ALL PASSED" : $"{_failed} FAILED");
         return _failed;
     }

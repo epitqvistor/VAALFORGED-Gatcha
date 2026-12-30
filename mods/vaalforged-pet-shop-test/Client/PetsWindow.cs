@@ -6,7 +6,7 @@ namespace Vaalytics.Mods.PetShopTest.Client;
 /// <summary>
 /// The My Pets window: three battle slots and three drop slots on the left, the chosen pet alive in the middle, its level
 /// bonuses on the right. Change swaps the slots for a list of the pets of that kind. The drop pets are kept
-/// in plans (PetPlans.cs), the rest of the choice lasts until the game closes; the pets that have a walking model walk beside the character, and the Withering Drake's bonuses work (server half); no other pet gives one yet.
+/// in plans (PetPlans.cs), the rest of the choice lasts until the game closes, and the bonuses of the Withering Drake and the Thornbound Bride work (server half); no other pet gives one yet.
 /// </summary>
 public sealed partial class PetShopTestClientMod
 {
@@ -78,8 +78,6 @@ public sealed partial class PetShopTestClientMod
         if (worn >= 0) _slots[worn] = -1; else _slots[_slot] = pet;
         _tell = true;
         KeepPlan();
-        if (worn < 0 && Companions.TypeOf(pet) is null)
-            _context?.Game.Toasts.Show(Pets[pet], "This pet does not walk beside you yet.", ToastSeverity.Info);
         _list = worn >= 0; // after taking a pet off, the list stays open to choose another
         if (worn >= 0) _slot = worn;
     }
