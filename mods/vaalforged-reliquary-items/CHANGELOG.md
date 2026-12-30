@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.5.0
+
+- Four new items: the Upper Left, Upper Right, Lower Left and Lower Right Reliquary Fragment. They stack to 10. Set as they once lay into the Reliquary in its hall (Vaalforged Reliquary Hall 0.8.0), one of each opens the gate. They drop from nothing yet.
+- `/fragments` puts the four into your inventory, `/fragments 3` three of each.
+
 ## 0.4.2
 
 - A Face also awakens when the Hollow Bearer falls in his second body.

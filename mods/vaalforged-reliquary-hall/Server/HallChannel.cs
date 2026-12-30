@@ -13,19 +13,44 @@ internal sealed class HallChannel(string id, Action<string> log)
     const ushort Version = 1;
     long _sequence;
 
-    /// <summary>Answers the client half's <see cref="HallAsk"/>.</summary>
-    internal void Hook(Func<Player, Task> asked) => Client.OnRuleset(id, Client.DefaultRulesetId, async (client, payload) =>
+    /// <summary>What the client half may ask: what is here, how many fragments there are, and whether these four open the gate.</summary>
+    internal void Hook(Func<Player, Task> asked, Func<Player, Task> looked, Func<Player, int[], Task> offered) => Client.OnRuleset(id, Client.DefaultRulesetId, async (client, payload) =>
     {
-        switch (TypeOf(payload.Span))
+        (string? type, string text) = Read(payload.Span);
+        switch (type)
         {
             case nameof(HallAsk): await asked(client.Player); return true;
+            case nameof(HallLook): await looked(client.Player); return true;
+            case nameof(HallOffer):
+                if (Offered(text) is { } laid) await offered(client.Player, laid);
+                return true;
             default: return false;
         }
     });
 
-    string? TypeOf(ReadOnlySpan<byte> frame) =>
-        frame.Length >= 6 && BinaryPrimitives.ReadUInt32BigEndian(frame) == Magic && BinaryPrimitives.ReadUInt16BigEndian(frame[4..]) == Version
-        && Text(ref frame, 6) == id ? Text(ref frame, 0) : null;
+    /// <summary>The message's type and its JSON; no type when it is not for this mod or not sound.</summary>
+    (string? Type, string Text) Read(ReadOnlySpan<byte> frame)
+    {
+        if (frame.Length < 6 || BinaryPrimitives.ReadUInt32BigEndian(frame) != Magic || BinaryPrimitives.ReadUInt16BigEndian(frame[4..]) != Version || Text(ref frame, 6) != id
+            || Text(ref frame, 0) is not { } type) return default;
+        return frame.Length >= 4 && BinaryPrimitives.ReadUInt32BigEndian(frame) is var length && length <= frame.Length - 4 ? (type, Encoding.UTF8.GetString(frame.Slice(4, (int)length))) : (type, "");
+    }
+
+    /// <summary>The four numbers of a <see cref="HallOffer"/>, or null when it is not sound.</summary>
+    static int[]? Offered(string text)
+    {
+        try
+        {
+            using JsonDocument json = JsonDocument.Parse(text);
+            var laid = new int[4];
+            string[] names = [nameof(HallOffer.UpperLeft), nameof(HallOffer.UpperRight), nameof(HallOffer.LowerLeft), nameof(HallOffer.LowerRight)];
+            if (json.RootElement.ValueKind != JsonValueKind.Object) return null;
+            foreach (JsonProperty p in json.RootElement.EnumerateObject())
+                if (Array.FindIndex(names, n => n.Equals(p.Name, StringComparison.OrdinalIgnoreCase)) is >= 0 and var i && (p.Value.ValueKind != JsonValueKind.Number || !p.Value.TryGetInt32(out laid[i]))) return null;
+            return laid;
+        }
+        catch (JsonException) { return null; }
+    }
 
     static string? Text(ref ReadOnlySpan<byte> frame, int skip)
     {
@@ -46,6 +71,16 @@ internal sealed class HallChannel(string id, Action<string> log)
         json.WriteNumber(nameof(sounds.GateX), sounds.GateX);
         json.WriteNumber(nameof(sounds.GateY), sounds.GateY);
     }, $"sounds of the hall: {(sounds.Play.Length > 0 ? sounds.Play : "what hums")}");
+
+    internal Task SendAsync(Player player, HallOffering offering) => SendAsync(player, nameof(HallOffering), json =>
+    {
+        json.WriteString(nameof(offering.Say), offering.Say);
+        json.WriteNumber(nameof(offering.Left), offering.Left);
+        json.WriteNumber(nameof(offering.UpperLeft), offering.UpperLeft);
+        json.WriteNumber(nameof(offering.UpperRight), offering.UpperRight);
+        json.WriteNumber(nameof(offering.LowerLeft), offering.LowerLeft);
+        json.WriteNumber(nameof(offering.LowerRight), offering.LowerRight);
+    }, $"offering: {(offering.Say.Length > 0 ? offering.Say : "numbers")}");
 
     async Task SendAsync(Player player, string name, Action<Utf8JsonWriter> write, string what)
     {

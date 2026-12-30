@@ -1,5 +1,25 @@
 # Changelog — Vaalforged Reliquary Hall
 
+## [0.9.0] - 2026-12-30
+
+### Changed
+- The hall is new, every model and picture of it our own, made from nothing: a round hall of leaning black masonry with six hollow stone faces whose hollows burn, the seventh face fallen to the floor, and the eighth niche empty, with the gate before it. Three worn steps lead to the Reliquary; masks, candles and rubble lie where pilgrims left them, and towards the camera the floor breaks off.
+- Two hands of thorn roots hold the Reliquary, in place of the old ones. They breathe, and pull its halves apart when the gate opens.
+- The gate stands in a ring of rusted iron and dull gilding with 34 teeth, on two stone posts, chained to the hands. The arena has the same ring; the rest of the arena is as before.
+- The hall is smaller (about 17 metres), so the Reliquary, the gate and the arrival point are close together. The Reliquary and its sign are smaller to match.
+- Fire creeps in the hollows, candle flames flicker, embers rise.
+- The arena's old pictures are half their size, and the clips keep only the keys they need: the mod stays under 50 MB.
+
+## [0.8.0] - 2026-12-30
+
+### Added
+- The offering. The mouse on the Reliquary shows a small sign with the four fragments of the Cube, bright where you have them. A click opens a window with four places. Laid as they once lay, the fragments slide together, the Cube burns, and the button opens the gate. One of each fragment is used, at the button only; closing the window loses nothing.
+- Five sounds for the window, our own.
+- Needs the fragments of Vaalforged Reliquary Items 0.5.0. `/hall open` still opens the gate for tests, for nothing.
+
+### Changed
+- While the gate stands open, a click on the Reliquary tells how many entries are left, as before. Closed, it no longer says that it waits for an offering: the window does.
+
 ## [0.7.0] - 2026-12-29
 
 ### Removed

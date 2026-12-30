@@ -1,8 +1,8 @@
-"""Light models of the hall for the game, from the scene of the login screen (hall.py).
+"""Light models of the first hall, which only the arena still uses (floor, wall, columns, dais); the hall itself is made by hall.py, which borrows the helpers here.
 usage: blender -b --factory-startup -P models.py -- <reliquary.glb> <maps dir> <hand dir> <texture dir> <out dir>
 One .glb for each model. Units: 100 to a metre. The game's ground axes run up-right (x) and up-left (y) on the screen, and its
 heights grow downwards, so every model is turned by 45 degrees and mirrored on the way out (see out())."""
-import bpy, bmesh, sys, os, math, json, numpy as np   # living.py, run at the end, makes what moves
+import bpy, bmesh, sys, os, math, json, numpy as np
 from mathutils import Vector, Matrix, noise as mn
 from mathutils.bvhtree import BVHTree
 GLB, MAPS, HAND, TX, OUT = sys.argv[sys.argv.index("--") + 1:][:5]
@@ -194,4 +194,4 @@ for i in range(NC):
     if o.data.polygons[0].normal.z < 0: o.data.flip_normals()
     P.append(o); piece(f"wall_{i:02d}", moved(join("wall", P), HC.x, HC.y), HC.x + RW * math.cos(am), HC.y + RW * math.sin(am))
 json.dump(PIECES, open(OUT + "/pieces.json", "w")); print("PIECES", len(PIECES))
-exec(compile(open(os.path.join(os.path.dirname(os.path.abspath(__file__)), "living.py"), encoding="utf-8").read(), "living.py", "exec")); print("DONE")
+print("DONE")

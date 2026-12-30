@@ -19,6 +19,11 @@ DEAD = [("eight_faces_every_ms", 2139), ("eight_faces_length_ms", 2174)]
 SLOTS = [("eight_faces_slot_1", 2176), ("eight_faces_slot_2", 2177), ("eight_faces_slot_3", 2182), ("eight_faces_slot_4", 2193), ("eight_faces_slot_5", 2254), ("eight_faces_slot_6", 2427)]
 WEIGHTS = {"Faint": 700, "Bright": 235, "Radiant": 56, "Hollow": 9}  # of each Face among all of the builds
 LIFE, RESISTANCES = (40, 120), (1, 30)  # the two lines a Divine Orb rolls anew
+# The four fragments of the Cube which open the gate of vaalforged-reliquary-hall. That mod knows them by their Ids, in this order: never change either.
+FRAGMENTS = [("FragmentUpperLeft", "Upper Left Reliquary Fragment"), ("FragmentUpperRight", "Upper Right Reliquary Fragment"),
+             ("FragmentLowerLeft", "Lower Left Reliquary Fragment"), ("FragmentLowerRight", "Lower Right Reliquary Fragment")]
+FRAGMENT_LIKE, FRAGMENT_STACK = "Metadata/Items/Currency/CurrencyBreachFireShard", 10  # a splinter: it stacks and cannot be used by itself
+FRAGMENT_TEXT = "Set all four fragments into The Hollow Reliquary, as they once lay, to open its gate."
 KEEPER = "Metadata/Monsters/Mods/vaalforged-reliquary-boss/HollowBearer"  # who awakens a Face by dying
 
 PEN = [f"base_reduce_enemy_{e}_resistance_%" for e in ("fire", "cold", "lightning")]
@@ -207,6 +212,19 @@ tables = {
     "BuffDefinitions": [dict(key=f"buff_{k}", cloneFromId="adrenaline", fields={"Id": f"reliquary_items_{k.lower()}", "Name": name, "Description": text + "." * (not text.endswith(".")), "StatsKeys": [], "GrantedStats": [],
                                                                                "BuffVisualsKey": f"$ref:BuffVisuals:icon_{k}"}) for k, name, _, text, _ in FACES],
 }
+splinter = one("select * from BaseItemTypes where Id=?", FRAGMENT_LIKE)
+splinter_visual, splinter_row = one("select Id from ItemVisualIdentity where _row=?", splinter["ItemVisualIdentity"])[0], one("select _row from CurrencyItems where BaseItemTypesKey=?", splinter["_row"])[0]
+fragments, pictures = [], []
+tables["CurrencyItems"] = []
+for key, name in FRAGMENTS:
+    id_, art = f"Metadata/Items/Currency/Mods/{MOD}/{key}", f"Art/2DItems/Currency/Mods/{MOD}/{key}.dds"
+    look, h = free("ItemVisualIdentity", "ReliquaryItems" + key)
+    pictures.append(art)
+    fragments.append(f'        new("{id_}", "{name}", "{look}", {h}),')
+    tables["ItemVisualIdentity"].append(dict(key=f"visual_{key}", cloneFromId=splinter_visual, fields={"Id": look, "DDSFile": art, "HASH16": h}))
+    tables["BaseItemTypes"].append(dict(key=f"base_{key}", cloneFromId=FRAGMENT_LIKE, fields={"Id": id_, "Name": name, "TagsKeys": [], "ItemVisualIdentity": f"$ref:ItemVisualIdentity:visual_{key}"}))
+    tables["CurrencyItems"].append(dict(key=f"stack_{key}", cloneFromRow=splinter_row, fields={"BaseItemTypesKey": f"$ref:BaseItemTypes:base_{key}", "StackSize": FRAGMENT_STACK, "CurrencyTab_StackSize": FRAGMENT_STACK,
+                                                                                               "FullStack_BaseItemTypesKey": None, "Directions": FRAGMENT_TEXT, "XBoxDirections": FRAGMENT_TEXT}))
 patch = {"schemaVersion": 1, "modId": MOD, "allocateDeadStat": [dict(key=k, preferredSlot=r) for k, r in DEAD + SLOTS], "tables": {t: {"append": a} for t, a in tables.items()}}
 write(f"{ASSETS}/patches/{MOD}.datpatch.json", json.dumps(patch, indent=2) + "\n")
 
@@ -269,6 +287,16 @@ internal static class ItemRows
     internal const int ClassRow = {heavy["ItemClassesKey"]};
     internal const ushort VisualHash = {visual_hash};
 
+    /// <summary>A fragment of the Cube: a stackable item like a splinter.</summary>
+    internal sealed record Fragment(string Id, string Name, string Visual, ushort VisualHash);
+    internal const string FragmentClass = "{one("select Id from ItemClasses where _row=?", splinter["ItemClassesKey"])[0]}";
+    internal const int FragmentClassRow = {splinter["ItemClassesKey"]}, FragmentDomain = {splinter["ModDomain"]}, FragmentStack = {FRAGMENT_STACK};
+    /// <summary>Upper left, upper right, lower left, lower right.</summary>
+    internal static readonly Fragment[] Fragments =
+    [
+{chr(10).join(fragments)}
+    ];
+
     internal static readonly Line[] Lines =
     [
 {chr(10).join(listed)}
@@ -294,9 +322,10 @@ for k, *_ in FACES:
 path = f"{ROOT}/mod.json"
 manifest = json.load(open(path, encoding="utf-8"))
 native = manifest["nativeClient"]
-native["overlays"] = [f"{ITEM}.it"] + [f"{STATS}/{f}.txt" for f in ("items", "items_advanced")] + [a + e for a in [ART] + [f"{ICONS}/{k}.dds" for k, *_ in FACES] for e in ("", ".header")]
+native["overlays"] = [f"{ITEM}.it"] + [f"{STATS}/{f}.txt" for f in ("items", "items_advanced")] + [a + e for a in [ART] + pictures + [f"{ICONS}/{k}.dds" for k, *_ in FACES] for e in ("", ".header")]
 native["datPatches"] = [f"patches/{MOD}.datpatch.json"]
-native["contentRegistries"] = [dict(table=t, entryId=e["fields"].get("Id", e["fields"].get("Text")), mode="append") for t, a in tables.items() for e in a]
+ids = {e["key"]: e["fields"]["Id"] for e in tables["BaseItemTypes"]}  # a CurrencyItems row is known by its item's Id
+native["contentRegistries"] = [dict(table=t, entryId=ids[e["key"].replace("stack_", "base_")] if t == "CurrencyItems" else e["fields"].get("Id", e["fields"].get("Text")), mode="append") for t, a in tables.items() for e in a]
 native["serverHalf"]["minVersion"] = manifest["version"]
 write(path, json.dumps(manifest, indent=2, ensure_ascii=False) + "\n")
-print(f"{len(mods)} modifiers, {len(FACES)} buffs, picture {visual} {visual_hash}")
+print(f"{len(mods)} modifiers, {len(FACES)} buffs, {len(FRAGMENTS)} fragments, picture {visual} {visual_hash}")

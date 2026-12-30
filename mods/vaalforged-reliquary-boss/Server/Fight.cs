@@ -1,7 +1,7 @@
 namespace Vaalytics.Mods.ReliquaryBoss;
 
-/// <summary>His movements, by their number in the .amd files, which is the order of their names. The last five only the second body has: her scream with a growing angle and with a falling one, the dance, the leash and the leap on whom it caught.</summary>
-internal enum Clip { Broken, Call, Channel, Claws, Cuts, Death, Face, Flinch, Idle, Kneel, Rain, Run, Rush, Throw, WailL, WailR, WDance, WLeash, WPounce }
+/// <summary>His movements, by their number in the .amd files, which is the order of their names. The last seven only the second body has: her scream with a growing angle and with a falling one, the dance, the leash, the leap on whom it caught, the puppet and the web.</summary>
+internal enum Clip { Broken, Call, Channel, Claws, Cuts, Death, Face, Flinch, Idle, Kneel, Rain, Run, Rush, Throw, WailL, WailR, WDance, WLeash, WPounce, WPuppet, WWeb }
 
 internal readonly record struct Target(uint Id, Spot At);
 
@@ -40,6 +40,8 @@ internal interface IStage
     void LightSound(Spot at, double direction);
     /// <summary>She draws breath now, and her beam will start this way and go round to this side; side 0: it is over.</summary>
     void ScreamSound(Spot at, double direction, int side);
+    /// <summary>One of our own sounds, from this place.</summary>
+    void Sound(Cue cue, Spot at);
     /// <summary>Everybody is dead or gone: he goes back to his place, whole again. This fight is over.</summary>
     void Reset();
 }
@@ -248,14 +250,14 @@ internal sealed class Fight(IStage stage, Random random, Spot middle, bool clima
             if (_last != Attack.Scream) _beforeScream = _last;
             _sinceScream = 0;
         }
-        else if (attack is Attack.Dance or Attack.Leash && !_joined) return;
+        else if (attack is Attack.Dance or Attack.Leash or Attack.Puppet or Attack.Web && !_joined) return;
         else _sinceScream++;
         Hush();
         (_spoken, _last, _running, _nextOrder) = (Attack.None, attack, false, 0);
         _side = random.Next(2) * 2 - 1;
         double seconds = attack switch
         {
-            Attack.Cuts => ChainCuts(), Attack.Rush => Rush(), Attack.Doll => Doll(), Attack.Face => Skulls(), Attack.Claws => Claws(), Attack.Rain => Rain(), Attack.Scream => Scream(), Attack.Dance => Dance(), Attack.Leash => Leash(), _ => 0,
+            Attack.Cuts => ChainCuts(), Attack.Rush => Rush(), Attack.Doll => Doll(), Attack.Face => Skulls(), Attack.Claws => Claws(), Attack.Rain => Rain(), Attack.Scream => Scream(), Attack.Dance => Dance(), Attack.Leash => Leash(), Attack.Puppet => Puppet(), Attack.Web => Web(), _ => 0,
         };
         if (attack == Attack.Climax) { Climax(); return; }
         In(seconds, () => { if (Passive && Clock >= _clipEnds - 1e-6) Stand(); });          // otherwise the next thing he does begins in this frame
@@ -772,6 +774,132 @@ internal sealed class Fight(IStage stage, Random random, Spot middle, bool clima
             Show("leash_lands", who.At, angle, 1.8, Values.LeashRound / Values.RingMetres);
             Strike(Cone.Circle(who.At, Values.LeashRound), Values.LeashLeap);
         });
+    }
+
+    // ------------------------------------------------------------------ second phase, 3. the puppet
+    /// <summary>One chain: where he is torn from, which way, how far, and the free floor beyond that up to the wall.</summary>
+    readonly record struct Way(Spot From, double Angle, double Metres, double Beyond)
+    {
+        internal Spot To => From.Along(Angle, Metres);
+    }
+
+    double Puppet()
+    {
+        var at = stage.Boss;
+        double first = at.Angle(Nearest(at).At);
+        stage.Play(Clip.WPuppet, first, 1);
+        In(Values.PuppetFirst, () => Chain(0, new(at, first, at.Metres(Reach(at, first, Values.PuppetFar)), 0)));
+        return Values.PuppetSeconds;
+    }
+
+    /// <summary>The chain is taut from now; when it has glowed long enough it tears him along, and in that moment the next one goes taut.</summary>
+    void Chain(int n, Way way)
+    {
+        bool last = n == Values.PuppetChains - 1;
+        double torn = last ? Values.PuppetLast : Values.PuppetTorn;
+        var (model, scale) = Values.ChainOf(way.Metres);
+        Show($"taut_{(last ? 'l' : 'r')}{model}", way.From, way.Angle, Values.PuppetHolds + torn, scale);
+        if (way.Beyond > 1.5) { var (rest, size) = Values.ChainOf(way.Beyond); Show($"taut_t{rest}", way.To, way.Angle, Values.PuppetHolds + torn + .15, size); }
+        stage.Sound(Cue.ChainTaut, stage.Targets.Count > 0 ? Nearest(way.From).At : way.From);
+        stage.Coming(new Strip(way.From, way.Angle, way.Metres, Values.PuppetHalf), Values.PuppetHolds);
+        In(Values.PuppetHolds, () =>
+        {
+            Show($"way_{(last ? 'l' : 'r')}{model}", way.From, way.Angle, Values.PuppetWayBurns + .4, scale);
+            stage.Sound(Cue.ChainTears, way.From.Along(way.Angle, way.Metres / 2));
+            stage.Slide(way.To, torn);
+            Torn(way, torn, last);
+            if (last) return;
+            var next = Next(way, n + 1 == Values.PuppetChains - 1);
+            Chain(n + 1, next);
+            In(Values.PuppetSlides, () => stage.Slide(next.From, Values.PuppetSlideSeconds));
+            In(Values.PuppetTurns, () => stage.Turn(next.Angle));
+        });
+    }
+
+    /// <summary>He hits everybody on his way once, in the moment he passes them, and the floor burns behind him.</summary>
+    void Torn(Way way, double seconds, bool last)
+    {
+        HashSet<uint> hit = [];
+        const int Steps = 12;
+        double piece = way.Metres / Steps;
+        for (int i = 0; i < Steps; i++)
+        {
+            var body = new Strip(way.From.Along(way.Angle, i * piece - .3), way.Angle, piece + .6, Values.PuppetHalf);
+            var floor = new Strip(way.From.Along(way.Angle, i * piece), way.Angle, piece, Values.PuppetWayHalf);
+            In(seconds * (i + .5) / Steps, () =>
+            {
+                Once(body, Values.PuppetBody, hit);
+                _burns.Add((new(floor, Values.PuppetWay, null), Clock + .1, Clock + Values.PuppetWayBurns - .5));
+            });
+        }
+        if (!last) return;
+        In(seconds, () =>                              // the chain breaks: he falls, slides on a little and lies there
+        {
+            Show("puppet_lands", way.To, way.Angle, 2.8);
+            stage.Sound(Cue.ChainSnaps, way.To);
+            Once(Cone.Circle(way.To, Values.PuppetLands), Values.PuppetBody, hit);
+            stage.Slide(Reach(way.To, way.Angle, Values.PuppetSkid), Values.PuppetSkidSeconds);
+        });
+    }
+
+    /// <summary>The next way goes through the nearest player's place and starts near the end of this one; the last ends a little past them.</summary>
+    Way Next(Way before, bool last)
+    {
+        var end = before.To;
+        var goal = stage.Targets.Count > 0 ? Nearest(end).At : middle;
+        if (!stage.Free(goal)) goal = Reach(end, end.Angle(goal), end.Metres(goal));     // pressed against a wall or a column
+        Way best = default;
+        double least = double.MaxValue;
+        for (int i = 0; i < Values.PuppetTurn.Length; i++)
+            foreach (int side in (int[])[_side, -_side])
+            {
+                double angle = before.Angle + Math.PI + side * Values.PuppetTurn[i] * Math.PI / 180;
+                Spot from = Reach(goal, angle + Math.PI, Values.PuppetFar), to = Reach(goal, angle, Values.PuppetFar);
+                double long_ = from.Metres(to), cost = end.Metres(from) + 3 * i + (long_ < 14 ? 3 * (14 - long_) : 0);
+                if (cost < least) (best, least) = (new(from, Math.IEEERemainder(angle, Math.Tau), long_, 0), cost);
+            }
+        if (!last) return best;
+        double falls = Math.Min(best.Metres, best.From.Metres(goal) + Values.PuppetPast - Values.PuppetSkid);
+        return best with { Metres = falls, Beyond = best.Metres - falls };
+    }
+
+    // ------------------------------------------------------------------ second phase, 4. the web
+    double Web()
+    {
+        double facing = stage.Boss.Angle(Nearest(stage.Boss).At);
+        var from = stage.Boss;
+        stage.Play(Clip.WWeb, facing, 1);
+        for (int b = 0; b < Values.WebBursts; b++)
+        {
+            int burst = b;
+            In(Values.WebFirst + b * Values.WebEvery - Values.WebHangs, () =>
+            {
+                List<Shape> beams = [];
+                foreach (var ray in Values.Web)
+                {
+                    if (ray.Burst != burst) continue;
+                    double angle = facing + ray.Degrees * Math.PI / 180;
+                    var claw = from.Along(angle, ray.Ahead).Along(angle + Math.PI / 2, ray.Left);
+                    if (!stage.Free(claw)) continue;            // this claw is in the wall
+                    double free = claw.Metres(Reach(claw, angle, Values.WebFar));
+                    int model = Values.WebLong.First(n => n >= Math.Min(free + .3, Values.WebLong[^1]));      // it ends inside the wall or the column, not behind it
+                    Show($"web_{ray.Claw}{model}", claw, angle, Values.WebHangs + Values.WebLit + .25, Math.Clamp((free + .4) / model, Values.WebLeast, 1));
+                    beams.Add(new Strip(claw, angle, free + .3, Values.WebHalf));
+                }
+                if (beams.Count == 0) return;
+                var all = new Any(beams);
+                stage.Sound(Cue.WebOut, from);
+                stage.Coming(all, Values.WebHangs);
+                stage.Coming(all, Values.WebHangs + Values.WebLit);
+                In(Values.WebHangs, () =>
+                {
+                    stage.Sound(Cue.WebBursts, from);
+                    HashSet<uint> hit = [];
+                    for (int i = 0; i * .05 <= Values.WebLit + 1e-9; i++) In(i * .05, () => Once(all, Values.WebBeam, hit));
+                });
+            });
+        }
+        return Values.WebSeconds;
     }
 
     // ------------------------------------------------------------------ second phase, 5. her scream

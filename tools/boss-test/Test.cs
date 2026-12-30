@@ -136,6 +136,13 @@ public static class BossTest
                 && dance.GetProperty("leash").GetProperty("when").EnumerateArray().All(w => Math.Abs(Values.Collar(w[1].GetDouble() / 30 - Values.LeashLeaves) - Math.Min(14, w[0].GetDouble())) < 1e-6), "the collar flies as the model does and all its times are the model's");
         }
         else Check(false, "dance_effects.json was not given");
+        foreach (int n in Values.ChainLong) foreach (string k in (string[])["taut_r", "taut_l", "taut_t", "way_r", "way_l"]) SimStage.Arts.TryAdd(k + n, true);
+        foreach (char z in Values.Web.Select(r => r.Claw).Distinct()) foreach (int n in Values.WebLong) SimStage.Arts.TryAdd($"web_{z}{n}", true);
+        string puppetFile = args[6];   // the measures of the puppet's and the web's models, which are not in this repository
+        var made = System.Text.Json.JsonDocument.Parse(File.ReadAllText(puppetFile)).RootElement; double Q(string a, string b) => made.GetProperty(a).GetProperty(b).GetDouble(); int[] Ns(string a) => [.. made.GetProperty(a).GetProperty("long").EnumerateArray().Select(x => x.GetInt32())];
+        Check(Q("taut", "holds") == Values.PuppetHolds && Q("taut", "torn") == Values.PuppetTorn && Q("taut", "last") == Values.PuppetLast && Q("way", "burns") == Values.PuppetWayBurns && Ns("taut").SequenceEqual(Values.ChainLong), "the chain holds, tears and burns as its models do");
+        Check(Math.Abs(Q("web", "bursts") - Values.WebHangs) < 1e-9 && Q("web", "lit") == Values.WebLit && Ns("web").SequenceEqual(Values.WebLong) && Values.Web.All(r => made.GetProperty("web").GetProperty("claws").TryGetProperty(r.Claw.ToString(), out _)), "the web's chains burst when their models do");
+        foreach (var cue in (string[])["chain_taut", "chain_tears", "chain_snaps", "web_out", "web_bursts"]) Check(File.Exists(Path.Combine(modFolder, "client-assets", "Audio", "Mods", Id, cue + ".ogg")), $"the sound {cue} is in the mod");
         foreach (var name in SimStage.Arts.Keys.Order()) Check(File.Exists(Path.Combine(effects, name + ".ao")), $"the effect {name} is in the mod");
         Effects(args.Length > 3 ? args[3] : null);
         Console.WriteLine(_failed == 0 ? "ALL PASSED" : $"{_failed} FAILED");

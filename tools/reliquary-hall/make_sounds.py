@@ -1,6 +1,7 @@
 """Makes the sounds of the Reliquary and its gate from nothing, in time with the clips of living.py. usage: make_sounds.py <work dir> <out dir> <ffmpeg>
 reliquary_open: stone shakes and turns, the halves break apart (1.65 s), the heart swells and flies into the ring (2.45 to 3.25 s)
-gate_open: the ring tears open; gate_close: the gate falls shut (.98 s), then the halves meet (3.10 s), the layers turn back and lock (4.20 s); reliquary_hum, gate_hum: loops of 8 s"""
+gate_open: the ring tears open; gate_close: the gate falls shut (.98 s), then the halves meet (3.10 s), the layers turn back and lock (4.20 s); reliquary_hum, gate_hum: loops of 8 s
+offering_set, offering_fit, offering_wrong, offering_join, offering_press: the window in which the four fragments are laid"""
 import sys, wave, subprocess, os, numpy as np
 WORK, OUT, FF = sys.argv[1:4]; R = 44100; TAU = 2 * np.pi
 sm = lambda a, b, x: (lambda k: k * k * (3 - 2 * k))(np.clip((x - a) / (b - a), 0, 1))
@@ -66,3 +67,18 @@ s = Sound(8, 45, True); t = s.t   # the open gate: a whirl that goes round
 for d in (0, np.pi): s.put(s.noise(90, 480) * (.35 + .65 * lfo(s, 4, d)), -.55 if d else .55, .12); s.put(s.noise(480, 1700) * lfo(s, 4, d + .8) ** 2, .55 if d else -.55, .035)
 for f, p, n in ((41.25, 0, 2), (61.875, -.3, 3), (82.625, .3, 2), (123.75, 0, 5)): s.put(np.sin(TAU * f * t + 1.6 * np.sin(TAU * t / 2 + f)) * (.4 + .6 * lfo(s, n, f)), p, .09)
 s.save("gate_hum", .66, .30)
+
+# ---- the window: near and dry, for these are in the player's hands
+s = Sound(.9, 51); s.stone(.012, .55, -.05, 1.0); s.stone(.055, .16, .15, .7); s.grind(.03, .20, .05, 60); s.save("offering_set", .50, .12, .16)
+s = Sound(1.6, 52); t = s.t; s.stone(.012, .60, 0, 1.15); s.stone(.060, .22, .1, .8); s.boom(.015, .22, 110, 58, .16); e = sm(.05, .35, t) * np.exp(-np.maximum(t - .3, 0) / .42)   # it fits: the stone warms
+for f, p in ((147., -.2), (220.5, .2), (294., 0)): s.put(np.sin(TAU * f * t + 1.1 * np.sin(TAU * 1.3 * t + f)) * e, p, .045)
+s.put(s.noise(900, 3200) * e * .5, .1, .030); s.save("offering_fit", .56, .16, .26)
+s = Sound(1.3, 53)   # it does not fit: four stones jar against each other
+for i in range(9): s.stone(.012 + .046 * i + s.q.uniform(-.008, .008), .34 * np.exp(-i * .22), (-.5, .5)[i % 2], .9 + .4 * (i % 3) / 2)
+s.boom(.02, .35, 88, 46, .20); s.grind(.03, .46, .16, 28); s.save("offering_wrong", .58, .14, .20)
+s = Sound(2.8, 54); t = s.t   # the four slide together (.10 to .90 s), meet and burn
+s.grind(.06, .92, .16, 40); s.put(s.noise(160, 900) * sm(.1, .88, t) ** 2 * sm(.95, .90, t), 0, .10); s.stone(.900, .60, -.3, 1.6); s.stone(.912, .55, .3, 1.45); s.boom(.905, .70, 118, 42, .42); s.stone(.99, .16, .1, .8)
+fire = sm(.90, 1.02, t) * np.exp(-np.maximum(t - 1.02, 0) / .70); crack = np.clip(s.band(s.q.normal(0, 1, s.N), 14, 60), 0, None); crack /= crack.max(); s.put(s.noise(140, 760) * fire, -.2, .16); s.put(s.noise(800, 3600) * fire * (.2 + crack), .2, .10)
+for f, p in ((98., -.3), (147., .3), (196.5, 0), (294., 0)): s.put(np.sin(TAU * f * t + 1.3 * np.sin(TAU * .9 * t + f)) * fire, p, .055)
+s.save("offering_join", .74, .24, .36)
+s = Sound(1.2, 55); s.stone(.012, .45, 0, 1.5); s.boom(.015, .60, 96, 40, .34); s.stone(.10, .14, .2, .8); s.save("offering_press", .60, .20, .30)

@@ -11,9 +11,12 @@
   <Project Path="mods/vaalforged-reliquary-boss/Client/ReliquaryBoss.Client.csproj" />
   <Project Path="mods/vaalforged-map-device/Server/vaalforged-map-device.csproj" />
   <Project Path="mods/vaalforged-map-device/Client/MapDevice.Client.csproj" />
+  <Project Path="mods/vaalforged-linear-map/Server/vaalforged-linear-map.csproj" />
+  <Project Path="mods/vaalforged-linear-map/Client/LinearMap.Client.csproj" />
   <Project Path="tools/sim/Sim.csproj" />
   <Project Path="tools/server-test/ServerTest.csproj" />
   <Project Path="tools/items-test/ItemsTest.csproj" />
+  <Project Path="tools/hall-test/HallTest.csproj" />
   <Project Path="tools/boss-test/BossTest.csproj" />
   <Project Path="tools/map-device-test/MapDeviceTest.csproj" />
   <Project Path="tools/decoder-test/Tests.csproj" />

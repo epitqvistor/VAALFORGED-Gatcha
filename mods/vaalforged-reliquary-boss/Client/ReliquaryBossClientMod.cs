@@ -27,12 +27,15 @@ public sealed class ReliquaryBossClientMod : IClientMod
     int _wail, _roar;
     double _wailed;
     float _wailNow, _roarNow;
+    static readonly (string File, float Volume)[] Cues = [("chain_taut", .62f), ("chain_tears", .78f), ("chain_snaps", .84f), ("web_out", .58f), ("web_bursts", .74f)];
+    readonly List<int> _cues = [];
 
     public void Load(IClientContext context)
     {
         _context = context;
         context.TrackDisposable(context.Net.OnGameThread<BearerLight>(OnLight));
         context.TrackDisposable(context.Net.OnGameThread<BearerScream>(OnScream));
+        context.TrackDisposable(context.Net.OnGameThread<BearerSound>(OnSound));
         context.Game.Lifecycle.AreaLeft += OnLeft;
         context.Game.Frame += OnFrame;
         context.Logger.Info($"{Owner} loaded (SDK {context.SdkVersion}).");
@@ -45,10 +48,32 @@ public sealed class ReliquaryBossClientMod : IClientMod
         context.Game.Frame -= OnFrame;
         Silence();
         Hush();
+        Quiet();
         _context = null;
     }
 
-    void OnLeft(string area) { Silence(); Hush(); }
+    void OnLeft(string area) { Silence(); Hush(); Quiet(); }
+
+    /// <summary>A short sound plays to its end by itself; it is only stopped when the player leaves.</summary>
+    void OnSound(BearerSound sound)
+    {
+        if (_context is not { } context || (int)sound.Cue < 0 || (int)sound.Cue >= Cues.Length) return;
+        var (file, volume) = Cues[(int)sound.Cue];
+        if (context.Game.World.GetLocalPlayer() is { } player)
+        {
+            double dx = player.GridX - sound.X, dy = player.GridY - sound.Y;
+            volume *= (float)Math.Max(.15, 1 - Math.Sqrt(dx * dx + dy * dy) / LightPath.CellsPerMetre / HeardMetres);
+        }
+        _cues.RemoveAll(c => !context.Game.Audio.IsChannelPlaying(c));
+        if (context.Game.Audio.PlaySoundFile(Files + file + ".ogg", volume) is var channel and not 0) _cues.Add(channel);
+        context.Logger.Info($"{Owner} {file}, volume {volume:0.00}.");
+    }
+
+    void Quiet()
+    {
+        if (_context is { } context) foreach (int channel in _cues) context.Game.Audio.StopChannel(channel);
+        _cues.Clear();
+    }
 
     void OnLight(BearerLight light)
     {

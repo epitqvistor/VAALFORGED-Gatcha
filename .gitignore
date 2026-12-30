@@ -42,3 +42,6 @@ mods/*/files/
 !mods/vaalforged-reliquary-items/client-assets/
 !mods/vaalforged-reliquary-items/client-assets/**
 !mods/vaalforged-reliquary-items/art-src/*.png
+# The four fragments' icons are not certainly our own yet.
+mods/vaalforged-reliquary-items/client-assets/Art/2DItems/Currency/
+mods/vaalforged-reliquary-items/art-src/Fragment*.png

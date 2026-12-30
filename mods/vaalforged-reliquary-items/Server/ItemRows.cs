@@ -17,6 +17,19 @@ internal static class ItemRows
     internal const int ClassRow = 21;
     internal const ushort VisualHash = 24458;
 
+    /// <summary>A fragment of the Cube: a stackable item like a splinter.</summary>
+    internal sealed record Fragment(string Id, string Name, string Visual, ushort VisualHash);
+    internal const string FragmentClass = "StackableCurrency";
+    internal const int FragmentClassRow = 30, FragmentDomain = 43, FragmentStack = 10;
+    /// <summary>Upper left, upper right, lower left, lower right.</summary>
+    internal static readonly Fragment[] Fragments =
+    [
+        new("Metadata/Items/Currency/Mods/vaalforged-reliquary-items/FragmentUpperLeft", "Upper Left Reliquary Fragment", "ReliquaryItemsFragmentUpperLeft_2", 38346),
+        new("Metadata/Items/Currency/Mods/vaalforged-reliquary-items/FragmentUpperRight", "Upper Right Reliquary Fragment", "ReliquaryItemsFragmentUpperRight_2", 60475),
+        new("Metadata/Items/Currency/Mods/vaalforged-reliquary-items/FragmentLowerLeft", "Lower Left Reliquary Fragment", "ReliquaryItemsFragmentLowerLeft", 49677),
+        new("Metadata/Items/Currency/Mods/vaalforged-reliquary-items/FragmentLowerRight", "Lower Right Reliquary Fragment", "ReliquaryItemsFragmentLowerRight", 1637),
+    ];
+
     internal static readonly Line[] Lines =
     [
         new("ReliquaryItemsEightFacesLife", 63359, 1, 0, [("base_maximum_life", 40, 120)]),

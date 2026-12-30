@@ -45,7 +45,7 @@ internal sealed class SimStage : IStage
     public void Say(Line line, string words) { if (line == Line.Kneel) ChangeFrom = Clock; Note("say " + line); }
     void Note(string what) => Log.Add((Clock, what));
     internal static readonly System.Collections.Concurrent.ConcurrentDictionary<string, bool> Arts = new();
-    public int Show(string art, Spot at, double angle, double seconds, double scale = 1) { Shows++; Arts.TryAdd(art, true); if (art.StartsWith("split_")) { Note(art); SplitAt = angle; } if (art.StartsWith("trail_")) Note(art); if (art == "reliquary_opens") First = angle; Objects[++_ids] = (art, Clock + seconds); MostShown = Math.Max(MostShown, Objects.Count); return _ids; }
+    public int Show(string art, Spot at, double angle, double seconds, double scale = 1) { Shows++; Arts.TryAdd(art, true); Seen.Add((Clock, art, at, angle, scale)); if (!art.StartsWith("reliquary_") && scale is < .55 or > 1.3 || !double.IsFinite(angle)) Note($"BAD size {scale:0.00} of {art}"); if (art.StartsWith("split_")) { Note(art); SplitAt = angle; } if (art.StartsWith("trail_")) Note(art); if (art == "reliquary_opens") First = angle; Objects[++_ids] = (art, Clock + seconds); MostShown = Math.Max(MostShown, Objects.Count); return _ids; }
     public void Move(int shown, Spot to, double seconds) { if (!Objects.ContainsKey(shown)) Note("BAD moved a thing that is gone"); }
     public void Hide(int shown) { if (!Objects.Remove(shown)) Note("BAD hid a thing twice"); }
     public void Play(Clip clip, double angle, double speed) { Clips.Add((Clock, clip)); if (!double.IsFinite(angle) || speed <= 0) Note("BAD clip"); }
@@ -62,6 +62,8 @@ internal sealed class SimStage : IStage
     internal readonly List<(double At, double Angle)> Faced = []; internal double HurtBefore;
     public void Face(double angle) { if (!double.IsFinite(angle)) Note("BAD face"); Faced.Add((Clock, angle)); if (Boss.Metres(Middle) > .2) Note("BAD: he screams beside the middle"); }
     public void ScreamSound(Spot at, double direction, int side) => Note(side == 0 ? "scream cut" : "scream");
+    internal readonly List<(double At, Cue Cue)> Sounds = []; internal readonly List<(double At, string Art, Spot From, double Angle, double Scale)> Seen = [];
+    public void Sound(Cue cue, Spot at) { Sounds.Add((Clock, cue)); if (!Enum.IsDefined(cue)) Note("BAD sound"); }
     public void Reset() { Over = true; Note("reset"); }
     public void Hold(uint target, double seconds) { _heldUntil = Clock + seconds; Note("held"); }
 
@@ -209,10 +211,10 @@ internal static class SimTest
             var now = new Values.Now(last, random.NextDouble() * 18, true, random.Next(4) == 0, random.Next(3) == 0, true, true, random.Next(3) == 0);
             var next = Values.Next(now, random);
             if (next == Attack.None) { last = next; continue; }
-            rules &= next != last && next is not (Attack.Climax or Attack.Doll) && !(next is Attack.Dance or Attack.Leash && (now.Raining || now.FaceStands));
+            rules &= next != last && next is not (Attack.Climax or Attack.Doll) && !(next is Attack.Dance or Attack.Leash or Attack.Puppet or Attack.Web && (now.Raining || now.FaceStands));
             after[next] = after.GetValueOrDefault(next) + 1; last = next;
         }
-        check(rules && after.Count == 8 && !counts.ContainsKey(Attack.Dance) && !counts.ContainsKey(Attack.Leash), "the dance and the leash come only with the second body and never into the rain or beside a skull: " + string.Join(", ", after.OrderBy(c => c.Key).Select(c => $"{c.Key} {c.Value}")));
+        check(rules && after.Count == 10 && !counts.Keys.Any(k => k is Attack.Dance or Attack.Leash or Attack.Puppet or Attack.Web), "the dance, the leash, the puppet and the web come only with the second body and never into the rain or beside a skull: " + string.Join(", ", after.OrderBy(c => c.Key).Select(c => $"{c.Key} {c.Value}")));
 
         // ---- whole fights
         foreach (var (name, frame) in new[] { ("60 frames", 1 / 60.0), ("8 frames", 1 / 8.0) })
@@ -242,7 +244,7 @@ internal static class SimTest
             foreach (string line in fights.SelectMany(f => f.Log).Where(l => l.What.StartsWith("longest stand")).Select(l => l.What).Take(6)) Console.WriteLine("  " + line);
             check(fights.Max(f => f.LongestStood) < .2, $"{name}: he never just stands (longest {fights.Max(f => f.LongestStood):0.00} s, {fights.Average(f => f.Stood):0.0} s in a whole fight)");
             check(fights.All(f => f.Clips.Any(c => c.Clip == Clip.Run) && f.Clips.Zip(f.Clips.Skip(1)).Count(p => p.First.Clip == Clip.Run && p.Second.Clip == Clip.Run) < f.Clips.Count / 4), $"{name}: his run is one clip while he runs, not begun anew at every turn");
-            var gaps = fights.SelectMany(f => f.Clips.Where(c => c.Clip is Clip.Cuts or Clip.Rush or Clip.Throw or Clip.Face or Clip.Claws or Clip.Rain or Clip.WDance or Clip.WLeash).Select(c => c.At).ToArray() is var at ? at.Zip(at.Skip(1), (a, b) => b - a) : []).Order().ToArray();
+            var gaps = fights.SelectMany(f => f.Clips.Where(c => c.Clip is Clip.Cuts or Clip.Rush or Clip.Throw or Clip.Face or Clip.Claws or Clip.Rain or Clip.WDance or Clip.WLeash or Clip.WPuppet or Clip.WWeb).Select(c => c.At).ToArray() is var at ? at.Zip(at.Skip(1), (a, b) => b - a) : []).Order().ToArray();
             Console.WriteLine($"  {name}: from one attack to the next {gaps[gaps.Length / 2]:0.0} s in the middle");
             check(clean, $"{name}: nothing stays on the floor; at most {most} effects at once");
             Console.WriteLine($"  {name}: 400 000 damage a second: {shortest:0} to {longest:0} s; a plain character that dodges late dies {deaths / 25.0:0.0} times; hurt per fight: {string.Join(", ", hurt.OrderByDescending(h => h.Value).Take(12).Select(h => $"{h.Key}={h.Value:0.0}"))}");
@@ -321,7 +323,7 @@ internal static class SimTest
         static bool Wail(Clip c) => c is Clip.WailL or Clip.WailR;
         check(firsts.All(s => s.Log.All(l => !l.What.StartsWith("BAD")) && s.Life == 0 && s.Clips.Any(c => Wail(c.Clip))), "with the second body he still fights to his death, and she screams");
         check(firsts.All(s => { double film = s.Log.First(l => l.What == "joins").At; var after = s.Clips.First(c => c.At > film && c.Clip is not (Clip.Idle or Clip.Run or Clip.Kneel)); return Wail(after.Clip) && s.Clips.All(c => !Wail(c.Clip) || c.At > film); }), "the scream is the first thing after the change, and never comes before it");
-        static bool Hits(Clip c) => Wail(c) || c is Clip.WDance or Clip.WLeash or Clip.Cuts or Clip.Rush or Clip.Throw or Clip.Face or Clip.Claws or Clip.Rain;
+        static bool Hits(Clip c) => Wail(c) || c is Clip.WDance or Clip.WLeash or Clip.WPuppet or Clip.WWeb or Clip.Cuts or Clip.Rush or Clip.Throw or Clip.Face or Clip.Claws or Clip.Rain;
         int least = firsts.Min(s => { var list = s.Clips.Select(c => c.Clip).Where(Hits).ToArray(); var at = list.Select((c, i) => (c, i)).Where(x => Wail(x.c)).Select(x => x.i).ToArray(); return at.Length < 2 ? 99 : at.Zip(at.Skip(1), (a, b) => b - a).Min(); });
         double many = firsts.Average(s => s.Clips.Count(c => Wail(c.Clip)));
         check(least >= Values.ScreamRest + 1 && many is > 1.5 and < 8, $"every {least}th attack at the earliest, {many:0.0} times in a fight");
@@ -378,12 +380,65 @@ internal static class SimTest
         check(Values.LeashSeconds - Values.LeashOut is >= 1.2 and < 1.5 && past.Clips[^1].Clip == Clip.Idle && past.Clips[^1].At is > 2.6 and < 2.8 && Math.Abs(Values.Collar(Values.LeashOut - Values.LeashLeaves) - 14.12) < 1e-9, $"leash: when it has missed he stands open for {Values.LeashSeconds - Values.LeashOut:0.0} s");
         var leashed = Enumerable.Range(0, 60).AsParallel().WithDegreeOfParallelism(8).Select(i => Second(700 + i, Attack.Leash, i, 3 + i % 11, dodges: true)).ToArray();
         check(leashed.All(s => s.Log.All(l => !l.What.StartsWith("BAD"))) && leashed.Count(s => s.Hurt.Count > 0) < 20, $"leash: it catches {leashed.Count(s => s.Hurt.Count > 0)} of 60 plain characters that dodge");
-        foreach (var attack in new[] { Attack.Dance, Attack.Leash }) { var one1 = new SimStage(512, 0); one1.Fight.Passive = true; one1.Fight.Begin(attack); one1.Run(4, 1 / 60.0); check(one1.Clips.All(c => c.Clip < Clip.WailL) && one1.Hurt.Count == 0, $"his first body cannot do the {attack}".ToLowerInvariant()); }
+        foreach (var attack in new[] { Attack.Dance, Attack.Leash, Attack.Puppet, Attack.Web }) { var one1 = new SimStage(512, 0); one1.Fight.Passive = true; one1.Fight.Begin(attack); one1.Run(4, 1 / 60.0); check(one1.Clips.All(c => c.Clip < Clip.WailL) && one1.Hurt.Count == 0, $"his first body cannot do the {attack}".ToLowerInvariant()); }
         check(firsts.All(s => { double film = s.Log.First(l => l.What == "joins").At; return s.Clips.All(c => c.Clip < Clip.WDance || c.At > film); }) && firsts.Sum(s => s.Clips.Count(c => c.Clip == Clip.WDance)) > 6 && firsts.Sum(s => s.Clips.Count(c => c.Clip == Clip.WLeash)) > 6, $"in 12 whole fights {firsts.Sum(s => s.Clips.Count(c => c.Clip == Clip.WDance))} dances and {firsts.Sum(s => s.Clips.Count(c => c.Clip == Clip.WLeash))} leashes, all in the second phase");
+        // ---- the puppet: five ways, each through the player's place when its chain goes taut
+        const double Frame = 1 / 60.0;
+        var spots = Enumerable.Range(0, 200).Select(i => new Spot(356, 356).Along(i * 2.399, 16 * Math.Sqrt((i + .5) / 200))).ToArray();
+        static SimStage Alone(int seed, Attack attack, Spot boss, Spot player, bool dodges, Action<SimStage>? each = null)
+        {
+            var s = new SimStage(seed, 0) { Dodges = dodges, BossAt = boss, Player = player };
+            s.Fight.Passive = true; s.Fight.Join(); s.Fight.Begin(attack);
+            for (double t = 0; t < 7; t += Frame) { s.Run(1e-6, Frame); each?.Invoke(s); }
+            s.Run(5, Frame);
+            return s;
+        }
+        int good = 0, heard = 0, quiet = 0; double least1 = 99, most1 = 0; List<string> odd = [];
+        for (int i = 0; i < 200; i++)
+        {
+            var s = Alone(900 + i, Attack.Puppet, spots[i], spots[(i * 7 + 3) % 200], false);
+            var taut = s.Seen.Where(x => x.Art.StartsWith("taut_r") || x.Art.StartsWith("taut_l")).ToArray(); var ways = s.Seen.Where(x => x.Art.StartsWith("way_")).ToArray(); var struck = s.Log.Count(l => l.What == "hit");
+            double Long((double At, string Art, Spot From, double Angle, double Scale) x) => int.Parse(x.Art[(x.Art.LastIndexOfAny(['r', 'l']) + 1)..]) * x.Scale;
+            bool through = taut.All(x => new Strip(x.From, x.Angle, Long(x) + .5, Values.PuppetHalf).Has(s.Player) || x.From.Metres(s.Player) < .3), together = taut.Skip(1).Zip(ways).All(p => Math.Abs(p.First.At - p.Second.At) < 1e-9), same = taut.Zip(ways).All(p => p.First.From == p.Second.From && p.First.Angle == p.Second.Angle && p.First.Scale == p.Second.Scale);
+            foreach (var x in ways) { least1 = Math.Min(least1, Long(x)); most1 = Math.Max(most1, Long(x)); }
+            bool ok = taut.Length == 5 && ways.Length == 5 && through && together && same && struck == 5 && Math.Abs(s.Hurt.Where(h => h.Key.Contains("Physical")).Sum(h => h.Value) - 3) < 1e-9;
+            if (ok) good++; else if (odd.Count < 4) odd.Add($"{i}: {taut.Length} chains, {ways.Length} ways, through {through}, struck {struck}, scales {string.Join(" ", taut.Select(x => $"{x.Art}*{x.Scale:0.00}"))}");
+            if (s.Log.All(l => !l.What.StartsWith("BAD")) && s.Objects.Count == 0) quiet++; else if (odd.Count < 8) odd.Add($"{i}: " + string.Join("; ", s.Log.Where(l => l.What.StartsWith("BAD")).Select(l => l.What).Distinct()));
+            if (s.Sounds.Count(x => x.Cue == Cue.ChainTaut) == 5 && s.Sounds.Count(x => x.Cue == Cue.ChainTears) == 5 && s.Sounds.Count(x => x.Cue == Cue.ChainSnaps) == 1) heard++;
+        }
+        check(good == 200 && quiet == 200 && heard == 200, $"puppet: from 200 places five chains through a standing player, each hits once for 60%, the next goes taut the moment the last tears him; ways {least1:0.0} to {most1:0.0} m. {good}, {quiet}, {heard} of 200 {string.Join(" | ", odd)}");
+        var ran = Enumerable.Range(0, 200).AsParallel().WithDegreeOfParallelism(8).Select(i => Alone(1200 + i, Attack.Puppet, spots[i], spots[(i * 7 + 3) % 200], true)).ToArray();
+        check(ran.All(s => s.Log.All(l => !l.What.StartsWith("BAD"))) && ran.Count(s => s.Hurt.Any(h => h.Key.Contains("Physical"))) <= 30, $"puppet: of 200 plain characters that step aside at 3.4 m a second he struck {ran.Count(s => s.Hurt.Any(h => h.Key.Contains("Physical")))}; {ran.Count(s => s.Hurt.Count == 0)} lose nothing, {ran.Average(s => s.Hurt.Values.Sum()):0.00} of a life on average");
+        var burnt = Alone(1500, Attack.Puppet, new(356, 356), new Spot(356, 356).Along(clear, 8), false); double fire5 = burnt.Hurt.Where(h => h.Key.Contains("over time")).Sum(h => h.Value);
+        check(fire5 is > .9 and < 2.6, $"puppet: who stays standing in his ways burns for {fire5:0.00} of a life; it is gone 5 s later");
+        // ---- the web
+        int fair = 0, tidy = 0; odd.Clear(); int[] times = new int[5];
+        for (int i = 0; i < 200; i++)
+        {
+            var s = Alone(1600 + i, Attack.Web, spots[i], spots[(i * 7 + 3) % 200], false);
+            var rays = s.Seen.Where(x => x.Art.StartsWith("web_")).ToArray(); double facing = spots[i].Angle(spots[(i * 7 + 3) % 200]); int due = 0;
+            foreach (var burst in rays.GroupBy(r => r.At)) if (burst.Any(r => new Strip(r.From, r.Angle, r.From.Metres(s.Player) + 1, Values.WebHalf).Has(s.Player) && Enumerable.Range(1, (int)(r.From.Metres(s.Player) * 10)).All(k => s.Free(r.From.Along(r.Angle, k * .1))))) due++;
+            int struck = s.Log.Count(l => l.What == "hit"); times[struck]++;
+            bool ends = rays.All(r => { double free = 0; while (free < 45 && s.Free(r.From.Along(r.Angle, free + .1))) free += .1; double over = int.Parse(r.Art[5..]) * r.Scale - free; return over > .2 && (over < 2.05 || free > 22); });
+            if (rays.Length is > 8 and <= 12 && struck >= due && struck <= due + 1 && ends && rays.Select(r => Math.Round(r.At, 3)).Distinct().Count() == 4) fair++; else if (odd.Count < 4) odd.Add($"{i}: {rays.Length} rays, {struck} struck, {due} due, ends {ends}");
+            if (s.Log.All(l => !l.What.StartsWith("BAD")) && s.Objects.Count == 0 && s.Sounds.Count(x => x.Cue == Cue.WebBursts) == 4) tidy++; else if (odd.Count < 8) odd.Add($"{i}: " + string.Join("; ", s.Log.Where(l => l.What.StartsWith("BAD")).Select(l => l.What).Distinct()));
+        }
+        check(fair == 200 && tidy == 200 && times[1] > 100, $"web: from 200 places four times three beams, each ends in a wall or a column, no farther than 2 m in, and hits whoever stands in it once; hit 0-4 times: {string.Join(" ", times)}. {fair}, {tidy} of 200 {string.Join(" | ", odd)}");
+        var webbed = Enumerable.Range(0, 200).AsParallel().WithDegreeOfParallelism(8).Select(i => Alone(1900 + i, Attack.Web, spots[i], spots[(i * 7 + 3) % 200], true)).ToArray();
+        check(webbed.All(s => s.Log.All(l => !l.What.StartsWith("BAD"))) && webbed.Count(s => s.Hurt.Count > 0) <= 30, $"web: it struck {webbed.Count(s => s.Hurt.Count > 0)} of 200 plain characters that step aside at 3.4 m a second");
+        var walksIn = Alone(2200, Attack.Web, new(356, 356), new Spot(356, 356).Along(clear, 8), false, s => s.Player = new Spot(356, 356).Along(clear, 8).Along(clear + Math.PI / 2, s.Clock is > .4 and < 1.35 ? 1.6 : s.Clock < 1.6 ? 0 : 1.6));
+        check(walksIn.Log.Count(l => l.What == "hit") == 1, "web: who walks into a beam while it still burns is hit too, once");
+        foreach (var attack in new[] { Attack.Puppet, Attack.Web })
+            foreach (double when in new[] { .5, 1.0, 1.35, 2.2, 4.0 })
+            {
+                var broken = new SimStage(2300, 0) { Dodges = false, BossAt = new(356, 356) }; broken.Fight.Passive = true; broken.Fight.Join(); broken.Player = broken.BossAt.Along(clear, 7); broken.Fight.Begin(attack); broken.Run(when, Frame); broken.Fight.Clear(); double had = broken.Hurt.Values.Sum(); int seen = broken.Shows, moved = broken.Clips.Count; broken.Run(4, Frame);
+                check(broken.Objects.Count == 0 && broken.Hurt.Values.Sum() == had && broken.Shows == seen && broken.Log.All(l => !l.What.StartsWith("BAD")), $"{attack} broken off after {when} s leaves nothing behind, nothing burns".ToLowerInvariant());
+            }
+        check(firsts.Sum(s => s.Clips.Count(c => c.Clip == Clip.WPuppet)) > 5 && firsts.Sum(s => s.Clips.Count(c => c.Clip == Clip.WWeb)) > 5, $"in 12 whole fights {firsts.Sum(s => s.Clips.Count(c => c.Clip == Clip.WPuppet))} puppets and {firsts.Sum(s => s.Clips.Count(c => c.Clip == Clip.WWeb))} webs");
         foreach (var attack in Enum.GetValues<Attack>().Skip(1))
         {
             var one = new SimStage(20 + (int)attack, 0) { Dodges = false };
-            one.Fight.Passive = true; if (attack is Attack.Scream or Attack.Dance or Attack.Leash) one.Fight.Join(); one.Fight.Begin(attack); one.Run(45, 1 / 60.0);
+            one.Fight.Passive = true; if (attack is Attack.Scream or Attack.Dance or Attack.Leash or Attack.Puppet or Attack.Web) one.Fight.Join(); one.Fight.Begin(attack); one.Run(45, 1 / 60.0);
             check(one.Hurt.Count > 0 && one.Objects.Count == 0 && one.Log.All(l => !l.What.StartsWith("BAD")), $"{attack}: {one.Shows} effects, hits a standing character for {string.Join(" + ", one.Hurt.Select(h => $"{h.Value:0.00}"))} of its life");
         }
     }

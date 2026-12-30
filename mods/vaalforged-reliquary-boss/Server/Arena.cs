@@ -310,7 +310,7 @@ internal sealed class Arena : IStage
     public void Say(Line line, string words) => _orders.Add(async () =>
     {
         foreach (var p in Members())
-            if (p.Commands is { } chat) await chat.Reply($"{(line is Line.Dance or Line.Leash ? "The Doll" : "The Hollow Bearer")}: {words}");
+            if (p.Commands is { } chat) await chat.Reply($"{(line is Line.Dance or Line.Leash or Line.Puppet or Line.Web ? "The Doll" : "The Hollow Bearer")}: {words}");
     });
 
     public int Show(string art, Spot at, double angle, double seconds, double scale = 1)
@@ -456,6 +456,13 @@ internal sealed class Arena : IStage
         if (Channel is not { } channel) return;
         var c = at.Cell;
         _orders.Add(async () => { foreach (var p in Members()) await channel.SendAsync(p, new BearerScream(c.X, c.Y, direction, side)); });
+    }
+
+    public void Sound(Cue cue, Spot at)
+    {
+        if (Channel is not { } channel) return;
+        var c = at.Cell;
+        _orders.Add(async () => { foreach (var p in Members()) await channel.SendAsync(p, new BearerSound(c.X, c.Y, cue)); });
     }
 
     public void Reset() => _again = true;
