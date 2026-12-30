@@ -3,12 +3,14 @@ using GameServer.Core.World;
 using GameServer.Modding;
 using Vaalytics.Mods.ReliquaryItems;
 
-/// <summary>The unique items of The Hollow Reliquary.</summary>
+/// <summary>The unique items of The Hollow Reliquary and the four fragments which open it.</summary>
 public sealed class ReliquaryItemsMod : IMod, IDisposable
 {
     internal sealed record Choices(bool TestCommand);
 
     const string Usage = "/girdle drops one, /girdle 3 with three Faces, /girdle bow [3] of that build, /girdle lance volley with these; /girdle turn [faces] wakes them while you wear it; /girdle awaken raises the weakest; /girdle faces lists them";
+
+    const string FragmentsUsage = "/fragments puts the four Reliquary Fragments into your inventory, /fragments 3 three of each (at most 10)";
 
     readonly List<IDisposable> _handles = [];
     internal EightFaces Faces { get; private set; } = null!;
@@ -18,6 +20,7 @@ public sealed class ReliquaryItemsMod : IMod, IDisposable
         string owner = mod.Manifest.Id;
         void Log(string line) => mod.Log($"[{owner}] {line}");
         _handles.AddRange(Girdle.Register(owner));
+        _handles.AddRange(Fragments.Register(owner));
         Faces = new EightFaces(Log);
         _handles.Add(GameEvents.AreaTick.Add(owner, Faces.Enter));
         _handles.Add(GameEvents.PlayerStatSources.Add(owner, Faces.Sources));
@@ -30,8 +33,12 @@ public sealed class ReliquaryItemsMod : IMod, IDisposable
         _handles.Add(GameEvents.SkillCast.Add(owner, Faces.Cast));
         _handles.Add(GameHooks.SkillStats.Add(owner, Faces.SkillStats));
         _handles.Add(GameEvents.CurrencyCrafted.Add(owner, Girdle.Keep));
-        if (mod.Settings<Choices>().TestCommand) _handles.Add(GameEvents.Command(owner, "girdle", Usage, CommandAsync));
-        Log("loaded: Girdle of the Eight Faces.");
+        if (mod.Settings<Choices>().TestCommand)
+        {
+            _handles.Add(GameEvents.Command(owner, "girdle", Usage, CommandAsync));
+            _handles.Add(GameEvents.Command(owner, "fragments", FragmentsUsage, FragmentsAsync));
+        }
+        Log("loaded: Girdle of the Eight Faces, four Reliquary Fragments.");
     }
 
     public void Dispose()
@@ -39,6 +46,14 @@ public sealed class ReliquaryItemsMod : IMod, IDisposable
         foreach (IDisposable handle in _handles) handle.Dispose();
         _handles.Clear();
         Faces?.EndAll();
+    }
+
+    static async Task FragmentsAsync(Player player, string[] args)
+    {
+        int sets = 1;
+        if (args.Length > 1 || args is [var asked] && (!int.TryParse(asked, out sets) || sets is < 1 or > ItemRows.FragmentStack)) { await player.Commands!.Reply($"Usage: {FragmentsUsage}"); return; }
+        int given = await Fragments.GiveAsync(player, sets), wanted = sets * ItemRows.Fragments.Length;
+        await player.Commands!.Reply(given == wanted ? $"{given} Reliquary Fragments are in your inventory." : $"Your inventory had room for {given} of {wanted} Reliquary Fragments.");
     }
 
     async Task CommandAsync(Player player, string[] args)

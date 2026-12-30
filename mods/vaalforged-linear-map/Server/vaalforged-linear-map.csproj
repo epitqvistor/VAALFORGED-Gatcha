@@ -1,0 +1,5 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <!-- Builds through mods/Directory.Build.props against LocalExile's GameServer.Modding, Gateway, Core and Game module, into <id>.dll. -->
+
+</Project>

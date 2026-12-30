@@ -1,9 +1,42 @@
 # Testing — Vaalforged Reliquary Hall
 
+## 0.9.0, 2026-12-30, the hall of our own
+
+Installed 2026-12-30; in game NOT TESTED. Outside the game, passed:
+- Both halves build. LECE 1.8.1 `nativemods validate`: 0 errors. The workspace validator still checks against LECE 1.5.0, which knows no mod areas: its 5 errors come from that, as before. 783 files, 46.27 MB (cap 50).
+- The server's level generator, seven seeds, hall and arena: arrival, waypoint, Reliquary and gate can be reached; heights 0 to 9; no way out of the hall.
+- `tools/hall-test`, a stand-in for the overlay (2560x1440) and LECE's simulated client (both not in this repository): all passed.
+- Every file of ours that another one names is there.
+- Pictures from the exported models (`preview_hall.py`), at rest and with the gate open. The light in them only comes near the game's.
+
+Planned checks in the game:
+- [ ] `/hall`: arrival on the floor in front, nothing black, missing or see-through; walls, posts, hands and the fallen face stop the player where they are drawn
+- [ ] the feet are on the three steps
+- [ ] light: the faces can be read, the hollows burn, the Reliquary is not too dark
+- [ ] flames, embers and hands move without jumps; opening and closing join the resting state
+- [ ] the sign sits right over the smaller Reliquary; the mouse finds it and the gate
+- [ ] the arena: the ring sinks at the start of the fight and comes back after it
+- [ ] frames per second in the hall
+
+## 0.8.0, 2026-12-30, the offering
+
+Installed 2026-12-30, all files compared; in game NOT TESTED. Outside the game, all passed:
+- `tools/hall-test`, on the code of LocalExile 0.9.1-beta with the items mod: the four items and `/fragments`; the click opens the window; wrong order, broken messages, too far away, dead, a missing fragment: refused, nothing taken; two players pressing twice each at the same moment use one set; a disk that cannot be written to takes nothing; the Reliquary parts after the window's blaze, the gate stands, closes and opens again; everybody leaving during the blaze.
+- The real client half on a stand-in for the overlay: the sign, both ways of finding the Reliquary under the mouse, clicking and pulling, wrong and right order, one message for two clicks, refusals, no answer, Escape, the cross, leaving, unloading; pictures looked at in 1920x1080 and 2560x1440.
+- LECE's simulated client: its pictures load, the window opens and closes, Escape is held only while it is open, nothing is left after leaving and reloading.
+
+Planned checks in the game:
+- [ ] `/fragments`: four icons in the inventory, on the ground and in the stash; they stack to 10; a character carrying them loads
+- [ ] `/hall`, the mouse on the Reliquary: the sign over it, gone when the mouse leaves. The client's log tells whether the game names the Reliquary under the mouse
+- [ ] a click: the window; text and pictures sharp; clicks do not walk the character
+- [ ] wrong order, right order, the button: the gate opens, one of each fragment is gone, six entries, the arena and the boss as before
+- [ ] Escape and the cross close it and nothing is lost
+- [ ] the five sounds: not too loud, not too soft
+
 ## 0.7.0, 2026-12-29, without the film
 
-Installed 2026-12-29 (LocalExile-src), all client files compared; in game NOT TESTED. Outside the game: both halves build (server on LocalExile 0.9.1-beta and 0.10.0-beta); LECE 1.9.0 `nativemods validate`: 0 errors;
-`../clienttest` in LECE's simulated client: nothing lies over the game on entering, keys and clicks are free, the hall is asked for once and its sounds play. The server's call of the boss has no test of its own.
+Installed 2026-12-29, all client files compared; in game NOT TESTED. Outside the game: both halves build (server on LocalExile 0.9.1-beta and 0.10.0-beta); LECE 1.9.0 `nativemods validate`: 0 errors;
+The client half in LECE's simulated client: nothing lies over the game on entering, keys and clicks are free, the hall is asked for once and its sounds play. The server's call of the boss has no test of its own.
 
 Planned checks in the game:
 - [ ] through the gate: the arena at once, no dark and no film, the boss there, his first words, then the fight
@@ -25,8 +58,8 @@ Planned checks in the game:
 
 Outside the game:
 - Both halves build. LECE 1.8.1 `nativemods validate` (without the film's file, which is over its size limit): 0 errors. LECE's installer, rehearsal only: 0 errors, upgrade from 0.4.1.
-- `../tests` (the player): 1048 of 1048 pictures in real time at 60 a second, 21 ms to decode one on one thread; too slow a computer gets every second picture.
-- `../clienttest` (the client half in the simulated client of LECE 1.9.0): dark at once on entering, keys and clicks held, Alt+F4 passes, the film ends after 17.5 s and is
+- The film's player: 1048 of 1048 pictures in real time at 60 a second, 21 ms to decode one on one thread; too slow a computer gets every second picture.
+- The client half in the simulated client of LECE 1.9.0: dark at once on entering, keys and clicks held, Alt+F4 passes, the film ends after 17.5 s and is
   reported once, cannot be skipped the first time, can the second, the game comes back when the server is silent, on leaving and on a reload of the mod.
 - Installed into the LocalExile install, 20:25: the installer reports 0 errors, the installed film and sound are identical to the source, no other mod's entry changed.
 - Not tested: the server half (who is told to play the film, the call of the boss).

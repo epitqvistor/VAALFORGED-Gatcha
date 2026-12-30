@@ -1,6 +1,6 @@
 # Vaalforged Reliquary Items
 
-Unique items of The Hollow Reliquary league, for LocalExile 0.9.1-beta and 0.10.0-beta, and LECE 1.8.0 or later.
+Unique items of The Hollow Reliquary league and the four fragments that open its gate, for LocalExile 0.9.1-beta and 0.10.0-beta, and LECE 1.8.0 or later.
 
 ## Girdle of the Eight Faces
 
@@ -94,12 +94,17 @@ They keep their Faces and work as they did, all of them for 8 seconds of every 1
 
 The belt drops from nothing yet: it is meant for The Hollow Bearer.
 
+## Reliquary Fragments
+
+Upper Left, Upper Right, Lower Left and Lower Right: four quarters of the Cube, stackable to 10. One of each opens the gate in the hall of Vaalforged Reliquary Hall. They drop from nothing yet.
+
 ## Commands
 
 - `/girdle` drops an unidentified belt at your feet; `/girdle 3` one with three Faces; `/girdle bow 3` one with Faces of that build only; `/girdle lance volley` one with these.
 - `/girdle turn` wakes the Faces of the belt you wear; `/girdle turn quake meteor` wakes these instead, any one to three of all Faces, until the belt comes off or the next area.
 - `/girdle awaken` does what the boss's death does.
 - `/girdle faces` lists the names, build by build.
+- `/fragments` puts the four Reliquary Fragments into your inventory, `/fragments 3` three of each, at most 10.
 
 The setting `testCommand` turns all of them off.
 
@@ -120,4 +125,6 @@ For anyone who wants to make an item of their own, in the order to read it:
 - `client-assets/` is what the game loads: the rows, the texts, the belt's picture and the buff icons as `.dds`, each with its `.dds.header`.
 - `art-src/` has the same pictures as large PNG files, as they were rendered.
 
-All of these pictures are our own work, made from nothing, with no part of Path of Exile's art.
+All of these pictures are our own work, made from nothing, with no part of Path of Exile's art. The icons of the four fragments are not here yet:
+they were rendered from an older model of the Cube whose inner stone is not certainly ours. Until they are made anew, the fragments have no picture
+in a build from this repository.

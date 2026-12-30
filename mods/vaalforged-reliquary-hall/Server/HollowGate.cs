@@ -7,8 +7,8 @@ using Vaalytics.Mods.ReliquaryHall;
 
 /// <summary>
 /// The living Reliquary in the hall and the gate in the ring behind it. Opened, the Reliquary parts and its heart flies into the ring; there the
-/// gate stands for <see cref="Uses"/> entries, all into one arena, whose own gate leads back. What the player will put into the Reliquary to open
-/// it comes later; for now /hall open does it.
+/// gate stands for <see cref="Uses"/> entries, all into one arena, whose own gate leads back. The four fragments of the Cube open it
+/// (HollowGate.Offering.cs), and /hall open for tests.
 /// </summary>
 internal sealed partial class HollowGate(string id, Action<string> log, CancellationToken stopping)
 {
@@ -36,6 +36,8 @@ internal sealed partial class HollowGate(string id, Action<string> log, Cancella
         /// <summary>The arena's dais with the ring. It is down while the boss is there and not dead.</summary>
         internal uint Stage { get => Get("stage", 0u); set => kept["stage"] = value; }
         internal bool Down { get => Get("down", false); set => kept["down"] = value; }
+        /// <summary>The Reliquary in the hall was told to part.</summary>
+        internal bool Parted { get => Get("parted", false); set => kept["parted"] = value; }
         internal bool Open { get => Get("open", false); set => kept["open"] = value; }
         internal int Left { get => Get("left", 0); set => kept["left"] = value; }
         /// <summary>The arena this gate leads to, once somebody has gone through.</summary>
@@ -68,7 +70,7 @@ internal sealed partial class HollowGate(string id, Action<string> log, Cancella
         ObjectTypes.RegisterOverlay(id, new(Stage, LightParts, State("sunk", 0), ObjectSize: 1));
         GameEvents.ClientReady.Add(id, ReadyAsync);
         GameEvents.ObjectUse.Add(id, UseAsync);
-        _channel.Hook(HearAsync);
+        _channel.Hook(HearAsync, LookAsync, OfferAsync);
     }
 
     static StateMachineData State(string name, int value) => new([value], 0, [name]);
@@ -95,6 +97,7 @@ internal sealed partial class HollowGate(string id, Action<string> log, Cancella
         bool hall = In(player, HallId);
         if (!hall && !In(player, ArenaId) || player.Instance is not { } instance || RoomOf(instance) is not { } room) return;
         await _channel.SendAsync(player, Sounds(room, hall));
+        if (hall) await TellAsync(player, room);
         if (!hall) await CallAsync(instance, room);   // the loading screen has gone
     }
 
@@ -127,7 +130,8 @@ internal sealed partial class HollowGate(string id, Action<string> log, Cancella
             }
             if (room.Altar == 0) (room.Altar, room.AltarLight) = await PlaceLit(player, Altar, Places.Altar);
             if (room.Open && room.Left <= 0) await Close(player, room);
-            else if (room.Open && room.Gate == 0) (room.Gate, room.GateLight) = await PlaceLit(player, Gate, Places.Gate);
+            else if (room.Open) await PartAsync(player, room);
+            if (room.Open && room.Gate == 0) (room.Gate, room.GateLight) = await PlaceLit(player, Gate, Places.Gate);
         }
         finally { room.Turn.Release(); }
         await HearAsync(player);
@@ -147,25 +151,49 @@ internal sealed partial class HollowGate(string id, Action<string> log, Cancella
     internal async Task<string> OpenAsync(Player player)
     {
         if (!In(player, HallId) || player.Instance is not { } instance || RoomOf(instance) is not { } room) return "The Reliquary stands in its hall. Go there with /hall.";
+        return await BeginAsync(player, instance, room, 0, null) ?? "The Reliquary opens.";
+    }
+
+    /// <summary>Opens the Reliquary after <paramref name="wait"/> seconds, once <paramref name="price"/> is paid; the reason when it stays closed.</summary>
+    /// <param name="price">Takes what it costs, or says why it cannot. Nobody else can open the gate meanwhile.</param>
+    async Task<string?> BeginAsync(Player player, InstanceState instance, Room room, double wait, Func<Task<string?>>? price)
+    {
         await room.Turn.WaitAsync(stopping);
         try
         {
             if (room.Altar == 0) return "The Reliquary is not here.";
             if (room.Open) return "The gate is already open.";
+            if (price is not null && await price() is { } refused) return refused;
             (room.Open, room.Left, room.Arena) = (true, Uses, 0);
-            await SetBoth(player, room.Altar, room.AltarLight, "open", 1);
-            await PlayAsync(instance, room, "reliquary_open");
         }
         finally { room.Turn.Release(); }
-        _ = LaterAsync(instance, room);
-        return "The Reliquary opens.";
+        _ = LaterAsync(instance, room, wait);
+        foreach (Player other in instance.PlayersExcept(0))
+            if (!ReferenceEquals(other, player)) await TellAsync(other, room);   // whoever has the window open sees that the gate is
+        return null;
     }
 
-    async Task LaterAsync(InstanceState instance, Room room)
+    async Task PartAsync(Player player, Room room)   // in the room's turn
+    {
+        if (room.Parted || room.Altar == 0) return;
+        room.Parted = true;
+        await SetBoth(player, room.Altar, room.AltarLight, "open", 1);
+    }
+
+    async Task LaterAsync(InstanceState instance, Room room, double wait)
     {
         try
         {
             uint gate;
+            if (wait > 0) await Task.Delay(TimeSpan.FromSeconds(wait), stopping);
+            await room.Turn.WaitAsync(stopping);
+            try
+            {
+                if (room is not { Open: true, Gate: 0 } || Anyone(instance) is not { } first) return;
+                await PartAsync(first, room);
+                await PlayAsync(instance, room, "reliquary_open");
+            }
+            finally { room.Turn.Release(); }
             await Task.Delay(TimeSpan.FromSeconds(HeartFlies), stopping);
             await room.Turn.WaitAsync(stopping);
             try
@@ -200,7 +228,7 @@ internal sealed partial class HollowGate(string id, Action<string> log, Cancella
     async Task Close(Player player, Room room)   // in the room's turn
     {
         (uint gate, uint light) = (room.Gate, room.GateLight);
-        (room.Open, room.Left, room.Gate, room.GateLight) = (false, 0, 0, 0);
+        (room.Open, room.Parted, room.Left, room.Gate, room.GateLight) = (false, false, 0, 0, 0);
         if (gate != 0) await SetBoth(player, gate, light, "closing", 1);
         if (player.Instance is { } instance) await PlayAsync(instance, room, "gate_close");
         await Task.Delay(TimeSpan.FromSeconds(GateCloses), stopping);   // the sound counts on it: the halves meet after the gate
@@ -218,7 +246,8 @@ internal sealed partial class HollowGate(string id, Action<string> log, Cancella
         {
             if (player.PlayerLife == 0 || !await World(player).WalkUpTo(Places.Altar.X, Places.Altar.Y, AltarSize, at) || !Here(player)) return true;
             if (room is { Open: true, Gate: 0 }) await ReadyAsync(player);
-            await Program.PlayerOf(player).Tell(room.Open ? $"The Reliquary is open. {Entries(room.Left)} left." : "The Reliquary waits for an offering.");
+            if (room.Open) await Program.PlayerOf(player).Tell($"The Reliquary is open. {Entries(room.Left)} left.");
+            else await TellAsync(player, room, "window");
             return true;
         }
         if (use.TargetId != room.Gate) return false;

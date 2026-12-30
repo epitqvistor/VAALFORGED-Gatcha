@@ -1,5 +1,15 @@
 # Changelog
 
+## 0.16.0
+
+Attacks three and four of the second phase. Like the Dance and the Leash they come only once the doll sits on his shoulders, never into the ember rain or beside a rising skull.
+
+- **The Puppet.** A chain snaps taut, glows red hot and tears him from wall to wall in 0.3 seconds; in that very moment the next one goes taut through the place where you stand, and 0.7 seconds later he comes along it. Five times. He hits once a way for 60%, a little more than a metre to each side; where he passed, the floor burns for five seconds (25% a second). The fifth chain breaks: he is thrown down past you and lies there for about two seconds, and that is the time to strike him.
+- **The Web.** Four times, once a second, three chains go out of his claws to the walls and after 0.87 seconds burst into beams of red fire for half a second: 70%, once a burst, also for whoever walks into a beam that still burns. A wall or a column stops them. The first points at you, each next set is turned by 30 or 60 degrees.
+- Fire simulated by us and a forged chain of our own, both from the accepted preview film. Five sounds of our own, reckoned from nothing.
+- She speaks both lines herself, three versions of each.
+- `/bearer puppet` and `/bearer web`; the doll joins him first.
+
 ## 0.15.0
 
 The Reliquary's four beams have a real flow in them: our own fluid simulation, made in Unreal, whose eight moments the game runs through while they stream outward. Where the beams go, how fast, how wide they hit and what they do is unchanged.

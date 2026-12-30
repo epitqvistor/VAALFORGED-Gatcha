@@ -3,7 +3,7 @@
   "name": "Vaalforged Reliquary Items",
   "description": "Unique items of The Hollow Reliquary. First: Girdle of the Eight Faces, a belt whose one to three Faces change how a build plays and awaken when The Hollow Bearer falls.",
   "author": "Vaalytics",
-  "version": "0.4.2",
+  "version": "0.5.0",
   "compatibleClientVersions": [
     "0.9.1-beta",
     "0.10.0-beta"
@@ -29,6 +29,14 @@
       "Metadata/StatDescriptions/Mods/vaalforged-reliquary-items/items_advanced.txt",
       "Art/2DItems/Belts/Mods/vaalforged-reliquary-items/GirdleOfTheEightFaces.dds",
       "Art/2DItems/Belts/Mods/vaalforged-reliquary-items/GirdleOfTheEightFaces.dds.header",
+      "Art/2DItems/Currency/Mods/vaalforged-reliquary-items/FragmentUpperLeft.dds",
+      "Art/2DItems/Currency/Mods/vaalforged-reliquary-items/FragmentUpperLeft.dds.header",
+      "Art/2DItems/Currency/Mods/vaalforged-reliquary-items/FragmentUpperRight.dds",
+      "Art/2DItems/Currency/Mods/vaalforged-reliquary-items/FragmentUpperRight.dds.header",
+      "Art/2DItems/Currency/Mods/vaalforged-reliquary-items/FragmentLowerLeft.dds",
+      "Art/2DItems/Currency/Mods/vaalforged-reliquary-items/FragmentLowerLeft.dds.header",
+      "Art/2DItems/Currency/Mods/vaalforged-reliquary-items/FragmentLowerRight.dds",
+      "Art/2DItems/Currency/Mods/vaalforged-reliquary-items/FragmentLowerRight.dds.header",
       "Art/2DArt/BuffIcons/Mods/vaalforged-reliquary-items/Malice.dds",
       "Art/2DArt/BuffIcons/Mods/vaalforged-reliquary-items/Malice.dds.header",
       "Art/2DArt/BuffIcons/Mods/vaalforged-reliquary-items/Fervour.dds",
@@ -174,8 +182,48 @@
         "mode": "append"
       },
       {
+        "table": "ItemVisualIdentity",
+        "entryId": "ReliquaryItemsFragmentUpperLeft_2",
+        "mode": "append"
+      },
+      {
+        "table": "ItemVisualIdentity",
+        "entryId": "ReliquaryItemsFragmentUpperRight_2",
+        "mode": "append"
+      },
+      {
+        "table": "ItemVisualIdentity",
+        "entryId": "ReliquaryItemsFragmentLowerLeft",
+        "mode": "append"
+      },
+      {
+        "table": "ItemVisualIdentity",
+        "entryId": "ReliquaryItemsFragmentLowerRight",
+        "mode": "append"
+      },
+      {
         "table": "BaseItemTypes",
         "entryId": "Metadata/Items/Belts/Mods/vaalforged-reliquary-items/EightFacesBelt",
+        "mode": "append"
+      },
+      {
+        "table": "BaseItemTypes",
+        "entryId": "Metadata/Items/Currency/Mods/vaalforged-reliquary-items/FragmentUpperLeft",
+        "mode": "append"
+      },
+      {
+        "table": "BaseItemTypes",
+        "entryId": "Metadata/Items/Currency/Mods/vaalforged-reliquary-items/FragmentUpperRight",
+        "mode": "append"
+      },
+      {
+        "table": "BaseItemTypes",
+        "entryId": "Metadata/Items/Currency/Mods/vaalforged-reliquary-items/FragmentLowerLeft",
+        "mode": "append"
+      },
+      {
+        "table": "BaseItemTypes",
+        "entryId": "Metadata/Items/Currency/Mods/vaalforged-reliquary-items/FragmentLowerRight",
         "mode": "append"
       },
       {
@@ -892,11 +940,31 @@
         "table": "BuffDefinitions",
         "entryId": "reliquary_items_clockwork",
         "mode": "append"
+      },
+      {
+        "table": "CurrencyItems",
+        "entryId": "Metadata/Items/Currency/Mods/vaalforged-reliquary-items/FragmentUpperLeft",
+        "mode": "append"
+      },
+      {
+        "table": "CurrencyItems",
+        "entryId": "Metadata/Items/Currency/Mods/vaalforged-reliquary-items/FragmentUpperRight",
+        "mode": "append"
+      },
+      {
+        "table": "CurrencyItems",
+        "entryId": "Metadata/Items/Currency/Mods/vaalforged-reliquary-items/FragmentLowerLeft",
+        "mode": "append"
+      },
+      {
+        "table": "CurrencyItems",
+        "entryId": "Metadata/Items/Currency/Mods/vaalforged-reliquary-items/FragmentLowerRight",
+        "mode": "append"
       }
     ],
     "serverHalf": {
       "id": "vaalforged-reliquary-items",
-      "minVersion": "0.4.2",
+      "minVersion": "0.5.0",
       "supportsGracefulFallback": true,
       "channelName": "vaalforged-reliquary-items"
     },

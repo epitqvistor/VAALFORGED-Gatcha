@@ -46,6 +46,42 @@
             "DDSFile": "Art/2DItems/Belts/Mods/vaalforged-reliquary-items/GirdleOfTheEightFaces.dds",
             "HASH16": 24458
           }
+        },
+        {
+          "key": "visual_FragmentUpperLeft",
+          "cloneFromId": "CurrencyBreachFireShard",
+          "fields": {
+            "Id": "ReliquaryItemsFragmentUpperLeft_2",
+            "DDSFile": "Art/2DItems/Currency/Mods/vaalforged-reliquary-items/FragmentUpperLeft.dds",
+            "HASH16": 38346
+          }
+        },
+        {
+          "key": "visual_FragmentUpperRight",
+          "cloneFromId": "CurrencyBreachFireShard",
+          "fields": {
+            "Id": "ReliquaryItemsFragmentUpperRight_2",
+            "DDSFile": "Art/2DItems/Currency/Mods/vaalforged-reliquary-items/FragmentUpperRight.dds",
+            "HASH16": 60475
+          }
+        },
+        {
+          "key": "visual_FragmentLowerLeft",
+          "cloneFromId": "CurrencyBreachFireShard",
+          "fields": {
+            "Id": "ReliquaryItemsFragmentLowerLeft",
+            "DDSFile": "Art/2DItems/Currency/Mods/vaalforged-reliquary-items/FragmentLowerLeft.dds",
+            "HASH16": 49677
+          }
+        },
+        {
+          "key": "visual_FragmentLowerRight",
+          "cloneFromId": "CurrencyBreachFireShard",
+          "fields": {
+            "Id": "ReliquaryItemsFragmentLowerRight",
+            "DDSFile": "Art/2DItems/Currency/Mods/vaalforged-reliquary-items/FragmentLowerRight.dds",
+            "HASH16": 1637
+          }
         }
       ]
     },
@@ -57,6 +93,46 @@
           "fields": {
             "Id": "Metadata/Items/Belts/Mods/vaalforged-reliquary-items/EightFacesBelt",
             "DropLevel": 0
+          }
+        },
+        {
+          "key": "base_FragmentUpperLeft",
+          "cloneFromId": "Metadata/Items/Currency/CurrencyBreachFireShard",
+          "fields": {
+            "Id": "Metadata/Items/Currency/Mods/vaalforged-reliquary-items/FragmentUpperLeft",
+            "Name": "Upper Left Reliquary Fragment",
+            "TagsKeys": [],
+            "ItemVisualIdentity": "$ref:ItemVisualIdentity:visual_FragmentUpperLeft"
+          }
+        },
+        {
+          "key": "base_FragmentUpperRight",
+          "cloneFromId": "Metadata/Items/Currency/CurrencyBreachFireShard",
+          "fields": {
+            "Id": "Metadata/Items/Currency/Mods/vaalforged-reliquary-items/FragmentUpperRight",
+            "Name": "Upper Right Reliquary Fragment",
+            "TagsKeys": [],
+            "ItemVisualIdentity": "$ref:ItemVisualIdentity:visual_FragmentUpperRight"
+          }
+        },
+        {
+          "key": "base_FragmentLowerLeft",
+          "cloneFromId": "Metadata/Items/Currency/CurrencyBreachFireShard",
+          "fields": {
+            "Id": "Metadata/Items/Currency/Mods/vaalforged-reliquary-items/FragmentLowerLeft",
+            "Name": "Lower Left Reliquary Fragment",
+            "TagsKeys": [],
+            "ItemVisualIdentity": "$ref:ItemVisualIdentity:visual_FragmentLowerLeft"
+          }
+        },
+        {
+          "key": "base_FragmentLowerRight",
+          "cloneFromId": "Metadata/Items/Currency/CurrencyBreachFireShard",
+          "fields": {
+            "Id": "Metadata/Items/Currency/Mods/vaalforged-reliquary-items/FragmentLowerRight",
+            "Name": "Lower Right Reliquary Fragment",
+            "TagsKeys": [],
+            "ItemVisualIdentity": "$ref:ItemVisualIdentity:visual_FragmentLowerRight"
           }
         }
       ]
@@ -1598,6 +1674,58 @@
             "StatsKeys": [],
             "GrantedStats": [],
             "BuffVisualsKey": "$ref:BuffVisuals:icon_Clockwork"
+          }
+        }
+      ]
+    },
+    "CurrencyItems": {
+      "append": [
+        {
+          "key": "stack_FragmentUpperLeft",
+          "cloneFromRow": 212,
+          "fields": {
+            "BaseItemTypesKey": "$ref:BaseItemTypes:base_FragmentUpperLeft",
+            "StackSize": 10,
+            "CurrencyTab_StackSize": 10,
+            "FullStack_BaseItemTypesKey": null,
+            "Directions": "Set all four fragments into The Hollow Reliquary, as they once lay, to open its gate.",
+            "XBoxDirections": "Set all four fragments into The Hollow Reliquary, as they once lay, to open its gate."
+          }
+        },
+        {
+          "key": "stack_FragmentUpperRight",
+          "cloneFromRow": 212,
+          "fields": {
+            "BaseItemTypesKey": "$ref:BaseItemTypes:base_FragmentUpperRight",
+            "StackSize": 10,
+            "CurrencyTab_StackSize": 10,
+            "FullStack_BaseItemTypesKey": null,
+            "Directions": "Set all four fragments into The Hollow Reliquary, as they once lay, to open its gate.",
+            "XBoxDirections": "Set all four fragments into The Hollow Reliquary, as they once lay, to open its gate."
+          }
+        },
+        {
+          "key": "stack_FragmentLowerLeft",
+          "cloneFromRow": 212,
+          "fields": {
+            "BaseItemTypesKey": "$ref:BaseItemTypes:base_FragmentLowerLeft",
+            "StackSize": 10,
+            "CurrencyTab_StackSize": 10,
+            "FullStack_BaseItemTypesKey": null,
+            "Directions": "Set all four fragments into The Hollow Reliquary, as they once lay, to open its gate.",
+            "XBoxDirections": "Set all four fragments into The Hollow Reliquary, as they once lay, to open its gate."
+          }
+        },
+        {
+          "key": "stack_FragmentLowerRight",
+          "cloneFromRow": 212,
+          "fields": {
+            "BaseItemTypesKey": "$ref:BaseItemTypes:base_FragmentLowerRight",
+            "StackSize": 10,
+            "CurrencyTab_StackSize": 10,
+            "FullStack_BaseItemTypesKey": null,
+            "Directions": "Set all four fragments into The Hollow Reliquary, as they once lay, to open its gate.",
+            "XBoxDirections": "Set all four fragments into The Hollow Reliquary, as they once lay, to open its gate."
           }
         }
       ]

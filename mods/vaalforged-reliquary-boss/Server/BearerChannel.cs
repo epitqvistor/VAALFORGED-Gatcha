@@ -29,6 +29,13 @@ internal sealed class BearerChannel(string id, Action<string> log)
         json.WriteNumber(nameof(scream.Side), scream.Side);
     }, scream.X != 0 ? "her scream" : "the end of her scream");
 
+    internal Task SendAsync(Player player, BearerSound sound) => SendAsync(player, nameof(BearerSound), json =>
+    {
+        json.WriteNumber(nameof(sound.X), sound.X);
+        json.WriteNumber(nameof(sound.Y), sound.Y);
+        json.WriteNumber(nameof(sound.Cue), (int)sound.Cue);
+    }, "a sound");
+
     async Task SendAsync(Player player, string name, Action<Utf8JsonWriter> write, string what)
     {
         IClientChannel client = Client.For(player);

@@ -3,7 +3,7 @@
   "name": "Vaalforged Reliquary Boss",
   "description": "The Hollow Bearer, the boss of The Hollow Reliquary: a fight of its own in two phases, in the Reliquary's arena or called with /bearer.",
   "author": "Vaalytics",
-  "version": "0.15.0",
+  "version": "0.16.0",
   "compatibleClientVersions": [
     "0.9.1-beta",
     "0.10.0-beta"
@@ -46,7 +46,7 @@
     ],
     "serverHalf": {
       "id": "vaalforged-reliquary-boss",
-      "minVersion": "0.15.0",
+      "minVersion": "0.16.0",
       "supportsGracefulFallback": false,
       "channelName": "vaalforged-reliquary-boss"
     }

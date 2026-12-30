@@ -1,0 +1,29 @@
+{
+  "id": "vaalforged-linear-map",
+  "name": "Vaalforged Linear Map (trial)",
+  "description": "A trial of a short linear map to run again and again: about 23 seconds long, full of monsters, with the boss of an ordinary map at its end.",
+  "author": "Vaalytics",
+  "version": "0.5.1",
+  "compatibleClientVersions": ["0.9.1-beta"],
+  "kind": "feature",
+  "depends": ["Game"],
+  "leagues": "all",
+  "enabled": true,
+  "nativeClient": {
+    "required": true,
+    "sdkVersionRange": ">=1.8.0 <2.0.0",
+    "supportedBuilds": ["3.29.3d", "3.29.3c"],
+    "assembly": "vaalforged-linear-map.Client.dll",
+    "payloadDir": "client-assets",
+    "overlays": [],
+    "replaces": ["Metadata/Terrain/TestAreas/AncestralTrialTest/Graphs/programming.dgr", "Metadata/EnvironmentSettings/ancestraltest.env"],
+    "rawAccess": false,
+    "customOpcodes": [],
+    "gealBuiltins": [],
+    "customControls": [],
+    "contentRegistries": [{ "table": "WorldAreas", "entryId": "VaalforgedLinearMap", "mode": "append" }],
+    "serverHalf": { "id": "vaalforged-linear-map", "minVersion": "0.5.1", "supportsGracefulFallback": false, "channelName": "vaalforged-linear-map" },
+    "datPatches": ["patches/vaalforged-linear-map.datpatch.json"]
+  },
+  "areas": [{ "id": "VaalforgedLinearMap", "name": "The Road of Seven Faces", "copyOf": "AncestralTrialTest", "hash16": 60252, "overrides": { "AreaLevel": 83 } }]
+}

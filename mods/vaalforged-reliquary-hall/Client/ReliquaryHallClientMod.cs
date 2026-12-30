@@ -20,6 +20,7 @@ public sealed class ReliquaryHallClientMod : IClientMod
     IClientContext? _context;
     ISlotAttachment? _button;
     HallVoices? _voices;
+    OfferingWindow? _offering;
     nint _panel, _map;
     int _frames;
 
@@ -31,6 +32,7 @@ public sealed class ReliquaryHallClientMod : IClientMod
             tooltip: () => TooltipContent.FromLines("The Hollow Reliquary", [new TooltipLine("Click to travel to the Hollow Reliquary")]));
         context.TrackDisposable(_button);
         context.Game.Frame += OnFrame;
+        _offering = new OfferingWindow(context);
         _voices = new HallVoices(context);
         _voices.Ask(); // the mod may be loaded in the hall
         context.Logger.Info($"{Owner} loaded (SDK {context.SdkVersion}).");
@@ -39,6 +41,8 @@ public sealed class ReliquaryHallClientMod : IClientMod
     public void Unload()
     {
         if (_context is { } context) context.Game.Frame -= OnFrame;
+        _offering?.Dispose();
+        _offering = null;
         _voices?.Dispose();
         _voices = null;
         _button = null;

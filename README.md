@@ -10,6 +10,10 @@ mechanic that pays in loot, with a place, a boss and a unique belt of its own, a
 ## What is new (2026-12-30)
 
 - **Map Device 0.6.0** is new in the pack: our own device in the hideout, the Riven Lands with their Faces, map cards and Thresholds, and **The Eight Roads**, our own atlas tree.
+- **Linear Map 0.5.1** is new in the pack: the Road of Seven Faces, a winding road of about 23 seconds with some 600 monsters and an ordinary map boss at its end.
+- **Reliquary Hall 0.9.0**: the hall is new, all of its models and pictures our own, with six burning stone faces, a fallen seventh and an empty eighth niche. Four fragments of the Cube, laid in a window of its own, open the gate.
+- **Reliquary Boss 0.16.0**: two more attacks in the second phase, the Puppet and the Web.
+- **Reliquary Items 0.5.0**: the four Reliquary Fragments that open the gate. They drop from nothing yet; `/fragments` gives a set.
 - **Toughness**: where a passive makes monsters harder, they take less from every hit instead of having increased Life or Damage. The strongest bargains let them deal more Damage too, and pay more for it.
 - **Gatcha 0.42.0**: the circle "The Hollow" of The Eight Roads changes the Hollow Reliquary. It can appear more often and hold more Hollowed and Hollow Shards; after maps without it the next one is
   likelier; slain Hollowed can call others, the last one can drop twice as much, and they can be tougher.
@@ -50,26 +54,33 @@ set how deep the maps go, map cards that are dealt for played maps, and a Thresh
 crowns, of which two can be worn. 145 points at most. Every mechanic can be brought to all maps without a scarab. With Gatcha 0.42.0 the circle "The Hollow" works on the Hollow Reliquary. Tested outside the game; in game still to
 be tried. All changes: [CHANGELOG](mods/vaalforged-map-device/CHANGELOG.md).
 
-### [Reliquary Hall](mods/vaalforged-reliquary-hall) (`vaalforged-reliquary-hall`, 0.7.0)
+### [Linear Map](mods/vaalforged-linear-map) (`vaalforged-linear-map`, 0.5.1)
 
-A place of its own for The Hollow Reliquary: a ruined round hall with the living Reliquary between two hands of stone, reached from a round
-button beside the World map. The Reliquary opens and tears a gate into the ring behind it, with its own sounds and a voice, for six entries
-into an arena. There its boss waits: the dais sinks, the gate closes, and both come back when he is dead. A proof so far: a command opens the
-gate. All changes: [CHANGELOG](mods/vaalforged-reliquary-hall/CHANGELOG.md).
+A trial of a short map to run again and again: **the Road of Seven Faces**, a winding road between cliffs with six side pockets and a round court, where the
+boss of one of twelve ordinary maps waits. `/linear` opens it, and so does the Map Device. All changes:
+[CHANGELOG](mods/vaalforged-linear-map/CHANGELOG.md).
 
-### [Reliquary Boss](mods/vaalforged-reliquary-boss) (`vaalforged-reliquary-boss`, 0.15.0)
+### [Reliquary Hall](mods/vaalforged-reliquary-hall) (`vaalforged-reliquary-hall`, 0.9.0)
+
+A place of its own for The Hollow Reliquary: a round hall of seven hollow stone faces, one of them fallen, with the living Reliquary between two hands of thorn roots, reached from a round
+button beside the World map. Four fragments of the Cube, laid as they once lay, open it, and it tears a gate into the ring behind it, with its own sounds and a voice, for six entries
+into an arena. There its boss waits: the dais sinks, the gate closes, and both come back when he is dead. A proof so far: the
+fragments drop from nothing yet. All changes: [CHANGELOG](mods/vaalforged-reliquary-hall/CHANGELOG.md).
+
+### [Reliquary Boss](mods/vaalforged-reliquary-boss) (`vaalforged-reliquary-boss`, 0.16.0)
 
 **The Hollow Bearer**, the league's boss, with the doll he carries: a fight of its own instead of the ordinary monster AI, with a movement for every
 attack. In the first phase he cuts with his chain, pounces, throws the doll, sends up a ramming skull and claws of stone, and lets burning rock
 rain; at its climax the Reliquary opens and turns four beams of light through the arena. At half his life the doll climbs onto his shoulders,
-and the Scream, the Dance and the Leash begin. He stands in the Reliquary Hall's arena, or comes with `/bearer`. No drops yet. All changes:
+and the Scream, the Dance, the Leash, the Puppet and the Web begin. He stands in the Reliquary Hall's arena, or comes with `/bearer`. No drops yet. All changes:
 [CHANGELOG](mods/vaalforged-reliquary-boss/CHANGELOG.md).
 
-### [Reliquary Items](mods/vaalforged-reliquary-items) (`vaalforged-reliquary-items`, 0.4.2)
+### [Reliquary Items](mods/vaalforged-reliquary-items) (`vaalforged-reliquary-items`, 0.5.0)
 
 The league's unique items. The first is the **Girdle of the Eight Faces**, a Heavy Belt that drops unidentified and gets one, two or three of
 thirty-six Faces, for casters, bows, slams, strikes, minions, totems and more, in any mix. They work for 8 seconds of every 16, the Hollow ones
-always. It drops from nothing yet: it is meant for the league's boss. All changes: [CHANGELOG](mods/vaalforged-reliquary-items/CHANGELOG.md).
+always. It drops from nothing yet: it is meant for the league's boss. The four **Reliquary Fragments** open
+the gate in the Reliquary Hall. All changes: [CHANGELOG](mods/vaalforged-reliquary-items/CHANGELOG.md).
 
 ### [Vaalforged Login](mods/vaalforged-login) (`vaalforged-login`, 0.4.3)
 
@@ -79,6 +90,7 @@ plate and quiet music. The same hall stands behind the characters on the charact
 ## The art is not here
 
 One mod has its art here: the pictures of [Reliquary Items](mods/vaalforged-reliquary-items) are wholly our own work, and so are its texts and rows.
+Only the icons of its four fragments are missing: they were rendered from an older model whose stone is not certainly ours, and will be made anew.
 
 The other mods are on the way there. The pets' cards and their opening and both bodies of the boss are our own by now, and the shop's menus are put
 together from the player's own game files while the game runs. But some pictures, models and sounds are still made from Path of Exile's own art and
@@ -94,12 +106,14 @@ from here. This changes when the mods have art that may be shared.
 | [tools/sim](tools/sim) | Clicks through the real windows without the game and saves what they draw. Needs the art. |
 | [tools/server-test](tools/server-test) | Runs the server half on LocalExile's own code. Needs a copy of `client.db`. |
 | [tools/items-test](tools/items-test) | Runs the items mod's server half on LocalExile's own code. Needs a copy of `client.db` and LECE's merged cache. |
-| [tools/boss-test](tools/boss-test) | Runs the boss's server half and simulated fights on LocalExile's own code. Needs a copy of `client.db`, LECE's merged cache and the art. |
-| [tools/map-device-test](tools/map-device-test) | Runs the map device's server half on LocalExile's own code. Needs a copy of `client.db`, LECE's merged cache and the linear map, which is not here yet. |
+| [tools/boss-test](tools/boss-test) | Runs the boss's server half and simulated fights on LocalExile's own code. Needs a copy of `client.db`, LECE's merged cache, the art and the measures of its models. |
+| [tools/map-device-test](tools/map-device-test) | Runs the map device's server half on LocalExile's own code. Needs a copy of `client.db`, LECE's merged cache and the linear map with its art. |
+| [tools/hall-test](tools/hall-test) | Runs the hall's offering of the four fragments on LocalExile's own code, with the items mod. Needs a copy of `client.db` and both mods' merged tables. |
 | [tools/decoder-test](tools/decoder-test) | Checks the picture decoder and the player. Needs the art. |
 | [tools/login-test](tools/login-test) | Checks the login screen's own logic. Needs its film. |
 | [tools/reliquary-hall](tools/reliquary-hall) | Blender and Python scripts that make the hall's models, rooms and sounds. Need the game's files. |
-| [tools/reliquary-items](tools/reliquary-items) | Makes the belt's rows and texts from one list, checks them against the game's, renders its pictures. |
+| [tools/linear-map](tools/linear-map) | Make the linear map's textures, models and room out of numbers. |
+| [tools/reliquary-items](tools/reliquary-items) | Makes the belt's and the fragments' rows and texts from one list, checks them against the game's, renders its pictures. |
 | `tools/*.py` | Make the mod's own sounds, Seals, Upgrades and Reliquary model, and pack rendered frames into the files the windows play. |
 
 ## Requirements

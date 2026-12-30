@@ -40,7 +40,7 @@ public sealed class ReliquaryBossMod : IMod
 
     sealed class Leaving : IDisposable { public void Dispose() => Arena.Unload(); }
 
-    const string Usage = "/bearer (calls him; the fight begins), /bearer cuts|rush|doll|face|claws|rain|climax (one attack now), /bearer scream|dance|leash (her beam, the dance, the leash; she joins him first), /bearer change (he kneels and takes his second body), /bearer joined (his second body, at once), /bearer only (he waits for your orders) and /bearer fight, "
+    const string Usage = "/bearer (calls him; the fight begins), /bearer cuts|rush|doll|face|claws|rain|climax (one attack now), /bearer scream|dance|leash|puppet|web (her beam, the dance, the leash, the puppet, the web; she joins him first), /bearer change (he kneels and takes his second body), /bearer joined (his second body, at once), /bearer only (he waits for your orders) and /bearer fight, "
         + "/bearer life <millions>, /bearer slow, /bearer stop, /bearer floor, /bearer light, /bearer flame";
 
     static uint LifeOf(double millions) => (uint)(Math.Clamp(double.IsFinite(millions) ? millions : 60, .01, 4000) * 1_000_000);
@@ -66,7 +66,7 @@ public sealed class ReliquaryBossMod : IMod
                     ? await Arena.Command(player, (a, _) => a.SetLife(LifeOf(millions))) : "How many millions? /bearer life 60";
         }
         if (!Enum.TryParse(word, true, out Attack attack) || attack == Attack.None || char.IsDigit(word[0])) return Usage;
-        return await Arena.Command(player, (_, f) => { if (attack is Attack.Scream or Attack.Dance or Attack.Leash) f.Join(); f.Begin(attack); return $"{attack}."; });
+        return await Arena.Command(player, (_, f) => { if (attack is Attack.Scream or Attack.Dance or Attack.Leash or Attack.Puppet or Attack.Web) f.Join(); f.Begin(attack); return $"{attack}."; });
     }
 
     /// <summary>Tells the server about the row the client has. Null when all went well, else what is wrong.</summary>
