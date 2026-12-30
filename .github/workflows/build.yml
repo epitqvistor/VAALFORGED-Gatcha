@@ -1,7 +1,7 @@
 # Checks and builds the mods on every pull request and on pushes to main. Its job, "build", is the status check that
 # the "Protect main" ruleset requires before a pull request can merge.
-# Mods compile against the releases players run: LocalExile v0.9.1-beta (server half) and LECE 1.8.0 (client half),
-# both checked out as source next to this repository.
+# Mods compile against the releases players run: LocalExile v0.9.1-beta (server half) and LECE 1.8.0 (client half;
+# 1.9.0 for the map device, which needs it), all checked out as source next to this repository.
 name: build
 
 on:
@@ -18,6 +18,7 @@ jobs:
     env:
       LOCALEXILE_REF: v0.9.1-beta
       LECE_VERSION: 1.8.0
+      LECE_NEWER: 1.9.0
       DOTNET_NOLOGO: true
       DOTNET_CLI_TELEMETRY_OPTOUT: true
     steps:
@@ -137,6 +138,14 @@ jobs:
           ref: ${{ env.LECE_VERSION }}
           path: lece
 
+      - name: Check out LECE ${{ env.LECE_NEWER }}
+        if: steps.projects.outputs.any == 'true'
+        uses: actions/checkout@v4
+        with:
+          repository: LocalExile/LocalExile-ClientExtender
+          ref: ${{ env.LECE_NEWER }}
+          path: lece-newer
+
       - name: Build
         if: steps.projects.outputs.any == 'true'
         shell: pwsh
@@ -144,9 +153,12 @@ jobs:
           $ErrorActionPreference = 'Stop'
           dotnet --version
           foreach ($project in Get-ChildItem mods -Filter *.csproj -Recurse) {
+            # Each client half is built against the lowest LECE its mod.json allows.
+            $range = (Get-Content (Join-Path $project.Directory.Parent.FullName 'mod.json') -Raw | ConvertFrom-Json).nativeClient.sdkVersionRange
+            $lece = if ($range -like ">=$($env:LECE_NEWER) *") { 'lece-newer' } else { 'lece' }
             switch ($project.Directory.Name) {
               'Server' { dotnet build $project.FullName -c Release -p:LocalExileRoot="${{ github.workspace }}\localexile" }
-              'Client' { dotnet build $project.FullName -c Release -p:NativeModsRoot="${{ github.workspace }}\lece" }
+              'Client' { dotnet build $project.FullName -c Release -p:NativeModsRoot="${{ github.workspace }}\$lece" }
               default { continue }
             }
             if ($LASTEXITCODE -ne 0) { throw "Build failed: $($project.FullName)" }

@@ -18,7 +18,7 @@ Author: Vaalytics · Version: see `mod.json` · Works with LocalExile 0.9.1-beta
 - A click during an opening jumps to the moment the seal breaks; **Skip** goes to the result. Escape goes back a step.
 - **My Pets** (its own HUD menu row, or the button in the shop) has three battle pet and three drop pet slots. Click a slot to see its pet, **Change**
   to choose from the list, **Equip** and **Unequip** to change it, **Active Effects** for all equipped pets together. Every pet shows its card. Every pet starts at level 1; draws raise it (2, 4, 7, 11 and 16
-  copies). Withering Drake, Bladeforged Lion and Bulwark Tortoise (the battle pets), Tithe-Eater, Tresswraith, Ossuary Widow and Thornbound Bride walk beside the character while equipped. The choice lasts until the game closes. Only the
+  copies). Pets have no model in the world. The choice lasts until the game closes. Only the
   Withering Drake and the Thornbound Bride give bonuses so far; those of the Bladeforged Lion and the Bulwark Tortoise are text only. In this test a click on a battle pet's level ring in My Pets goes to the next level.
 - On the Pact Page, drag the board with the left mouse button from an empty place; a double click there brings it back to the middle. The
   handles at the edge of the side windows fold them away.

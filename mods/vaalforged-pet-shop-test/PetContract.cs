@@ -99,7 +99,7 @@ public sealed record ShopShut();
 /// <summary>What can switch the plan, in the order of the settings window.</summary>
 public enum Trigger { Map, Ritual, Delirium, Ultimatum, Incursion, Harvest, Expedition, Essence, Strongbox, Breach, Abyss, Heist, Delve }
 
-/// <summary>The pets that walk beside the character in this test, with the game's own small models of the same pets.</summary>
+/// <summary>The numbers of the pets, their slots and their levels that both halves share.</summary>
 public static class Companions
 {
     public const string Channel = "vaalforged-pet-shop-test";
@@ -110,19 +110,6 @@ public static class Companions
     public const int PathLength = 10, PactPoints = PathLength * BattleSlots;
 
     public const int DropSlots = 3, Plans = 12, NameLength = 14, Triggers = 13;
-
-    /// <summary>The object type of a pet of the window's list; null: this test has no walking model for it yet.</summary>
-    public static string? TypeOf(int pet) => pet switch
-    {
-        0 => "Metadata/Pet/GraspingHands/BreachSpawner",       // Ossuary Widow
-        2 => "Metadata/Pet/BabyVaalOversoul/BabyVaalOversoul", // Baby Vaal Oversoul
-        3 => "Metadata/Pet/VoidLarge/VoidLarge",               // Madness Propagator
-        WitheringDrake => "Metadata/Pet/Dragon/TwilightNightfallDragon", // a battle pet
-        BladeforgedLion => "Metadata/Pet/DreadForgeLion/DreadForgeLionPet",  // a battle pet
-        BulwarkTortoise => "Metadata/Pet/DesertTortoise/DesertTortoise",     // a battle pet
-        ThornboundBride => "Metadata/Pet/GothicHorrorGhostChild/GothicHorrorGhostChild",
-        _ => null,
-    };
 }
 
 /// <summary>The upgrades of the character: all Hollow Shards that count for points, the rebirths, and the ids of the taken nodes (<see cref="Upgrades.All"/>).

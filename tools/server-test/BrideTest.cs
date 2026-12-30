@@ -36,7 +36,7 @@ public static class BrideTest
         await send(Worn(1, 1)); check(Drops() == (1.15, 1.2), "worn at level 1: more items and Scarabs");
         await send(Worn(2, 4)); check(Drops() == (1.21, 1.2), "at level 4: 21% more items");
         await send(Worn(3, 6)); check(Drops() == (1, 1), "a battle slot gives nothing");
-        lock (player.Pets) check(player.Pets.Count == 1, "she walks beside the player");
+        lock (player.Pets) check(player.Pets.Count == 0, "she has no model in the world");
 
         var reliquary = (Reliquary)typeof(PetShopTestMod).GetField("_reliquary", BindingFlags.NonPublic | BindingFlags.Instance)!.GetValue(mod)!;
         await send(Worn(0, 5)); check(reliquary.BrideOf(player) == 5 && reliquary.Desk.BrideOf(player) == 5, "the Reliquary knows of her");

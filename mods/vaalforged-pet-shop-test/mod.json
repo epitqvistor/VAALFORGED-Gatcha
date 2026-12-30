@@ -3,7 +3,7 @@
   "name": "Pet Shop Test",
   "description": "Throwaway in-game test of the Pet Shop window: a menu row, the shop screen card openings on a candle-lit table, and pets of which the Withering Drake has working bonuses.",
   "author": "Vaalytics",
-  "version": "0.39.0",
+  "version": "0.42.0",
   "compatibleClientVersions": [
     "0.9.1-beta"
   ],

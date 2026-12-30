@@ -1,5 +1,19 @@
 # Testing
 
+## The rest of the circle "The Hollow" (0.42.0, 2026-12-30)
+
+| Check | Result |
+|---|---|
+| Server test, parts hollow, pets, cube, tree, draws, effects, bride (`tools/server-test`): all passed | PASS |
+| Server test, part shop, with the merged tables of `shopcube` | PASS |
+| Workspace validator: both halves build; errors for the size over 64 MB and because it checks against LECE 1.5.0, as before | WARNING |
+| Installed 2026-12-30, files compared | PASS |
+| In game, with `vaalforged-map-device` 0.6.0 | NOT TESTED |
+
+## No walking pets (0.40.0, 2026-12-30)
+
+In the game still to be looked at: no pet stands beside the character in the hideout or a map, also after a portal and after Equip; the Withering icon and the bonuses of the Withering Drake and the Thornbound Bride still work.
+
 ## My Pets from the player's own game (0.36.0, 2026-12-28)
 
 Checked outside the game: `sim ... pets early` and `pets late` choose slots, open the lists, equip and take off, open the effects and go to the shop; `plans` names plans and sets their triggers. Seen at 1920 x 1080, 2560 x 1440 and 3440 x 1440 and compared with the old pictures (`OLDART=1`). In the game still to be looked at:
@@ -145,7 +159,7 @@ Tested without the game: the bonuses of every level through the server's own hoo
 In game, not tested yet:
 
 1. Pet Shop, banner The Hollow Bride: the picture, Preview with sound to the end and through the loop, Replay, Close.
-2. My Pets: equip it in a drop slot. A ghost girl walks along; the panel's text fits, also at level 6 and under Active Effects.
+2. My Pets: equip it in a drop slot. The panel's text fits, also at level 6 and under Active Effects.
 3. `/hollow start`, kill the marked monsters: the counter rises by more than before. `/hollow cube`, draw, claim: sometimes the chat says that the
    rewards are doubled or tripled, and that many lie on the ground.
 4. Draw cards until its card comes: the opening, and the card in the summary of ten.
@@ -271,9 +285,6 @@ In the game (not done yet):
 4. After ten draws all cards lie on the table and grow under the mouse; Continue draws again; Back returns to the shop.
 5. My Pets (new in 0.4.0, not tested in game yet): both menu rows show; slots, list, Equip, Unequip, Active Effects, Back and Escape
    work; switching pets does not stutter, also the first time; sounds stop when another pet is chosen.
-   Walking pets (new in 0.5.0, not tested in game yet): the three equipped pets stand beside the character and follow; Unequip
-   removes one and Equip brings it back; they return after a portal, a waypoint and a death; their size and places look right;
-   unloading the mod removes them. Outside the game: `servertest` runs the server half on LocalExile's own pet code.
    Pact Page (new in 0.8.0, not tested in game yet): the emblem opens it; allocate, take back, Auto Allocate, Reset, the texts, the
    sounds, an empty place, Back and Escape. New in 0.13.0, not tested in game yet: dragging the board, the glide, the double click, the
    handles that fold the side windows away (simulator: `board`). Outside the game: the simulator's `pact` scenario walks through all of it.
@@ -287,13 +298,13 @@ In the game (not done yet):
    checks all numbers, the stacks and the curse on LocalExile's own code, the simulator's `buff` scenario the icon.
    Battle pet (new in 0.6.0, not tested in game yet): the three battle slots show; the Withering Drake's preview runs at 60 frames a
    second without skipped frames in the log, with its own sound and no visible jump where it loops (about 9 seconds in); a battle slot
-   lists only battle pets and a drop slot only drop pets; the drake walks beside the character with the three drop pets.
+   lists only battle pets and a drop slot only drop pets.
 6. A click jumps to the hit, Skip to the result, Escape goes back a step; clicks and keys do not reach the game.
 7. Changing area closes the window. The game keeps its frame rate after closing.
 
 ## 0.14.0: plans, not yet tested in game
 
-1. My Pets: choose a plan in the list, change its pets, choose another and go back. The set and the walking pets follow.
+1. My Pets: choose a plan in the list, change its pets, choose another and go back. The set follows.
 2. Rename a plan with the pencil: type, Enter or Confirm; Escape or Cancel keeps the old name.
 3. The gear: give Map and each mechanic a plan, then start each once. The plan on the game screen changes and glows for a moment, and the
    server's log has a line `trigger <name> in <area>`.

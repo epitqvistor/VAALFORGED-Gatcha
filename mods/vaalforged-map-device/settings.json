@@ -1,0 +1,11 @@
+{
+  "version": 1,
+  "settings": {
+    "replaceMapDevice": {
+      "type": "bool",
+      "default": true,
+      "label": "Our map device in hideouts",
+      "description": "On: a hideout without a map device skin of its own gets the Vaalforged device. Off: the ordinary device comes back. Counts when a hideout is entered anew, or at once with /mapdevice."
+    }
+  }
+}
